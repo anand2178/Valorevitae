@@ -1,0 +1,6 @@
+{
+  "name": "VALOREVITAE",
+  "description": "VALOREVITAE offers luxury outfits designed to make every customer feel truly elevated. Elevate your presence. Define your value.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

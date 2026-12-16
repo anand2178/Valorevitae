@@ -1,0 +1,219 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'rajput8866492056@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Connection check document (read-only)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Admin registry
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow list, write: if isAdmin();
+    }
+
+    // Public catalog: Products
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'name', 'category', 'price', 'stock', 'images', 'colors', 'sizes']) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+        data.category in ['men', 'women'] &&
+        data.price is number && data.price >= 0 &&
+        data.stock is number && data.stock >= 0 &&
+        data.images is list && data.images.size() <= 12 &&
+        data.colors is list && data.colors.size() <= 12 &&
+        data.sizes is list && data.sizes.size() <= 12;
+    }
+
+    match /products/{productId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Site settings (public read, admin write)
+    function isValidSettings(data) {
+      return data.keys().hasAll(['announcementText', 'standardShippingFee', 'membershipPrice', 'membershipDiscountPercent']) &&
+        data.announcementText is string && data.announcementText.size() <= 240 &&
+        data.standardShippingFee is number && data.standardShippingFee >= 0 &&
+        data.membershipPrice is number && data.membershipPrice >= 0 &&
+        data.membershipDiscountPercent is number && data.membershipDiscountPercent >= 0 && data.membershipDiscountPercent <= 90;
+    }
+
+    match /settings/{settingId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidSettings(incoming());
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // User profiles (PII isolated to owner or admin)
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role']) &&
+        data.uid == uid &&
+        data.email is string && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.role in ['customer', 'admin'];
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().role == 'customer';
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming(), userId) && (
+        isAdmin() || (
+          request.auth.uid == userId &&
+          incoming().role == existing().role &&
+          incoming().uid == existing().uid
+        )
+      );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Orders (strict ownership and no forged paid status on client create)
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'userId', 'customerName', 'email', 'phone', 'items', 'subtotal', 'shippingFee', 'total', 'paymentMethod', 'paymentStatus', 'orderStatus']) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.userId is string && data.userId.size() <= 128 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.phone is string && data.phone.size() <= 30 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 40 &&
+        data.subtotal is number && data.subtotal >= 0 &&
+        data.shippingFee is number && data.shippingFee >= 0 &&
+        data.total is number && data.total >= 0 &&
+        data.paymentMethod in ['razorpay', 'upi', 'card', 'netbanking', 'cod'] &&
+        data.paymentStatus in ['pending', 'paid', 'failed', 'refunded'] &&
+        data.orderStatus in ['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().paymentStatus == 'pending' &&
+        incoming().orderStatus == 'placed';
+      allow update: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming()) && (
+        isAdmin() || (
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().paymentStatus == existing().paymentStatus &&
+          incoming().total == existing().total &&
+          incoming().orderStatus == 'cancelled' &&
+          existing().orderStatus in ['placed', 'confirmed'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // VALOREVITAE Privilege Memberships
+    function isValidMembership(data) {
+      return data.keys().hasAll(['id', 'membershipId', 'userId', 'customerName', 'email', 'phone', 'whatsappNumber', 'whatsappConsent', 'pricePaid', 'paymentStatus', 'status']) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.membershipId is string && data.membershipId.size() <= 64 &&
+        data.userId is string && data.userId.size() <= 128 &&
+        data.customerName is string && data.customerName.size() <= 120 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.phone is string && data.phone.size() <= 30 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() <= 30 &&
+        data.whatsappConsent is bool &&
+        data.pricePaid is number && data.pricePaid >= 0 &&
+        data.paymentStatus in ['pending', 'paid', 'refunded'] &&
+        data.status in ['active', 'expired', 'cancelled', 'pending'];
+    }
+
+    match /memberships/{membershipDocId} {
+      // Allow single-doc verification lookup only by owner or admin
+      allow get: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(membershipDocId) && isValidMembership(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().paymentStatus == 'pending' &&
+        incoming().status == 'pending';
+      allow update: if isSignedIn() && isValidId(membershipDocId) && isValidMembership(incoming()) && (
+        isAdmin() || (
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().status == existing().status &&
+          incoming().paymentStatus == existing().paymentStatus &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['whatsappConsent', 'whatsappNumber', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(membershipDocId);
+    }
+
+    // Coupons (specific code lookup allowed for checkout; list/write admin only)
+    function isValidCoupon(data) {
+      return data.keys().hasAll(['code', 'discountPercent', 'minOrderAmount', 'active', 'stackableWithMembership']) &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 40 &&
+        data.discountPercent is number && data.discountPercent > 0 && data.discountPercent <= 90 &&
+        data.minOrderAmount is number && data.minOrderAmount >= 0 &&
+        data.active is bool &&
+        data.stackableWithMembership is bool;
+    }
+
+    match /coupons/{code} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(code) && isValidCoupon(incoming());
+      allow delete: if isAdmin() && isValidId(code);
+    }
+
+    // Newsletter signups
+    match /newsletter/{subscriberId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isValidId(subscriberId) &&
+        incoming().keys().hasAll(['email']) &&
+        incoming().email is string && incoming().email.size() >= 5 && incoming().email.size() <= 200;
+      allow update: if false;
+    }
+
+    // Contact inquiries
+    match /inquiries/{inquiryId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isValidId(inquiryId) &&
+        incoming().keys().hasAll(['id', 'name', 'email', 'message']) &&
+        incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 120 &&
+        incoming().email is string && incoming().email.size() >= 5 && incoming().email.size() <= 200 &&
+        incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 2000;
+      allow update: if false;
+    }
+  }
+}

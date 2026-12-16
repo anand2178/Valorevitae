@@ -1,0 +1,50 @@
+import { BRAND_LOGO_URL } from '../data/seed';
+
+interface BrandMarkProps {
+  variant?: 'wordmark' | 'monogram' | 'full';
+  className?: string;
+  onClick?: () => void;
+}
+
+export function BrandMark({ variant = 'wordmark', className = '', onClick }: BrandMarkProps) {
+  if (variant === 'monogram') {
+    return (
+      <img
+        src={BRAND_LOGO_URL}
+        alt="VALOREVITAE Monogram"
+        referrerPolicy="no-referrer"
+        onClick={onClick}
+        className={`h-9 w-9 rounded-full object-cover object-top bg-[#111111] border border-[#C5A46D]/40 shrink-0 ${
+          onClick ? 'cursor-pointer' : ''
+        } ${className}`}
+      />
+    );
+  }
+
+  if (variant === 'full') {
+    return (
+      <div
+        onClick={onClick}
+        className={`flex flex-col items-center ${onClick ? 'cursor-pointer' : ''} ${className}`}
+      >
+        <img
+          src={BRAND_LOGO_URL}
+          alt="VALOREVITAE Official Crest"
+          referrerPolicy="no-referrer"
+          className="h-24 w-auto object-contain bg-[#111111] rounded-sm"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <span
+      onClick={onClick}
+      className={`font-editorial tracking-[0.26em] uppercase font-semibold whitespace-nowrap shrink-0 select-none ${
+        onClick ? 'cursor-pointer' : ''
+      } ${className}`}
+    >
+      VALOREVITAE
+    </span>
+  );
+}

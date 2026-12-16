@@ -1,0 +1,242 @@
+import { useState } from 'react';
+import { Clock, Instagram, Mail, MessageCircle, Phone } from 'lucide-react';
+import { BRAND_LOGO_URL } from '../data/seed';
+import { SiteSettings } from '../types';
+
+export function AboutPage() {
+  return (
+    <div className="mx-auto max-w-4xl px-6 py-16 lg:px-8 space-y-10">
+      <div className="text-center space-y-4">
+        <img
+          src={BRAND_LOGO_URL}
+          alt="VALOREVITAE Official Crest"
+          referrerPolicy="no-referrer"
+          className="mx-auto h-24 w-auto object-contain bg-[#111111]"
+        />
+        <p className="text-[11px] uppercase tracking-[0.26em] text-[#A6844B]">
+          The House of VALOREVITAE
+        </p>
+        <h1 className="font-editorial text-4xl sm:text-5xl font-medium">
+          Elevate Your Presence. Define Your Value.
+        </h1>
+      </div>
+
+      <div className="space-y-6 text-sm sm:text-base text-[#292929]/85 leading-relaxed">
+        <p>
+          VALOREVITAE offers luxury outfits designed to make every customer feel truly elevated. Conceived for individuals who value quiet distinction over fleeting trends, every garment brings together architectural restraint, rich natural tones, and refined comfort.
+        </p>
+        <p>
+          Our inaugural checkered linen and brushed heritage shirt collection brings together breathable weaves, structured collars, and composed palettes—terracotta, forest emerald, slate indigo, crimson ivory, and earth olive—finished with the obsidian-and-gold VALOREVITAE crest.
+        </p>
+        <p>
+          Whether worn inside a boardroom, across a heritage courtyard, or into an evening gathering, VALOREVITAE is designed to speak before you do.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+interface ContactPageProps {
+  settings: SiteSettings;
+  onSubmitInquiry: (data: {
+    name: string;
+    email: string;
+    phone: string;
+    message: string;
+  }) => Promise<void>;
+}
+
+export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [message, setMessage] = useState('');
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+
+  const cleanWa = settings.whatsappNumber.replace(/[^\d]/g, '');
+  const cleanPhone = settings.supportPhone.replace(/[^\d+]/g, '');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus('sending');
+    try {
+      await onSubmitInquiry({ name, email, phone, message });
+      setName('');
+      setEmail('');
+      setPhone('');
+      setMessage('');
+      setStatus('sent');
+    } catch {
+      setStatus('error');
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8">
+      <div className="border-b border-[#111111]/15 pb-8 mb-12">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+          Customer Support
+        </p>
+        <h1 className="mt-2 font-editorial text-4xl sm:text-5xl font-medium">Contact Us</h1>
+      </div>
+
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+        <div className="lg:col-span-5 space-y-6 text-sm">
+          <div className="flex items-start gap-3">
+            <MessageCircle className="h-5 w-5 text-[#A6844B] shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium">WhatsApp Support</p>
+              {cleanWa ? (
+                <a
+                  href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
+                    'Hello VALOREVITAE, I would like to know more about your collection.'
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#292929]/75 hover:text-[#A6844B] underline"
+                >
+                  {settings.whatsappNumber}
+                </a>
+              ) : (
+                <p className="text-[#292929]/60">Not configured yet — update in Admin Settings.</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Phone className="h-5 w-5 text-[#A6844B] shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium">Phone Support</p>
+              {cleanPhone ? (
+                <a href={`tel:${cleanPhone}`} className="text-[#292929]/75 hover:text-[#A6844B]">
+                  {settings.supportPhone}
+                </a>
+              ) : (
+                <p className="text-[#292929]/60">Not configured yet — update in Admin Settings.</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Mail className="h-5 w-5 text-[#A6844B] shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium">Business Email</p>
+              {settings.businessEmail ? (
+                <a
+                  href={`mailto:${settings.businessEmail}`}
+                  className="text-[#292929]/75 hover:text-[#A6844B]"
+                >
+                  {settings.businessEmail}
+                </a>
+              ) : (
+                <p className="text-[#292929]/60">Not configured yet — update in Admin Settings.</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Instagram className="h-5 w-5 text-[#A6844B] shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium">Instagram</p>
+              {settings.instagramUrl ? (
+                <a
+                  href={settings.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#292929]/75 hover:text-[#A6844B] underline"
+                >
+                  Visit Official Profile
+                </a>
+              ) : (
+                <p className="text-[#292929]/60">Not configured yet — update in Admin Settings.</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Clock className="h-5 w-5 text-[#A6844B] shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium">Customer Service Hours</p>
+              <p className="text-[#292929]/75">{settings.serviceHours}</p>
+            </div>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <input
+              required
+              placeholder="Full Name *"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="border border-[#111111]/25 bg-white/70 px-4 py-3 text-sm focus:outline-none focus:border-[#111111]"
+            />
+            <input
+              required
+              type="email"
+              placeholder="Email Address *"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="border border-[#111111]/25 bg-white/70 px-4 py-3 text-sm focus:outline-none focus:border-[#111111]"
+            />
+          </div>
+          <input
+            type="tel"
+            placeholder="Phone / WhatsApp (Optional)"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="w-full border border-[#111111]/25 bg-white/70 px-4 py-3 text-sm focus:outline-none focus:border-[#111111]"
+          />
+          <textarea
+            required
+            rows={5}
+            placeholder="How can our support team assist you? *"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            className="w-full border border-[#111111]/25 bg-white/70 px-4 py-3 text-sm focus:outline-none focus:border-[#111111]"
+          />
+          <button
+            type="submit"
+            disabled={status === 'sending'}
+            className="bg-[#111111] px-8 py-3.5 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+          >
+            {status === 'sending' ? 'Sending...' : 'Send Inquiry'}
+          </button>
+          {status === 'sent' && (
+            <p className="text-xs text-[#292929]">Your message has been received. Our team will respond shortly.</p>
+          )}
+          {status === 'error' && (
+            <p className="text-xs text-red-700">Unable to send message right now. Please try again.</p>
+          )}
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export function PolicyPage({
+  title,
+  kicker,
+  items,
+}: {
+  title: string;
+  kicker: string;
+  items: { heading: string; body: string }[];
+}) {
+  return (
+    <div className="mx-auto max-w-4xl px-6 py-16 lg:px-8 space-y-8">
+      <div className="border-b border-[#111111]/15 pb-6">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">{kicker}</p>
+        <h1 className="mt-2 font-editorial text-4xl font-medium">{title}</h1>
+      </div>
+      <div className="space-y-6">
+        {items.map((item) => (
+          <div key={item.heading} className="space-y-2">
+            <h2 className="font-editorial text-2xl font-medium">{item.heading}</h2>
+            <p className="text-sm text-[#292929]/80 leading-relaxed">{item.body}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

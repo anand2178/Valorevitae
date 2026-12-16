@@ -1,0 +1,773 @@
+import { useState } from 'react';
+import {
+  BarChart3,
+  Crown,
+  Package,
+  Plus,
+  Settings,
+  ShoppingBag,
+  Tag,
+  Trash2,
+} from 'lucide-react';
+import { addCalendarMonths, formatINR, generateSafeId } from '../data/seed';
+import {
+  ContactInquiry,
+  Coupon,
+  Membership,
+  NewsletterSubscriber,
+  Order,
+  OrderStatus,
+  PaymentStatus,
+  Product,
+  SiteSettings,
+} from '../types';
+
+interface AdminDashboardPageProps {
+  isAdmin: boolean;
+  products: Product[];
+  orders: Order[];
+  memberships: Membership[];
+  coupons: Coupon[];
+  subscribers: NewsletterSubscriber[];
+  inquiries: ContactInquiry[];
+  settings: SiteSettings;
+  onSaveProduct: (product: Product) => Promise<void>;
+  onDeleteProduct: (id: string) => Promise<void>;
+  onUpdateOrder: (order: Order, patch: Partial<Order>) => Promise<void>;
+  onUpdateMembership: (membership: Membership, patch: Partial<Membership>) => Promise<void>;
+  onSaveCoupon: (coupon: Coupon) => Promise<void>;
+  onDeleteCoupon: (code: string) => Promise<void>;
+  onSaveSettings: (settings: SiteSettings) => Promise<void>;
+  onSeedCatalog: () => Promise<void>;
+}
+
+export function AdminDashboardPage({
+  isAdmin,
+  products,
+  orders,
+  memberships,
+  coupons,
+  subscribers,
+  inquiries,
+  settings,
+  onSaveProduct,
+  onDeleteProduct,
+  onUpdateOrder,
+  onUpdateMembership,
+  onSaveCoupon,
+  onDeleteCoupon,
+  onSaveSettings,
+  onSeedCatalog,
+}: AdminDashboardPageProps) {
+  const [tab, setTab] = useState<
+    'overview' | 'products' | 'orders' | 'memberships' | 'coupons' | 'settings'
+  >('overview');
+  const [draftSettings, setDraftSettings] = useState<SiteSettings>(settings);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+
+  // Product editor state
+  const [newName, setNewName] = useState('');
+  const [newCategory, setNewCategory] = useState<'men'>('men');
+  const [newSubcategory, setNewSubcategory] = useState('Casual Shirts');
+  const [newPrice, setNewPrice] = useState('1500');
+  const [newStock, setNewStock] = useState('20');
+  const [newImage, setNewImage] = useState('/assets/aistudio/IMG-20261216-WA0030_b019f252.jpg');
+  const [newColor, setNewColor] = useState('Signature Shade');
+  const [newDesc, setNewDesc] = useState('');
+
+  // Coupon editor state
+  const [couponCode, setCouponCode] = useState('');
+  const [couponPct, setCouponPct] = useState('10');
+  const [couponMin, setCouponMin] = useState('1999');
+
+  // Membership search
+  const [memberSearch, setMemberSearch] = useState('');
+
+  if (!isAdmin) {
+    return (
+      <div className="mx-auto max-w-xl px-6 py-24 text-center">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-red-700">
+          Restricted Access
+        </p>
+        <h1 className="mt-2 font-editorial text-4xl font-medium">
+          Admin Dashboard Protected
+        </h1>
+        <p className="mt-3 text-sm text-[#292929]/75">
+          Sign in with the verified VALOREVITAE owner account to manage products, orders, memberships, and site settings.
+        </p>
+      </div>
+    );
+  }
+
+  const paidRevenue = orders
+    .filter((o) => o.paymentStatus === 'paid')
+    .reduce((s, o) => s + o.total, 0);
+  const membershipRevenue = memberships
+    .filter((m) => m.paymentStatus === 'paid')
+    .reduce((s, m) => s + m.pricePaid, 0);
+  const activeMembersCount = memberships.filter((m) => m.status === 'active').length;
+
+  const filteredMembers = memberships.filter(
+    (m) =>
+      m.membershipId.toLowerCase().includes(memberSearch.toLowerCase()) ||
+      m.customerName.toLowerCase().includes(memberSearch.toLowerCase()) ||
+      m.email.toLowerCase().includes(memberSearch.toLowerCase())
+  );
+
+  const handleAddProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const id = generateSafeId('vv-prod').toLowerCase();
+    const now = new Date().toISOString();
+    await onSaveProduct({
+      id,
+      slug: id,
+      name: newName.trim(),
+      category: newCategory,
+      subcategory: newSubcategory.trim() || 'Casual Shirts',
+      price: Number(newPrice) || 1500,
+      description: newDesc.trim() || 'Crafted by VALOREVITAE for refined presence.',
+      fabric: 'Breathable Cotton-Linen Blend',
+      fit: 'Tailored Regular Fit',
+      care: 'Gentle cold wash. Dry in shade.',
+      images: [newImage.trim()],
+      colors: [{ name: newColor.trim() || 'Signature', hex: '#292929' }],
+      sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+      stock: Number(newStock) || 0,
+      isNewArrival: true,
+      isFeatured: true,
+      isEarlyAccess: false,
+      isDemo: false,
+      membershipEligible: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    setNewName('');
+    setNewDesc('');
+  };
+
+  const handleActivateMembership = async (m: Membership) => {
+    const now = new Date().toISOString();
+    await onUpdateMembership(m, {
+      status: 'active',
+      paymentStatus: 'paid',
+      activatedAt: now,
+      expiresAt: addCalendarMonths(now, settings.membershipDurationMonths || 6),
+      updatedAt: now,
+    });
+  };
+
+  const handleAddCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = couponCode.trim().toUpperCase();
+    if (!code) return;
+    await onSaveCoupon({
+      code,
+      discountPercent: Number(couponPct) || 10,
+      minOrderAmount: Number(couponMin) || 0,
+      active: true,
+      stackableWithMembership: false,
+      createdAt: new Date().toISOString(),
+    });
+    setCouponCode('');
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8 min-h-[75vh]">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/15 pb-6">
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+            Private House Console
+          </p>
+          <h1 className="mt-1 font-editorial text-4xl font-medium">
+            VALOREVITAE Admin Dashboard
+          </h1>
+        </div>
+        <button
+          disabled={seeding}
+          onClick={async () => {
+            setSeeding(true);
+            await onSeedCatalog();
+            setSeeding(false);
+          }}
+          className="border border-[#111111] px-4 py-2 text-xs uppercase tracking-[0.16em] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+        >
+          {seeding ? 'Syncing...' : 'Sync Default Catalog to Cloud'}
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-1 border-b border-[#111111]/12 mt-6 mb-8 overflow-x-auto no-scrollbar">
+        {[
+          { id: 'overview', label: 'Analytics', icon: BarChart3 },
+          { id: 'products', label: 'Products', icon: Package },
+          { id: 'orders', label: 'Orders', icon: ShoppingBag },
+          { id: 'memberships', label: 'Privilege Members', icon: Crown },
+          { id: 'coupons', label: 'Coupons', icon: Tag },
+          { id: 'settings', label: 'Site Settings', icon: Settings },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id as typeof tab)}
+              className={`inline-flex items-center gap-2 px-4 py-3 text-xs uppercase tracking-[0.15em] whitespace-nowrap cursor-pointer ${
+                tab === item.id
+                  ? 'border-b-2 border-[#111111] text-[#111111] font-semibold'
+                  : 'text-[#292929]/65 hover:text-[#111111]'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Overview */}
+      {tab === 'overview' && (
+        <div className="space-y-10">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="border border-[#111111]/15 bg-white/60 p-6">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/65">
+                Verified Order Revenue
+              </p>
+              <p className="mt-2 font-editorial text-3xl tabular-nums">
+                {formatINR(paidRevenue)}
+              </p>
+            </div>
+            <div className="border border-[#111111]/15 bg-white/60 p-6">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/65">
+                Total Orders
+              </p>
+              <p className="mt-2 font-editorial text-3xl tabular-nums">{orders.length}</p>
+            </div>
+            <div className="border border-[#C5A46D]/50 bg-[#111111] text-[#F6F2EA] p-6">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#C5A46D]">
+                Active Privilege Members
+              </p>
+              <p className="mt-2 font-editorial text-3xl tabular-nums">{activeMembersCount}</p>
+            </div>
+            <div className="border border-[#111111]/15 bg-white/60 p-6">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/65">
+                Membership Revenue
+              </p>
+              <p className="mt-2 font-editorial text-3xl tabular-nums">
+                {formatINR(membershipRevenue)}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+            <div className="border border-[#111111]/15 p-6 bg-white/50">
+              <h2 className="font-editorial text-2xl mb-4">
+                Newsletter Subscribers ({subscribers.length})
+              </h2>
+              <div className="max-h-60 overflow-y-auto divide-y divide-[#111111]/10 text-sm">
+                {subscribers.length === 0 ? (
+                  <p className="text-[#292929]/60 py-4">No subscribers yet.</p>
+                ) : (
+                  subscribers.map((s) => (
+                    <div key={s.id} className="py-2 flex justify-between">
+                      <span>{s.email}</span>
+                      <span className="text-xs text-[#292929]/55">
+                        {new Date(s.createdAt).toLocaleDateString('en-IN')}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="border border-[#111111]/15 p-6 bg-white/50">
+              <h2 className="font-editorial text-2xl mb-4">
+                Customer Inquiries ({inquiries.length})
+              </h2>
+              <div className="max-h-60 overflow-y-auto divide-y divide-[#111111]/10 text-sm space-y-2">
+                {inquiries.length === 0 ? (
+                  <p className="text-[#292929]/60 py-4">No inquiries yet.</p>
+                ) : (
+                  inquiries.map((inq) => (
+                    <div key={inq.id} className="py-2">
+                      <p className="font-medium">
+                        {inq.name} · <span className="text-xs text-[#292929]/65">{inq.email}</span>
+                      </p>
+                      <p className="text-xs text-[#292929]/80 mt-0.5">{inq.message}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Products */}
+      {tab === 'products' && (
+        <div className="space-y-10">
+          <form onSubmit={handleAddProduct} className="border border-[#111111]/15 bg-[#ECE6DA]/50 p-6 space-y-4">
+            <h2 className="font-editorial text-2xl flex items-center gap-2">
+              <Plus className="h-5 w-5" /> Add New Product
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <input
+                required
+                placeholder="Product Name"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+              <select
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value as 'men')}
+                className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              >
+                <option value="men">Men</option>
+              </select>
+              <input
+                placeholder="Subcategory (e.g. Casual Shirts)"
+                value={newSubcategory}
+                onChange={(e) => setNewSubcategory(e.target.value)}
+                className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+              <input
+                required
+                type="number"
+                placeholder="Price (INR)"
+                value={newPrice}
+                onChange={(e) => setNewPrice(e.target.value)}
+                className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+              <input
+                required
+                type="number"
+                placeholder="Stock"
+                value={newStock}
+                onChange={(e) => setNewStock(e.target.value)}
+                className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+              <input
+                placeholder="Color Name"
+                value={newColor}
+                onChange={(e) => setNewColor(e.target.value)}
+                className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <input
+              required
+              placeholder="Image URL or /assets/aistudio/..."
+              value={newImage}
+              onChange={(e) => setNewImage(e.target.value)}
+              className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+            />
+            <textarea
+              rows={2}
+              placeholder="Description"
+              value={newDesc}
+              onChange={(e) => setNewDesc(e.target.value)}
+              className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+            />
+            <button
+              type="submit"
+              className="bg-[#111111] px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] cursor-pointer"
+            >
+              Save Product
+            </button>
+          </form>
+
+          <div className="overflow-x-auto border border-[#111111]/15 bg-white/60">
+            <table className="w-full text-sm text-left tabular-nums">
+              <thead className="border-b border-[#111111]/15 text-[11px] uppercase tracking-[0.14em] text-[#292929]/70">
+                <tr>
+                  <th className="p-4">Product</th>
+                  <th className="p-4">Category</th>
+                  <th className="p-4">Price</th>
+                  <th className="p-4">Stock</th>
+                  <th className="p-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#111111]/10">
+                {products.map((p) => (
+                  <tr key={p.id}>
+                    <td className="p-4 flex items-center gap-3">
+                      <img
+                        src={p.images[0]}
+                        alt={p.name}
+                        referrerPolicy="no-referrer"
+                        className="h-12 w-9 object-cover bg-[#ECE6DA]"
+                      />
+                      <span className="font-medium">{p.name}</span>
+                    </td>
+                    <td className="p-4 uppercase text-xs">{p.category} · {p.subcategory}</td>
+                    <td className="p-4">{formatINR(p.price)}</td>
+                    <td className="p-4">{p.stock}</td>
+                    <td className="p-4 text-right">
+                      <button
+                        onClick={() => onDeleteProduct(p.id)}
+                        className="text-red-700 hover:opacity-70 cursor-pointer"
+                        aria-label={`Delete ${p.name}`}
+                      >
+                        <Trash2 className="h-4 w-4 inline" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Orders */}
+      {tab === 'orders' && (
+        <div className="overflow-x-auto border border-[#111111]/15 bg-white/60">
+          <table className="w-full text-sm text-left tabular-nums">
+            <thead className="border-b border-[#111111]/15 text-[11px] uppercase tracking-[0.14em] text-[#292929]/70">
+              <tr>
+                <th className="p-4">Order ID</th>
+                <th className="p-4">Customer</th>
+                <th className="p-4">Total</th>
+                <th className="p-4">Payment</th>
+                <th className="p-4">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#111111]/10">
+              {orders.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-[#292929]/60">
+                    No customer orders yet.
+                  </td>
+                </tr>
+              ) : (
+                orders.map((o) => (
+                  <tr key={o.id}>
+                    <td className="p-4 font-medium">{o.id}</td>
+                    <td className="p-4">
+                      <div>{o.customerName}</div>
+                      <div className="text-xs text-[#292929]/60">{o.phone}</div>
+                    </td>
+                    <td className="p-4">{formatINR(o.total)}</td>
+                    <td className="p-4">
+                      <select
+                        value={o.paymentStatus}
+                        onChange={(e) =>
+                          onUpdateOrder(o, {
+                            paymentStatus: e.target.value as PaymentStatus,
+                          })
+                        }
+                        className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
+                      >
+                        {['pending', 'paid', 'failed', 'refunded'].map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="p-4">
+                      <select
+                        value={o.orderStatus}
+                        onChange={(e) =>
+                          onUpdateOrder(o, {
+                            orderStatus: e.target.value as OrderStatus,
+                          })
+                        }
+                        className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
+                      >
+                        {['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'].map(
+                          (s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          )
+                        )}
+                      </select>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Privilege Memberships */}
+      {tab === 'memberships' && (
+        <div className="space-y-4">
+          <input
+            placeholder="Search by Membership ID, name, or email..."
+            value={memberSearch}
+            onChange={(e) => setMemberSearch(e.target.value)}
+            className="w-full max-w-md border border-[#111111]/25 bg-white px-4 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
+          />
+          <div className="overflow-x-auto border border-[#111111]/15 bg-white/60">
+            <table className="w-full text-sm text-left tabular-nums">
+              <thead className="border-b border-[#111111]/15 text-[11px] uppercase tracking-[0.14em] text-[#292929]/70">
+                <tr>
+                  <th className="p-4">Member ID</th>
+                  <th className="p-4">Member</th>
+                  <th className="p-4">WhatsApp Consent</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#111111]/10">
+                {filteredMembers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-[#292929]/60">
+                      No membership records yet.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredMembers.map((m) => (
+                    <tr key={m.id}>
+                      <td className="p-4 font-medium">{m.membershipId}</td>
+                      <td className="p-4">
+                        <div>{m.customerName}</div>
+                        <div className="text-xs text-[#292929]/60">{m.email}</div>
+                      </td>
+                      <td className="p-4 text-xs">
+                        {m.whatsappConsent ? `Opted In (${m.whatsappNumber})` : 'Opted Out'}
+                      </td>
+                      <td className="p-4 uppercase text-xs font-semibold text-[#A6844B]">
+                        {m.status} · {m.paymentStatus}
+                      </td>
+                      <td className="p-4 text-right space-x-2">
+                        {m.status !== 'active' && (
+                          <button
+                            onClick={() => handleActivateMembership(m)}
+                            className="bg-[#111111] px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] text-[#C5A46D] cursor-pointer"
+                          >
+                            Verify &amp; Activate
+                          </button>
+                        )}
+                        {m.status === 'active' && (
+                          <button
+                            onClick={() =>
+                              onUpdateMembership(m, {
+                                status: 'cancelled',
+                                updatedAt: new Date().toISOString(),
+                              })
+                            }
+                            className="text-xs text-red-700 hover:underline cursor-pointer"
+                          >
+                            Revoke
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Coupons */}
+      {tab === 'coupons' && (
+        <div className="space-y-6">
+          <form onSubmit={handleAddCoupon} className="flex flex-wrap gap-3">
+            <input
+              required
+              placeholder="CODE (e.g. WELCOME10)"
+              value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value)}
+              className="border border-[#111111]/25 bg-white px-3 py-2 text-sm uppercase"
+            />
+            <input
+              required
+              type="number"
+              placeholder="Discount %"
+              value={couponPct}
+              onChange={(e) => setCouponPct(e.target.value)}
+              className="w-28 border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+            />
+            <input
+              required
+              type="number"
+              placeholder="Min Order ₹"
+              value={couponMin}
+              onChange={(e) => setCouponMin(e.target.value)}
+              className="w-32 border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+            />
+            <button
+              type="submit"
+              className="bg-[#111111] px-6 py-2 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] cursor-pointer"
+            >
+              Add Coupon
+            </button>
+          </form>
+
+          <div className="divide-y divide-[#111111]/10 border border-[#111111]/15 bg-white/60">
+            {coupons.map((c) => (
+              <div key={c.code} className="p-4 flex items-center justify-between text-sm">
+                <div>
+                  <span className="font-semibold">{c.code}</span> — {c.discountPercent}% off (Min{' '}
+                  {formatINR(c.minOrderAmount)})
+                </div>
+                <button
+                  onClick={() => onDeleteCoupon(c.code)}
+                  className="text-red-700 hover:underline text-xs cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Site Settings */}
+      {tab === 'settings' && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setSavingSettings(true);
+            await onSaveSettings({ ...draftSettings, updatedAt: new Date().toISOString() });
+            setSavingSettings(false);
+          }}
+          className="max-w-3xl space-y-5 border border-[#111111]/15 bg-white/60 p-6 sm:p-8"
+        >
+          <h2 className="font-editorial text-2xl font-medium">Website &amp; Contact Settings</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                WhatsApp Number (with country code)
+              </label>
+              <input
+                value={draftSettings.whatsappNumber}
+                onChange={(e) =>
+                  setDraftSettings({ ...draftSettings, whatsappNumber: e.target.value })
+                }
+                placeholder="+91XXXXXXXXXX"
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                Customer Support Phone
+              </label>
+              <input
+                value={draftSettings.supportPhone}
+                onChange={(e) =>
+                  setDraftSettings({ ...draftSettings, supportPhone: e.target.value })
+                }
+                placeholder="+91XXXXXXXXXX"
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                Business Email
+              </label>
+              <input
+                value={draftSettings.businessEmail}
+                onChange={(e) =>
+                  setDraftSettings({ ...draftSettings, businessEmail: e.target.value })
+                }
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                Instagram Profile URL
+              </label>
+              <input
+                value={draftSettings.instagramUrl}
+                onChange={(e) =>
+                  setDraftSettings({ ...draftSettings, instagramUrl: e.target.value })
+                }
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              Announcement Bar Text
+            </label>
+            <input
+              value={draftSettings.announcementText}
+              onChange={(e) =>
+                setDraftSettings({ ...draftSettings, announcementText: e.target.value })
+              }
+              className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                Standard Shipping (₹)
+              </label>
+              <input
+                type="number"
+                value={draftSettings.standardShippingFee}
+                onChange={(e) =>
+                  setDraftSettings({
+                    ...draftSettings,
+                    standardShippingFee: Number(e.target.value),
+                  })
+                }
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                Membership Price (₹)
+              </label>
+              <input
+                type="number"
+                value={draftSettings.membershipPrice}
+                onChange={(e) =>
+                  setDraftSettings({
+                    ...draftSettings,
+                    membershipPrice: Number(e.target.value),
+                  })
+                }
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                Member Discount (%)
+              </label>
+              <input
+                type="number"
+                value={draftSettings.membershipDiscountPercent}
+                onChange={(e) =>
+                  setDraftSettings({
+                    ...draftSettings,
+                    membershipDiscountPercent: Number(e.target.value),
+                  })
+                }
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={draftSettings.codEnabled}
+              onChange={(e) =>
+                setDraftSettings({ ...draftSettings, codEnabled: e.target.checked })
+              }
+              className="accent-[#111111]"
+            />
+            Enable Cash on Delivery (COD)
+          </label>
+
+          <button
+            type="submit"
+            disabled={savingSettings}
+            className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+          >
+            {savingSettings ? 'Saving...' : 'Save Settings'}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
