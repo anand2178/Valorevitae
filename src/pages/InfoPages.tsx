@@ -32,6 +32,18 @@ export function AboutPage() {
           Whether worn inside a boardroom, across a heritage courtyard, or into an evening gathering, VALOREVITAE is designed to speak before you do.
         </p>
       </div>
+
+      <div className="border border-[#111111]/15 bg-[#ECE6DA]/60 p-8 space-y-3">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+          Our Expanding Philosophy · Coming Soon
+        </p>
+        <h2 className="font-editorial text-3xl font-medium text-[#111111]">
+          Perfumes, Handbags &amp; Accessories
+        </h2>
+        <p className="text-sm sm:text-base text-[#292929]/80 leading-relaxed">
+          VALOREVITAE believes true elegance extends across every detail you carry. Soon, the Maison will introduce signature Perfumes, structured calfskin Handbags, and curated Accessories—crafted with the same quiet discipline and timeless character as our apparel.
+        </p>
+      </div>
     </div>
   );
 }

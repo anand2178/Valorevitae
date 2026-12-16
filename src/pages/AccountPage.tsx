@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Crown, Heart, LogOut, Package, ShieldCheck, User as UserIcon } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { daysRemaining, formatINR } from '../data/seed';
+import { daysRemaining, formatINR, formatPaymentMethod } from '../data/seed';
 import { AppRoute, Membership, Order, Product, SiteSettings } from '../types';
 import { MembershipCard } from '../components/MembershipCard';
+import { AuthPanel } from '../components/AuthPanel';
 
 interface AccountPageProps {
   user: User | null;
@@ -40,7 +41,7 @@ export function AccountPage({
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-lg px-6 py-24 text-center">
+      <div className="mx-auto max-w-lg px-6 py-16 lg:py-20 text-center">
         <UserIcon className="mx-auto h-10 w-10 text-[#A6844B] mb-4" />
         <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
           Client Portal
@@ -49,14 +50,11 @@ export function AccountPage({
           Your VALOREVITAE Account
         </h1>
         <p className="mt-3 text-sm text-[#292929]/75 leading-relaxed">
-          Sign in to access your order history, wishlist, and digital VALOREVITAE Privilege Membership card.
+          Sign in with Google, Apple, or Email &amp; Password to access your order history, wishlist, and digital VALOREVITAE Privilege Membership card.
         </p>
-        <button
-          onClick={onSignIn}
-          className="mt-8 bg-[#111111] px-10 py-3.5 text-xs uppercase tracking-[0.22em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
-        >
-          Sign In with Google
-        </button>
+        <div className="mt-8 border border-[#111111]/15 bg-[#ECE6DA]/45 p-6 sm:p-8">
+          <AuthPanel />
+        </div>
       </div>
     );
   }
@@ -176,6 +174,9 @@ export function AccountPage({
                   <span className="text-[#292929]/70">Payment Status</span>
                   <span className="uppercase tracking-[0.12em]">
                     {latestMembership.paymentStatus}
+                    {latestMembership.paymentMethod
+                      ? ` · ${formatPaymentMethod(latestMembership.paymentMethod)}`
+                      : ''}
                   </span>
                 </div>
                 <div className="flex justify-between border-b border-[#111111]/10 pb-3">
@@ -244,7 +245,9 @@ export function AccountPage({
                     </p>
                   </div>
                   <div className="flex items-center gap-4 text-xs uppercase tracking-[0.14em]">
-                    <span className="text-[#292929]/75">Payment: {order.paymentStatus}</span>
+                    <span className="text-[#292929]/75">
+                      {formatPaymentMethod(order.paymentMethod)} · {order.paymentStatus}
+                    </span>
                     <span className="text-[#A6844B] font-semibold">{order.orderStatus}</span>
                   </div>
                 </div>

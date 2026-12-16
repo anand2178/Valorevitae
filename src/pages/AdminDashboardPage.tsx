@@ -9,7 +9,12 @@ import {
   Tag,
   Trash2,
 } from 'lucide-react';
-import { addCalendarMonths, formatINR, generateSafeId } from '../data/seed';
+import {
+  addCalendarMonths,
+  formatINR,
+  formatPaymentMethod,
+  generateSafeId,
+} from '../data/seed';
 import {
   ContactInquiry,
   Coupon,
@@ -447,7 +452,11 @@ export function AdminDashboardPage({
                       <div className="text-xs text-[#292929]/60">{o.phone}</div>
                     </td>
                     <td className="p-4">{formatINR(o.total)}</td>
-                    <td className="p-4">
+                    <td className="p-4 space-y-1">
+                      <div className="text-xs text-[#292929]/75">
+                        {formatPaymentMethod(o.paymentMethod)}
+                        {o.paymentReference ? ` · ${o.paymentReference}` : ''}
+                      </div>
                       <select
                         value={o.paymentStatus}
                         onChange={(e) =>
@@ -530,7 +539,15 @@ export function AdminDashboardPage({
                         {m.whatsappConsent ? `Opted In (${m.whatsappNumber})` : 'Opted Out'}
                       </td>
                       <td className="p-4 uppercase text-xs font-semibold text-[#A6844B]">
-                        {m.status} · {m.paymentStatus}
+                        <div>
+                          {m.status} · {m.paymentStatus}
+                        </div>
+                        {m.paymentMethod && (
+                          <div className="mt-0.5 font-normal text-[#292929]/65 normal-case">
+                            {formatPaymentMethod(m.paymentMethod)}
+                            {m.paymentReference ? ` · ${m.paymentReference}` : ''}
+                          </div>
+                        )}
                       </td>
                       <td className="p-4 text-right space-x-2">
                         {m.status !== 'active' && (

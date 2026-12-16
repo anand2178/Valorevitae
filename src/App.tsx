@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   onAuthStateChanged,
-  signInWithPopup,
   signOut,
   User,
 } from 'firebase/auth';
@@ -28,7 +27,6 @@ import {
   ADMIN_EMAIL,
   auth,
   db,
-  googleProvider,
   handleFirestoreError,
   OperationType,
   testFirestoreConnection,
@@ -58,6 +56,8 @@ import { AccountPage } from './pages/AccountPage';
 import { AboutPage, ContactPage, PolicyPage } from './pages/InfoPages';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { WomenComingSoonPage } from './pages/WomenComingSoonPage';
+import { SignatureCollectionPage } from './pages/SignatureCollectionPage';
+import { AuthModal } from './components/AuthPanel';
 
 const CART_KEY = 'vv_cart_v1';
 const WISHLIST_KEY = 'vv_wishlist_v1';
@@ -71,6 +71,7 @@ export default function App() {
 
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
@@ -182,9 +183,15 @@ export default function App() {
         const sSnap = await getDoc(doc(db, 'settings', 'global'));
         if (sSnap.exists()) {
           const remote = sSnap.data() as Partial<SiteSettings>;
+          const legacyAnnouncement =
+            'Welcome to VALOREVITAE — New Signature Checkered Linen Collection · ₹1,500';
           setSettings({
             ...DEFAULT_SETTINGS,
             ...remote,
+            announcementText:
+              !remote.announcementText || remote.announcementText === legacyAnnouncement
+                ? DEFAULT_SETTINGS.announcementText
+                : remote.announcementText,
             whatsappNumber: remote.whatsappNumber || DEFAULT_SETTINGS.whatsappNumber,
             supportPhone: remote.supportPhone || DEFAULT_SETTINGS.supportPhone,
             businessEmail: remote.businessEmail || DEFAULT_SETTINGS.businessEmail,
@@ -314,13 +321,7 @@ export default function App() {
   };
 
   const handleSignIn = async () => {
-    try {
-      await signInWithPopup(auth, googleProvider);
-      showToast('Signed in to VALOREVITAE');
-    } catch (err) {
-      console.error(err);
-      showToast('Sign-in was cancelled or unavailable');
-    }
+    setAuthModalOpen(true);
   };
 
   const handleSignOut = async () => {
@@ -448,6 +449,7 @@ export default function App() {
     pinCode: string;
     deliveryInstructions: string;
     paymentMethod: PaymentMethod;
+    paymentReference?: string;
   }): Promise<Order> => {
     if (!user) throw new Error('Authentication required');
     const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
@@ -497,6 +499,7 @@ export default function App() {
       total,
       paymentMethod: payload.paymentMethod,
       paymentStatus: 'pending',
+      paymentReference: payload.paymentReference || '',
       orderStatus: 'placed',
       createdAt: now,
       updatedAt: now,
@@ -538,6 +541,8 @@ export default function App() {
     email: string;
     whatsappNumber: string;
     whatsappConsent: boolean;
+    paymentMethod: PaymentMethod;
+    paymentReference?: string;
   }): Promise<Membership> => {
     if (!user) throw new Error('Please sign in first.');
     const id = generateSafeId('VV-PRIV');
@@ -552,6 +557,8 @@ export default function App() {
       whatsappNumber: data.whatsappNumber,
       whatsappConsent: data.whatsappConsent,
       pricePaid: settings.membershipPrice,
+      paymentMethod: data.paymentMethod,
+      paymentReference: data.paymentReference || '',
       paymentStatus: 'pending',
       status: 'pending',
       createdAt: now,
@@ -739,11 +746,7 @@ export default function App() {
         )}
 
         {route === 'collections' && (
-          <CatalogPage
-            key={route}
-            title="Signature Collection"
-            subtitle="Limited-release atelier pieces crafted in small batches for elevated evening presence."
-            categoryFilter="signature"
+          <SignatureCollectionPage
             products={products}
             settings={settings}
             wishlist={wishlist}
@@ -753,6 +756,8 @@ export default function App() {
             onToggleWishlist={handleToggleWishlist}
             onQuickAdd={handleQuickAdd}
             onViewProduct={handleViewProduct}
+            onSubscribeWaitlist={handleSubscribeNewsletter}
+            onNavigate={navigate}
           />
         )}
 
@@ -1013,6 +1018,15 @@ export default function App() {
           navigate('checkout');
         }}
         onOpenMembership={() => navigate('membership')}
+      />
+
+      <AuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onSuccess={() => {
+          setAuthModalOpen(false);
+          showToast('Signed in to VALOREVITAE');
+        }}
       />
 
       {toast && (

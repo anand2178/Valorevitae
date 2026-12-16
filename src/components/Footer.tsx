@@ -19,7 +19,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
               <BrandMark variant="wordmark" className="text-lg text-[#C5A46D]" />
             </div>
             <p className="text-sm text-[#F6F2EA]/70 leading-relaxed max-w-xs">
-              Elevate your presence. Define your value. VALOREVITAE offers luxury outfits designed to make every customer feel truly elevated.
+              Elevate your presence. Define your value. VALOREVITAE offers luxury outfits designed to make every customer feel truly elevated—soon expanding into Perfumes, Handbags &amp; Accessories.
             </p>
             {settings.instagramUrl && (
               <a
@@ -78,6 +78,21 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                   className="hover:text-[#C5A46D] cursor-pointer luxury-transition"
                 >
                   Privilege Membership
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => {
+                    onNavigate('home');
+                    window.setTimeout(() => {
+                      document
+                        .getElementById('upcoming-collections')
+                        ?.scrollIntoView({ behavior: 'smooth' });
+                    }, 120);
+                  }}
+                  className="hover:text-[#C5A46D] cursor-pointer luxury-transition text-left"
+                >
+                  Perfumes, Handbags &amp; Accessories · Soon
                 </button>
               </li>
             </ul>
@@ -166,8 +181,11 @@ export function Footer({ settings, onNavigate }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-[#F6F2EA]/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#F6F2EA]/50">
+        <div className="mt-12 pt-8 border-t border-[#F6F2EA]/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#F6F2EA]/50 text-center">
           <p>© {new Date().getFullYear()} VALOREVITAE. All rights reserved.</p>
+          <p className="tracking-[0.1em] text-[#F6F2EA]/65">
+            Accepted Payments: UPI · Debit Card · Credit Card · Net Banking · Wallets · COD
+          </p>
           <p className="tracking-[0.14em] uppercase">
             Elevate Your Presence. Define Your Value.
           </p>

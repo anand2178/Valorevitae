@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Check,
   Crown,
@@ -8,8 +8,10 @@ import {
   Truck,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { Membership, SiteSettings } from '../types';
+import { formatPaymentMethod } from '../data/seed';
+import { Membership, PaymentMethod, SiteSettings } from '../types';
 import { MembershipCard } from '../components/MembershipCard';
+import { PaymentMethodSelector, UPI_ID_REGEX } from '../components/PaymentMethodSelector';
 
 interface MembershipPageProps {
   user: User | null;
@@ -23,6 +25,8 @@ interface MembershipPageProps {
     email: string;
     whatsappNumber: string;
     whatsappConsent: boolean;
+    paymentMethod: PaymentMethod;
+    paymentReference?: string;
   }) => Promise<Membership>;
   onGoToAccount: () => void;
 }
@@ -41,9 +45,18 @@ export function MembershipPage({
   const [email, setEmail] = useState(user?.email || '');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [whatsappConsent, setWhatsappConsent] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
+  const [paymentReference, setPaymentReference] = useState('Google Pay');
+  const handleReferenceChange = useCallback((ref: string) => setPaymentReference(ref), []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdRequest, setCreatedRequest] = useState<Membership | null>(pendingMembership);
+
+  useEffect(() => {
+    if (!user) return;
+    setCustomerName((prev) => prev || user.displayName || '');
+    setEmail((prev) => prev || user.email || '');
+  }, [user]);
 
   const benefits = [
     {
@@ -59,7 +72,7 @@ export function MembershipPage({
     {
       icon: Sparkles,
       title: 'Exclusive Early Access',
-      desc: 'Priority entry to new collections, seasonal launches, and limited-edition fashion drops.',
+      desc: 'Priority entry to new apparel drops as well as our upcoming Perfumes, Handbags & Accessories launches.',
     },
     {
       icon: MessageCircle,
@@ -79,6 +92,13 @@ export function MembershipPage({
       setError('Please complete all required membership fields.');
       return;
     }
+    if (paymentMethod === 'upi' && paymentReference.includes('(')) {
+      const upiHandle = paymentReference.slice(paymentReference.indexOf('(') + 1, -1);
+      if (!UPI_ID_REGEX.test(upiHandle)) {
+        setError('Please enter a valid UPI ID (such as name@bank) or leave it blank.');
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       const m = await onSubmitEnrollment({
@@ -87,6 +107,8 @@ export function MembershipPage({
         email: email.trim(),
         whatsappNumber: whatsappNumber.trim(),
         whatsappConsent,
+        paymentMethod,
+        paymentReference,
       });
       setCreatedRequest(m);
     } catch (err) {
@@ -195,7 +217,8 @@ export function MembershipPage({
                 Complete Payment Verification
               </h2>
               <p className="text-sm text-[#F6F2EA]/75 leading-relaxed max-w-lg mx-auto">
-                Your membership request <strong className="text-[#C5A46D]">{createdRequest.membershipId}</strong> for <strong>₹{settings.membershipPrice}</strong> has been saved with status <strong>Pending</strong>. Per house security policy, membership benefits only activate after verified payment confirmation (via Razorpay server webhook or Admin verification).
+                Your membership request <strong className="text-[#C5A46D]">{createdRequest.membershipId}</strong> for <strong>₹{settings.membershipPrice}</strong> ({formatPaymentMethod(createdRequest.paymentMethod)}
+                {createdRequest.paymentReference ? ` · ${createdRequest.paymentReference}` : ''}) has been saved with status <strong>Pending</strong>. Membership benefits activate after verified payment confirmation.
               </p>
               <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
                 <button
@@ -221,7 +244,7 @@ export function MembershipPage({
               {!user ? (
                 <div className="mt-8 border border-[#C5A46D]/25 bg-[#111111] p-6 text-center space-y-4">
                   <p className="text-sm text-[#F6F2EA]/80">
-                    Sign in with Google to bind your unique VALOREVITAE Privilege ID to your account.
+                    Sign in with Google, Apple, or Email &amp; Password to bind your unique VALOREVITAE Privilege ID to your account.
                   </p>
                   <button
                     onClick={onSignIn}
@@ -299,6 +322,19 @@ export function MembershipPage({
                       I explicitly consent to receive VALOREVITAE new collection announcements, early access alerts, and member updates on my registered WhatsApp number. I understand I can opt out at any time from my account.
                     </span>
                   </label>
+
+                  <div className="pt-2 space-y-2.5">
+                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#F6F2EA]/70">
+                      Select Payment Method *
+                    </p>
+                    <PaymentMethodSelector
+                      value={paymentMethod}
+                      onChange={setPaymentMethod}
+                      onReferenceChange={handleReferenceChange}
+                      codEnabled={false}
+                      theme="dark"
+                    />
+                  </div>
 
                   {error && <p className="text-xs text-red-400">{error}</p>}
 

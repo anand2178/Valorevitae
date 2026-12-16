@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   businessEmail: 'valorevitae@gmail.com',
   instagramUrl: 'https://www.instagram.com/valorevitae.clo?jplx=MWt0eHhidTV2MGc2dw%3D%3D&utm_source=qr',
   serviceHours: 'Mon – Sat, 10:00 AM – 7:00 PM IST',
-  announcementText: 'Welcome to VALOREVITAE — New Signature Checkered Linen Collection · ₹1,500',
+  announcementText: 'VALOREVITAE — Signature Menswear · Perfumes, Handbags & Accessories Coming Soon',
   heroHeadline: 'Style That Speaks Before You Do.',
   heroSubheadline: 'VALOREVITAE offers luxury outfits designed to make every customer feel truly elevated.',
   standardShippingFee: 149,
@@ -188,6 +188,29 @@ export function formatINR(amount: number): string {
     currency: 'INR',
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+export function formatPaymentMethod(method?: string): string {
+  switch (method) {
+    case 'upi':
+      return 'UPI';
+    case 'debit_card':
+      return 'Debit Card';
+    case 'credit_card':
+      return 'Credit Card';
+    case 'card':
+      return 'Credit / Debit Card';
+    case 'netbanking':
+      return 'Net Banking';
+    case 'wallets':
+      return 'Mobile Wallets';
+    case 'razorpay':
+      return 'Razorpay Checkout';
+    case 'cod':
+      return 'Cash on Delivery (COD)';
+    default:
+      return 'Online Payment';
+  }
 }
 
 export function generateSafeId(prefix: string): string {

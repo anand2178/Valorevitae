@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Crown, Lock } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { formatINR } from '../data/seed';
+import { formatINR, formatPaymentMethod } from '../data/seed';
 import { CartItem, Coupon, Order, PaymentMethod, SiteSettings } from '../types';
+import { PaymentMethodSelector, UPI_ID_REGEX } from '../components/PaymentMethodSelector';
 
 interface CheckoutPageProps {
   user: User | null;
@@ -21,6 +22,7 @@ interface CheckoutPageProps {
     pinCode: string;
     deliveryInstructions: string;
     paymentMethod: PaymentMethod;
+    paymentReference?: string;
   }) => Promise<Order>;
   onContinueShopping: () => void;
   onViewOrders: () => void;
@@ -45,12 +47,18 @@ export function CheckoutPage({
   const [state, setState] = useState('');
   const [pinCode, setPinCode] = useState('');
   const [deliveryInstructions, setDeliveryInstructions] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
-    settings.codEnabled ? 'razorpay' : 'razorpay'
-  );
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
+  const [paymentReference, setPaymentReference] = useState<string>('Google Pay');
+  const handleReferenceChange = useCallback((ref: string) => setPaymentReference(ref), []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    setCustomerName((prev) => prev || user.displayName || '');
+    setEmail((prev) => prev || user.email || '');
+  }, [user]);
 
   const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
   const eligibleSubtotal = items
@@ -82,6 +90,13 @@ export function CheckoutPage({
       setError('Your shopping bag is empty.');
       return;
     }
+    if (paymentMethod === 'upi' && paymentReference.includes('(')) {
+      const upiHandle = paymentReference.slice(paymentReference.indexOf('(') + 1, -1);
+      if (!UPI_ID_REGEX.test(upiHandle)) {
+        setError('Please enter a valid UPI ID (such as name@bank) or leave it blank.');
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       const order = await onPlaceOrder({
@@ -94,6 +109,7 @@ export function CheckoutPage({
         pinCode: pinCode.trim(),
         deliveryInstructions: deliveryInstructions.trim(),
         paymentMethod,
+        paymentReference,
       });
       setConfirmedOrder(order);
     } catch (err) {
@@ -117,7 +133,8 @@ export function CheckoutPage({
           Order ID: <strong className="tabular-nums">{confirmedOrder.id}</strong>
         </p>
         <p className="mt-2 text-xs text-[#292929]/70 max-w-md mx-auto leading-relaxed">
-          Payment status is currently <strong>{confirmedOrder.paymentStatus.toUpperCase()}</strong> ({confirmedOrder.paymentMethod.toUpperCase()}). Orders are never marked paid until payment is confirmed.
+          Payment status is currently <strong>{confirmedOrder.paymentStatus.toUpperCase()}</strong> ({formatPaymentMethod(confirmedOrder.paymentMethod)}
+          {confirmedOrder.paymentReference ? ` · ${confirmedOrder.paymentReference}` : ''}). Orders are never marked paid until payment is confirmed.
         </p>
 
         <div className="mt-8 border border-[#111111]/15 bg-[#ECE6DA]/50 p-6 text-left text-sm space-y-2 tabular-nums">
@@ -176,13 +193,13 @@ export function CheckoutPage({
         <div className="max-w-lg border border-[#111111]/15 bg-[#ECE6DA]/50 p-8 space-y-4">
           <p className="font-editorial text-2xl">Sign in to proceed</p>
           <p className="text-sm text-[#292929]/75">
-            Signing in securely links your order history, Privilege Membership discounts, and tracking updates to your account.
+            Sign in with Google, Apple, or Email &amp; Password to securely link your order history, Privilege Membership discounts, and tracking updates to your account.
           </p>
           <button
             onClick={onSignIn}
             className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
           >
-            Sign In with Google
+            Sign In to Continue
           </button>
         </div>
       ) : items.length === 0 ? (
@@ -300,35 +317,13 @@ export function CheckoutPage({
 
             <div className="space-y-4">
               <h2 className="font-editorial text-2xl font-medium">Payment Method</h2>
-              <div className="space-y-2.5">
-                {[
-                  { id: 'razorpay', label: 'Razorpay (UPI, Cards, Net Banking, Wallets)' },
-                  { id: 'upi', label: 'UPI Transfer' },
-                  { id: 'card', label: 'Credit / Debit Card' },
-                  { id: 'netbanking', label: 'Net Banking' },
-                  ...(settings.codEnabled
-                    ? [{ id: 'cod', label: 'Cash on Delivery (COD)' }]
-                    : []),
-                ].map((m) => (
-                  <label
-                    key={m.id}
-                    className={`flex items-center gap-3 border px-4 py-3 text-sm cursor-pointer luxury-transition ${
-                      paymentMethod === m.id
-                        ? 'border-[#111111] bg-[#ECE6DA]'
-                        : 'border-[#111111]/20 bg-white/50 hover:border-[#111111]/50'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      checked={paymentMethod === m.id}
-                      onChange={() => setPaymentMethod(m.id as PaymentMethod)}
-                      className="accent-[#111111]"
-                    />
-                    <span>{m.label}</span>
-                  </label>
-                ))}
-              </div>
+              <PaymentMethodSelector
+                value={paymentMethod}
+                onChange={setPaymentMethod}
+                onReferenceChange={handleReferenceChange}
+                codEnabled={settings.codEnabled}
+                theme="light"
+              />
               <p className="text-xs text-[#292929]/65 flex items-center gap-1.5">
                 <Lock className="h-3.5 w-3.5 text-[#A6844B]" />
                 Orders remain marked Pending until verified payment confirmation.

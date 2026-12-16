@@ -117,7 +117,8 @@ service cloud.firestore {
         data.subtotal is number && data.subtotal >= 0 &&
         data.shippingFee is number && data.shippingFee >= 0 &&
         data.total is number && data.total >= 0 &&
-        data.paymentMethod in ['razorpay', 'upi', 'card', 'netbanking', 'cod'] &&
+        data.paymentMethod in ['upi', 'debit_card', 'credit_card', 'netbanking', 'wallets', 'razorpay', 'cod', 'card'] &&
+        (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 120)) &&
         data.paymentStatus in ['pending', 'paid', 'failed', 'refunded'] &&
         data.orderStatus in ['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
     }
@@ -155,6 +156,8 @@ service cloud.firestore {
         data.whatsappNumber is string && data.whatsappNumber.size() <= 30 &&
         data.whatsappConsent is bool &&
         data.pricePaid is number && data.pricePaid >= 0 &&
+        (!('paymentMethod' in data) || data.paymentMethod in ['upi', 'debit_card', 'credit_card', 'netbanking', 'wallets', 'razorpay', 'card']) &&
+        (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 120)) &&
         data.paymentStatus in ['pending', 'paid', 'refunded'] &&
         data.status in ['active', 'expired', 'cancelled', 'pending'];
     }

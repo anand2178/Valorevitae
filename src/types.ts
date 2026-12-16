@@ -79,7 +79,15 @@ export interface OrderItem {
   quantity: number;
 }
 
-export type PaymentMethod = 'razorpay' | 'upi' | 'card' | 'netbanking' | 'cod';
+export type PaymentMethod =
+  | 'upi'
+  | 'debit_card'
+  | 'credit_card'
+  | 'netbanking'
+  | 'wallets'
+  | 'razorpay'
+  | 'cod'
+  | 'card';
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
 export type OrderStatus = 'placed' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
 
@@ -119,6 +127,7 @@ export interface Membership {
   whatsappNumber: string;
   whatsappConsent: boolean;
   pricePaid: number;
+  paymentMethod?: PaymentMethod;
   paymentStatus: 'pending' | 'paid' | 'refunded';
   paymentReference?: string;
   status: 'active' | 'expired' | 'cancelled' | 'pending';
