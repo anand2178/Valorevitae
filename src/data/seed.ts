@@ -6,7 +6,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   whatsappNumber: '+919429191715',
   supportPhone: '+919427801715',
   businessEmail: 'valorevitae@gmail.com',
-  instagramUrl: 'https://www.instagram.com/valorevitae.clo?jplx=MWt0eHhidTV2MGc2dw%3D%3D&utm_source=qr',
+  instagramUrl: 'https://www.instagram.com/valorevitae.clothing?fqnt=MWt0eHhidTV2MGc2dw%3D%3D&utm_source=qr',
   serviceHours: 'Mon – Sat, 10:00 AM – 7:00 PM IST',
   announcementText: 'VALOREVITAE — Signature Menswear · Perfumes, Handbags & Accessories Coming Soon',
   heroHeadline: 'Style That Speaks Before You Do.',
@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   codEnabled: true,
   membershipPrice: 400,
   membershipDiscountPercent: 25,
-  membershipDurationMonths: 6,
+  membershipDurationMonths: 12,
   updatedAt: new Date().toISOString(),
 };
 
@@ -95,6 +95,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     ],
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
     stock: 83,
+    sizeStock: { S: 14, M: 22, L: 20, XL: 17, XXL: 10 },
     isNewArrival: true,
     isFeatured: true,
     isEarlyAccess: false,
@@ -123,6 +124,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     colors: [{ name: 'Crimson / Ivory', hex: '#7C2930' }],
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
     stock: 15,
+    sizeStock: { S: 2, M: 5, L: 4, XL: 3, XXL: 1 },
     isNewArrival: true,
     isFeatured: true,
     isEarlyAccess: false,
@@ -153,6 +155,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     colors: [{ name: 'Obsidian / Gold Motif', hex: '#111111' }],
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
     stock: 8,
+    sizeStock: { S: 1, M: 3, L: 2, XL: 2, XXL: 0 },
     isNewArrival: true,
     isFeatured: true,
     isEarlyAccess: false,
@@ -166,21 +169,59 @@ export const INITIAL_PRODUCTS: Product[] = [
 
 export const MEN_CATEGORIES = [
   'Casual Shirts',
-  'Tailored Trousers',
   'Blazers',
   'Suits',
   'Waistcoats',
   'Premium Co-ord Sets',
 ];
 
-export const INSTAGRAM_GALLERY = [
-  '/assets/aistudio/IMG-20261216-WA0037_e2f09d47.jpg',
-  '/assets/aistudio/IMG-20261216-WA0030_b019f252.jpg',
-  '/assets/aistudio/IMG-20261216-WA0035_f2638ba4.jpg',
-  '/assets/aistudio/IMG-20261216-WA0028_1a41daa1.jpg',
-  '/assets/aistudio/IMG-20261216-WA0020_eee57135.jpg',
-  '/assets/aistudio/IMG-20261216-WA0036_7559c616.jpg',
+export interface ShopTheLookItem {
+  src: string;
+  productId: string;
+  colorName: string;
+  label: string;
+}
+
+export const SHOP_THE_LOOK_GALLERY: ShopTheLookItem[] = [
+  {
+    src: '/assets/aistudio/IMG-20261216-WA0037_e2f09d47.jpg',
+    productId: 'vv-crimson-heritage-plaid-shirt',
+    colorName: 'Crimson / Ivory',
+    label: 'Crimson Heritage Plaid Shirt',
+  },
+  {
+    src: '/assets/aistudio/IMG-20261216-WA0030_b019f252.jpg',
+    productId: 'vv-signature-check-linen-shirt',
+    colorName: 'Terracotta / Espresso',
+    label: 'Signature Check · Terracotta',
+  },
+  {
+    src: '/assets/aistudio/IMG-20261216-WA0020_eee57135.jpg',
+    productId: 'vv-signature-check-linen-shirt',
+    colorName: 'Slate Blue / Cocoa',
+    label: 'Signature Check · Slate Blue',
+  },
+  {
+    src: '/assets/aistudio/IMG-20261216-WA0028_1a41daa1.jpg',
+    productId: 'vv-signature-check-linen-shirt',
+    colorName: 'Forest Green / Olive',
+    label: 'Signature Check · Forest Green',
+  },
+  {
+    src: '/assets/aistudio/IMG-20261216-WA0022_c54d569d.jpg',
+    productId: 'vv-signature-check-linen-shirt',
+    colorName: 'Olive / Russet',
+    label: 'Signature Check · Olive',
+  },
+  {
+    src: '/assets/aistudio/IMG-20261216-WA0015_8ed1afc8.jpg',
+    productId: 'vv-imperial-tusker-signature-shirt',
+    colorName: 'Obsidian / Gold Motif',
+    label: 'Imperial Tusker Signature Shirt',
+  },
 ];
+
+export const INSTAGRAM_GALLERY = SHOP_THE_LOOK_GALLERY.map((item) => item.src);
 
 export function formatINR(amount: number): string {
   return new Intl.NumberFormat('en-IN', {
@@ -237,4 +278,13 @@ export function addCalendarMonths(isoDate: string, months: number): string {
   const d = new Date(isoDate);
   d.setMonth(d.getMonth() + months);
   return d.toISOString();
+}
+
+export function formatMembershipDuration(months: number): string {
+  if (months === 12) return '1 year';
+  if (months % 12 === 0 && months > 0) {
+    const years = months / 12;
+    return `${years} ${years === 1 ? 'year' : 'years'}`;
+  }
+  return `${months} months`;
 }

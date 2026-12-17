@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Crown, Lock } from 'lucide-react';
+import { CheckCircle2, Crown, Lock, MapPin } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { formatINR, formatPaymentMethod } from '../data/seed';
-import { CartItem, Coupon, Order, PaymentMethod, SiteSettings } from '../types';
+import {
+  CartItem,
+  Coupon,
+  Order,
+  PaymentMethod,
+  SavedAddress,
+  SiteSettings,
+} from '../types';
 import { PaymentMethodSelector, UPI_ID_REGEX } from '../components/PaymentMethodSelector';
 
 interface CheckoutPageProps {
   user: User | null;
   items: CartItem[];
+  savedAddresses: SavedAddress[];
   isMember: boolean;
   settings: SiteSettings;
   appliedCoupon: Coupon | null;
@@ -23,6 +31,7 @@ interface CheckoutPageProps {
     deliveryInstructions: string;
     paymentMethod: PaymentMethod;
     paymentReference?: string;
+    saveAddress?: boolean;
   }) => Promise<Order>;
   onContinueShopping: () => void;
   onViewOrders: () => void;
@@ -31,6 +40,7 @@ interface CheckoutPageProps {
 export function CheckoutPage({
   user,
   items,
+  savedAddresses,
   isMember,
   settings,
   appliedCoupon,
@@ -47,6 +57,8 @@ export function CheckoutPage({
   const [state, setState] = useState('');
   const [pinCode, setPinCode] = useState('');
   const [deliveryInstructions, setDeliveryInstructions] = useState('');
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const [saveAddress, setSaveAddress] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
   const [paymentReference, setPaymentReference] = useState<string>('Google Pay');
   const handleReferenceChange = useCallback((ref: string) => setPaymentReference(ref), []);
@@ -60,6 +72,17 @@ export function CheckoutPage({
     setEmail((prev) => prev || user.email || '');
   }, [user]);
 
+  const applySavedAddress = (saved: SavedAddress) => {
+    setSelectedAddressId(saved.id);
+    setCustomerName(saved.fullName);
+    setPhone(saved.phone);
+    setAddress(saved.address);
+    setCity(saved.city);
+    setState(saved.state);
+    setPinCode(saved.pinCode);
+    setSaveAddress(false);
+  };
+
   const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
   const eligibleSubtotal = items
     .filter((i) => i.membershipEligible)
@@ -67,8 +90,13 @@ export function CheckoutPage({
   const membershipDiscount = isMember
     ? Math.round(eligibleSubtotal * (settings.membershipDiscountPercent / 100))
     : 0;
+  const couponEligible = Boolean(
+    appliedCoupon &&
+      (!isMember || appliedCoupon.stackableWithMembership) &&
+      subtotal >= appliedCoupon.minOrderAmount
+  );
   const couponDiscount =
-    appliedCoupon && (!isMember || appliedCoupon.stackableWithMembership)
+    couponEligible && appliedCoupon
       ? Math.round(subtotal * (appliedCoupon.discountPercent / 100))
       : 0;
   const shippingFee =
@@ -90,8 +118,15 @@ export function CheckoutPage({
       setError('Your shopping bag is empty.');
       return;
     }
-    if (paymentMethod === 'upi' && paymentReference.includes('(')) {
-      const upiHandle = paymentReference.slice(paymentReference.indexOf('(') + 1, -1);
+    const cleanEmail = email.trim().slice(0, 200);
+    if (cleanEmail.length < 5 || !cleanEmail.includes('@')) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    const methodPart = paymentReference.split(' · UTR ')[0];
+    if (paymentMethod === 'upi' && methodPart.includes('(')) {
+      const match = methodPart.match(/\(([^)]+)\)/);
+      const upiHandle = match ? match[1] : '';
       if (!UPI_ID_REGEX.test(upiHandle)) {
         setError('Please enter a valid UPI ID (such as name@bank) or leave it blank.');
         return;
@@ -100,16 +135,17 @@ export function CheckoutPage({
     setSubmitting(true);
     try {
       const order = await onPlaceOrder({
-        customerName: customerName.trim(),
-        phone: phone.trim(),
-        email: email.trim(),
-        address: address.trim(),
-        city: city.trim(),
-        state: state.trim(),
-        pinCode: pinCode.trim(),
-        deliveryInstructions: deliveryInstructions.trim(),
+        customerName: customerName.trim().slice(0, 120),
+        phone: phone.trim().slice(0, 30),
+        email: email.trim().slice(0, 200),
+        address: address.trim().slice(0, 300),
+        city: city.trim().slice(0, 80),
+        state: state.trim().slice(0, 80),
+        pinCode: pinCode.trim().slice(0, 20),
+        deliveryInstructions: deliveryInstructions.trim().slice(0, 240),
         paymentMethod,
         paymentReference,
+        saveAddress: saveAddress && !selectedAddressId,
       });
       setConfirmedOrder(order);
     } catch (err) {
@@ -218,6 +254,40 @@ export function CheckoutPage({
           <div className="lg:col-span-7 space-y-8">
             <div className="space-y-4">
               <h2 className="font-editorial text-2xl font-medium">Delivery Details</h2>
+
+              {savedAddresses.length > 0 && (
+                <div className="space-y-2 pb-2">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#A6844B]">
+                    Saved Addresses — Tap to Autofill
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {savedAddresses.map((saved) => (
+                      <button
+                        key={saved.id}
+                        type="button"
+                        onClick={() => applySavedAddress(saved)}
+                        className={`text-left border p-3.5 cursor-pointer luxury-transition ${
+                          selectedAddressId === saved.id
+                            ? 'border-[#111111] bg-[#ECE6DA]'
+                            : 'border-[#111111]/20 bg-white/55 hover:border-[#111111]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-[#A6844B] font-semibold">
+                          <MapPin className="h-3 w-3" />
+                          {saved.label}
+                        </div>
+                        <p className="mt-1 text-xs font-medium text-[#111111]">
+                          {saved.fullName} · {saved.phone}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#292929]/75 line-clamp-2">
+                          {saved.address}, {saved.city}, {saved.state} — {saved.pinCode}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
@@ -310,9 +380,22 @@ export function CheckoutPage({
                   value={deliveryInstructions}
                   onChange={(e) => setDeliveryInstructions(e.target.value)}
                   placeholder="Landmark, preferred timing..."
+                  maxLength={240}
                   className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
                 />
               </div>
+
+              {!selectedAddressId && (
+                <label className="flex items-center gap-2.5 text-xs text-[#292929]/80 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={saveAddress}
+                    onChange={(e) => setSaveAddress(e.target.checked)}
+                    className="accent-[#111111]"
+                  />
+                  <span>Save this delivery address to my account for faster checkout</span>
+                </label>
+              )}
             </div>
 
             <div className="space-y-4">
@@ -370,6 +453,11 @@ export function CheckoutPage({
                     </span>
                     <span>−{formatINR(membershipDiscount)}</span>
                   </div>
+                )}
+                {appliedCoupon && !couponEligible && subtotal < appliedCoupon.minOrderAmount && (
+                  <p className="text-[11px] text-red-700">
+                    Coupon {appliedCoupon.code} requires minimum {formatINR(appliedCoupon.minOrderAmount)} subtotal.
+                  </p>
                 )}
                 {couponDiscount > 0 && (
                   <div className="flex justify-between text-[#A6844B]">

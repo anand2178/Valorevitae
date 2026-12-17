@@ -119,6 +119,9 @@ service cloud.firestore {
         data.total is number && data.total >= 0 &&
         data.paymentMethod in ['upi', 'debit_card', 'credit_card', 'netbanking', 'wallets', 'razorpay', 'cod', 'card'] &&
         (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 120)) &&
+        (!('courierName' in data) || (data.courierName is string && data.courierName.size() <= 80)) &&
+        (!('trackingNumber' in data) || (data.trackingNumber is string && data.trackingNumber.size() <= 80)) &&
+        (!('estimatedDelivery' in data) || (data.estimatedDelivery is string && data.estimatedDelivery.size() <= 60)) &&
         data.paymentStatus in ['pending', 'paid', 'failed', 'refunded'] &&
         data.orderStatus in ['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
     }
@@ -217,6 +220,34 @@ service cloud.firestore {
         incoming().email is string && incoming().email.size() >= 5 && incoming().email.size() <= 200 &&
         incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 2000;
       allow update: if false;
+    }
+
+    // Product reviews & fit notes
+    function isValidReview(data) {
+      return data.keys().hasAll(['id', 'productId', 'userId', 'authorName', 'rating', 'fitRating', 'comment']) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.productId is string && data.productId.size() <= 128 &&
+        data.userId is string && data.userId.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.fitRating in ['Runs Small', 'True to Size', 'Runs Large'] &&
+        data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 600;
+    }
+
+    match /reviews/{reviewId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && isValidId(reviewId) && isValidReview(incoming()) &&
+        incoming().userId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(reviewId) && isValidReview(incoming()) && (
+        isAdmin() || (
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().productId == existing().productId
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(reviewId) && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
     }
   }
 }

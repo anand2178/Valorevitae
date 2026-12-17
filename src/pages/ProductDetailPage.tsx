@@ -1,47 +1,65 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Bell,
   ChevronDown,
   Crown,
   Heart,
   Minus,
   Plus,
   Ruler,
+  Star,
   Truck,
 } from 'lucide-react';
+import { User } from 'firebase/auth';
 import { formatINR } from '../data/seed';
-import { Product, SiteSettings } from '../types';
+import { FitFeedback, Product, ProductReview, SiteSettings } from '../types';
 import { SizeGuideModal } from '../components/SizeGuideModal';
 import { ProductCard } from '../components/ProductCard';
 
 interface ProductDetailPageProps {
   product: Product;
   relatedProducts: Product[];
+  reviews: ProductReview[];
+  user: User | null;
   settings: SiteSettings;
   isWishlisted: boolean;
   isMember: boolean;
   wishlist: string[];
   onBack: () => void;
+  onSignIn: () => void;
   onToggleWishlist: (id: string) => void;
   onAddToCart: (product: Product, size: string, color: string, quantity: number) => void;
   onBuyNow: (product: Product, size: string, color: string, quantity: number) => void;
   onViewProduct: (product: Product) => void;
   onOpenMembership: () => void;
+  onSubmitReview: (payload: {
+    productId: string;
+    rating: number;
+    fitRating: FitFeedback;
+    comment: string;
+  }) => Promise<void>;
+  onSubscribeRestock: (email: string) => Promise<void>;
 }
 
 export function ProductDetailPage({
   product,
   relatedProducts,
+  reviews,
+  user,
   settings,
   isWishlisted,
   isMember,
   wishlist,
   onBack,
+  onSignIn,
   onToggleWishlist,
   onAddToCart,
   onBuyNow,
   onViewProduct,
   onOpenMembership,
+  onSubmitReview,
+  onSubscribeRestock,
 }: ProductDetailPageProps) {
   const [activeImage, setActiveImage] = useState(0);
   const [zoomed, setZoomed] = useState(false);
@@ -51,14 +69,108 @@ export function ProductDetailPage({
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [openAccordion, setOpenAccordion] = useState<string>('fabric');
 
+  // Restock notify state
+  const [restockEmail, setRestockEmail] = useState(user?.email || '');
+  const [restockStatus, setRestockStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+
+  // Review submission state
+  const [rating, setRating] = useState(5);
+  const [fitRating, setFitRating] = useState<FitFeedback>('True to Size');
+  const [comment, setComment] = useState('');
+  const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+
   useEffect(() => {
     setActiveImage(0);
-    setSelectedSize(product.sizes[1] || product.sizes[0] || 'M');
+    const getAvail = (size: string) =>
+      product.sizeStock && typeof product.sizeStock[size] === 'number'
+        ? product.sizeStock[size]
+        : product.stock;
+    const preferred = product.sizes[1] || product.sizes[0] || 'M';
+    const initialSize =
+      getAvail(preferred) > 0
+        ? preferred
+        : product.sizes.find((s) => getAvail(s) > 0) || preferred;
+    setSelectedSize(initialSize);
     setSelectedColor(product.colors[0]?.name || 'Default');
     setQuantity(1);
     setZoomed(false);
+    setRestockStatus('idle');
+    setReviewError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [product.id]);
+
+  useEffect(() => {
+    if (user?.email) {
+      setRestockEmail((prev) => prev || user.email || '');
+    }
+  }, [user?.email]);
+
+  const getSizeStock = (size: string) =>
+    product.sizeStock && typeof product.sizeStock[size] === 'number'
+      ? product.sizeStock[size]
+      : product.stock;
+
+  const selectedSizeStock = getSizeStock(selectedSize);
+
+  const handleSizeSelect = (size: string) => {
+    setSelectedSize(size);
+    const avail = getSizeStock(size);
+    setQuantity((q) => (avail > 0 ? Math.min(q, avail) : 1));
+    setRestockStatus('idle');
+  };
+
+  const handleRestockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!restockEmail.trim()) return;
+    setRestockStatus('loading');
+    try {
+      await onSubscribeRestock(restockEmail.trim());
+      setRestockStatus('success');
+    } catch {
+      setRestockStatus('error');
+    }
+  };
+
+  const handleReviewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setReviewError(null);
+    if (!comment.trim()) {
+      setReviewError('Please add a brief fit or quality note before submitting.');
+      return;
+    }
+    setReviewSaving(true);
+    try {
+      await onSubmitReview({
+        productId: product.id,
+        rating,
+        fitRating,
+        comment: comment.trim().slice(0, 600),
+      });
+      setComment('');
+      setRating(5);
+      setFitRating('True to Size');
+    } catch (err) {
+      setReviewError(err instanceof Error ? err.message : 'Unable to post review right now.');
+    } finally {
+      setReviewSaving(false);
+    }
+  };
+
+  const avgRating =
+    reviews.length > 0
+      ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
+      : null;
+
+  const fitCounts: Record<FitFeedback, number> = {
+    'Runs Small': reviews.filter((r) => r.fitRating === 'Runs Small').length,
+    'True to Size': reviews.filter((r) => r.fitRating === 'True to Size').length,
+    'Runs Large': reviews.filter((r) => r.fitRating === 'Runs Large').length,
+  };
+  const topFit =
+    reviews.length > 0
+      ? (Object.entries(fitCounts).sort((a, b) => b[1] - a[1])[0][0] as FitFeedback)
+      : null;
 
   const activeColorObj =
     product.colors.find((c) => c.name === selectedColor) || product.colors[0];
@@ -93,7 +205,7 @@ export function ProductDetailPage({
           <div className="flex sm:flex-col gap-3 overflow-x-auto no-scrollbar sm:w-20 shrink-0">
             {activeGallery.map((img, idx) => (
               <button
-                key={`${selectedColor}-${img}`}
+                key={`${selectedColor}-${idx}-${img}`}
                 onClick={() => {
                   setActiveImage(idx);
                   setZoomed(false);
@@ -235,26 +347,33 @@ export function ProductDetailPage({
               </button>
             </div>
             <div className="grid grid-cols-5 gap-2">
-              {product.sizes.map((size) => (
-                <button
-                  key={size}
-                  onClick={() => setSelectedSize(size)}
-                  className={`border py-2.5 text-xs font-medium cursor-pointer luxury-transition ${
-                    selectedSize === size
-                      ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                      : 'border-[#111111]/25 text-[#111111] hover:border-[#111111]'
-                  }`}
-                >
-                  {size}
-                </button>
-              ))}
+              {product.sizes.map((size) => {
+                const avail = getSizeStock(size);
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => handleSizeSelect(size)}
+                    className={`border py-2.5 text-xs font-medium cursor-pointer luxury-transition ${
+                      selectedSize === size
+                        ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
+                        : avail <= 0
+                        ? 'border-[#111111]/15 text-[#292929]/45 line-through hover:border-[#111111]/50'
+                        : 'border-[#111111]/25 text-[#111111] hover:border-[#111111]'
+                    }`}
+                  >
+                    {size}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Quantity & Stock */}
+          {/* Quantity & Per-Size Stock */}
           <div className="flex items-center justify-between">
             <div className="flex items-center border border-[#111111]/25">
               <button
+                type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 aria-label="Decrease quantity"
                 className="p-2.5 hover:bg-[#111111]/5 cursor-pointer"
@@ -263,7 +382,12 @@ export function ProductDetailPage({
               </button>
               <span className="w-10 text-center text-sm tabular-nums">{quantity}</span>
               <button
-                onClick={() => setQuantity((q) => Math.min(product.stock || 10, q + 1))}
+                type="button"
+                onClick={() =>
+                  setQuantity((q) =>
+                    selectedSizeStock > 0 ? Math.min(selectedSizeStock, q + 1) : 1
+                  )
+                }
                 aria-label="Increase quantity"
                 className="p-2.5 hover:bg-[#111111]/5 cursor-pointer"
               >
@@ -273,47 +397,99 @@ export function ProductDetailPage({
 
             <span
               className={`text-xs tabular-nums ${
-                product.stock > 0 && (product.isLimitedStock || product.stock <= 10)
+                selectedSizeStock <= 0
+                  ? 'text-red-700 font-medium'
+                  : selectedSizeStock <= 5 || product.isLimitedStock
                   ? 'text-[#A6844B] font-medium'
                   : 'text-[#292929]/70'
               }`}
             >
-              {product.stock <= 0
-                ? 'Out of Stock'
-                : product.isLimitedStock || product.stock <= 10
-                ? `Limited Stock — Only ${product.stock} left`
-                : `In Stock (${product.stock} available)`}
+              {selectedSizeStock <= 0
+                ? `Size ${selectedSize} Out of Stock`
+                : selectedSizeStock <= 5 || product.isLimitedStock
+                ? `Limited Stock — Only ${selectedSizeStock} left in ${selectedSize}`
+                : `In Stock (${selectedSizeStock} in size ${selectedSize})`}
             </span>
           </div>
 
-          {/* Primary CTAs */}
+          {/* Primary CTAs or Restock Alert */}
           <div className="space-y-3 pt-1">
-            <div className="flex gap-3">
-              <button
-                disabled={product.stock <= 0}
-                onClick={() => onAddToCart(product, selectedSize, selectedColor, quantity)}
-                className="flex-1 bg-[#111111] py-3.5 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-40 cursor-pointer luxury-transition"
-              >
-                Add to Bag
-              </button>
-              <button
-                onClick={() => onToggleWishlist(product.id)}
-                aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-                className="flex w-12 items-center justify-center border border-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
-              >
-                <Heart
-                  className={`h-4 w-4 ${isWishlisted ? 'fill-[#C5A46D] text-[#C5A46D]' : ''}`}
-                />
-              </button>
-            </div>
+            {selectedSizeStock > 0 ? (
+              <>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onAddToCart(product, selectedSize, selectedColor, quantity)}
+                    className="flex-1 bg-[#111111] py-3.5 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
+                  >
+                    Add to Bag
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleWishlist(product.id)}
+                    aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                    className="flex w-12 items-center justify-center border border-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+                  >
+                    <Heart
+                      className={`h-4 w-4 ${isWishlisted ? 'fill-[#C5A46D] text-[#C5A46D]' : ''}`}
+                    />
+                  </button>
+                </div>
 
-            <button
-              disabled={product.stock <= 0}
-              onClick={() => onBuyNow(product, selectedSize, selectedColor, quantity)}
-              className="w-full border border-[#111111] py-3.5 text-xs uppercase tracking-[0.2em] text-[#111111] hover:bg-[#C5A46D] hover:border-[#C5A46D] disabled:opacity-40 cursor-pointer luxury-transition"
-            >
-              Buy Now
-            </button>
+                <button
+                  type="button"
+                  onClick={() => onBuyNow(product, selectedSize, selectedColor, quantity)}
+                  className="w-full border border-[#111111] py-3.5 text-xs uppercase tracking-[0.2em] text-[#111111] hover:bg-[#C5A46D] hover:border-[#C5A46D] cursor-pointer luxury-transition"
+                >
+                  Buy Now
+                </button>
+              </>
+            ) : (
+              <div className="border border-[#111111]/20 bg-[#ECE6DA]/60 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#111111] font-medium">
+                    <Bell className="h-3.5 w-3.5 text-[#A6844B]" />
+                    Notify Me When Size {selectedSize} Restocks
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onToggleWishlist(product.id)}
+                    aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                    className="p-1.5 border border-[#111111]/25 hover:border-[#111111] cursor-pointer"
+                  >
+                    <Heart
+                      className={`h-3.5 w-3.5 ${isWishlisted ? 'fill-[#C5A46D] text-[#C5A46D]' : ''}`}
+                    />
+                  </button>
+                </div>
+                {restockStatus === 'success' ? (
+                  <p className="text-xs text-[#292929]">
+                    We will notify you by email when size {selectedSize} returns.
+                  </p>
+                ) : (
+                  <form onSubmit={handleRestockSubmit} className="flex gap-2">
+                    <input
+                      type="email"
+                      required
+                      value={restockEmail}
+                      onChange={(e) => setRestockEmail(e.target.value)}
+                      placeholder="Your email address"
+                      className="flex-1 border border-[#111111]/25 bg-[#F6F2EA] px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={restockStatus === 'loading'}
+                      className="bg-[#111111] px-4 py-2 text-[11px] uppercase tracking-[0.16em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      {restockStatus === 'loading' ? 'Saving...' : 'Notify Me'}
+                    </button>
+                  </form>
+                )}
+                {restockStatus === 'error' && (
+                  <p className="text-xs text-red-700">Unable to save alert right now.</p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Delivery Info */}
@@ -360,6 +536,213 @@ export function ProductDetailPage({
           </div>
         </div>
       </div>
+
+      {/* Client Reviews & Fit Notes */}
+      <section className="mt-20 border-t border-[#111111]/12 pt-14">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
+          {/* Summary + Submission Form */}
+          <div className="lg:col-span-5 space-y-6">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.22em] text-[#A6844B]">
+                Client Perspective
+              </p>
+              <h2 className="mt-1 font-editorial text-3xl font-medium">
+                Reviews &amp; Fit Notes
+              </h2>
+            </div>
+
+            <div className="border border-[#111111]/15 bg-[#ECE6DA]/55 p-6 space-y-4">
+              <div className="flex items-baseline justify-between gap-4 border-b border-[#111111]/10 pb-4">
+                <div>
+                  <p className="font-editorial text-4xl tabular-nums">
+                    {avgRating ? `${avgRating} / 5` : 'New Release'}
+                  </p>
+                  <p className="text-xs text-[#292929]/70 mt-1">
+                    {reviews.length === 0
+                      ? 'Be the first client to share fit feedback.'
+                      : `Based on ${reviews.length} client ${
+                          reviews.length === 1 ? 'review' : 'reviews'
+                        }`}
+                  </p>
+                </div>
+                {topFit && (
+                  <div className="text-right">
+                    <p className="text-[10px] uppercase tracking-[0.16em] text-[#A6844B]">
+                      Fit Consensus
+                    </p>
+                    <p className="text-sm font-medium mt-0.5">{topFit}</p>
+                  </div>
+                )}
+              </div>
+
+              {reviews.length > 0 && (
+                <div className="space-y-2 text-xs">
+                  {(['Runs Small', 'True to Size', 'Runs Large'] as FitFeedback[]).map((fit) => {
+                    const pct = Math.round((fitCounts[fit] / reviews.length) * 100);
+                    return (
+                      <div key={fit} className="space-y-1">
+                        <div className="flex justify-between text-[#292929]/80">
+                          <span>{fit}</span>
+                          <span className="tabular-nums">{pct}%</span>
+                        </div>
+                        <div className="h-1 bg-[#111111]/10 overflow-hidden">
+                          <div
+                            className="h-full bg-[#A6844B]"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {user ? (
+              <form
+                onSubmit={handleReviewSubmit}
+                className="border border-[#111111]/15 bg-white/60 p-6 space-y-4"
+              >
+                <p className="text-xs uppercase tracking-[0.16em] font-medium">
+                  Share Your Fit &amp; Experience
+                </p>
+                <div>
+                  <label className="block text-[10px] uppercase tracking-[0.16em] text-[#292929]/70 mb-1.5">
+                    Rating
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setRating(star)}
+                        aria-label={`Rate ${star} out of 5`}
+                        className="p-1 cursor-pointer"
+                      >
+                        <Star
+                          className={`h-5 w-5 ${
+                            star <= rating
+                              ? 'fill-[#C5A46D] text-[#C5A46D]'
+                              : 'text-[#111111]/25'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] uppercase tracking-[0.16em] text-[#292929]/70 mb-1.5">
+                    How Did It Fit?
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['Runs Small', 'True to Size', 'Runs Large'] as FitFeedback[]).map((fit) => (
+                      <button
+                        key={fit}
+                        type="button"
+                        onClick={() => setFitRating(fit)}
+                        className={`border py-2 text-[11px] cursor-pointer luxury-transition ${
+                          fitRating === fit
+                            ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
+                            : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
+                        }`}
+                      >
+                        {fit}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] uppercase tracking-[0.16em] text-[#292929]/70 mb-1.5">
+                    Your Review
+                  </label>
+                  <textarea
+                    required
+                    rows={3}
+                    maxLength={600}
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder="Comment on fabric drape, collar finish, or sizing..."
+                    className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                  />
+                </div>
+
+                {reviewError && <p className="text-xs text-red-700">{reviewError}</p>}
+
+                <button
+                  type="submit"
+                  disabled={reviewSaving}
+                  className="w-full bg-[#111111] py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+                >
+                  {reviewSaving ? 'Publishing...' : 'Submit Review'}
+                </button>
+              </form>
+            ) : (
+              <div className="border border-[#111111]/15 bg-white/50 p-6 space-y-3">
+                <p className="text-sm text-[#292929]/80">
+                  Sign in to leave a verified fit note or client review for this piece.
+                </p>
+                <button
+                  type="button"
+                  onClick={onSignIn}
+                  className="border border-[#111111] px-6 py-2.5 text-xs uppercase tracking-[0.18em] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+                >
+                  Sign In to Review
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Review Feed */}
+          <div className="lg:col-span-7 space-y-4">
+            {reviews.length === 0 ? (
+              <div className="border border-[#111111]/12 bg-white/40 p-8 text-center">
+                <p className="font-editorial text-2xl">No client reviews yet</p>
+                <p className="mt-2 text-xs text-[#292929]/70">
+                  Your fit observations help fellow VALOREVITAE clients choose their ideal size.
+                </p>
+              </div>
+            ) : (
+              reviews.map((rev) => (
+                <article
+                  key={rev.id}
+                  className="border border-[#111111]/12 bg-white/60 p-6 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <span className="font-medium text-sm">{rev.authorName}</span>
+                      <span className="text-[10px] uppercase tracking-[0.14em] text-[#A6844B]">
+                        Fit: {rev.fitRating}
+                      </span>
+                    </div>
+                    <span className="text-xs text-[#292929]/55">
+                      {new Date(rev.createdAt).toLocaleDateString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-0.5">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`h-3.5 w-3.5 ${
+                          star <= rev.rating
+                            ? 'fill-[#C5A46D] text-[#C5A46D]'
+                            : 'text-[#111111]/20'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-sm text-[#292929]/85 leading-relaxed">{rev.comment}</p>
+                </article>
+              ))
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BarChart3,
   Crown,
@@ -46,6 +46,122 @@ interface AdminDashboardPageProps {
   onSeedCatalog: () => Promise<void>;
 }
 
+function AdminOrderRow({
+  order,
+  onUpdateOrder,
+}: {
+  order: Order;
+  onUpdateOrder: (order: Order, patch: Partial<Order>) => Promise<void>;
+}) {
+  const [courierName, setCourierName] = useState(order.courierName || '');
+  const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber || '');
+  const [estimatedDelivery, setEstimatedDelivery] = useState(order.estimatedDelivery || '');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setCourierName(order.courierName || '');
+    setTrackingNumber(order.trackingNumber || '');
+    setEstimatedDelivery(order.estimatedDelivery || '');
+  }, [order.courierName, order.trackingNumber, order.estimatedDelivery]);
+
+  const handleSaveDispatch = async () => {
+    setSaving(true);
+    try {
+      await onUpdateOrder(order, {
+        courierName: courierName.trim().slice(0, 80),
+        trackingNumber: trackingNumber.trim().slice(0, 80),
+        estimatedDelivery: estimatedDelivery.trim().slice(0, 60),
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <tr>
+      <td className="p-4 font-medium align-top">{order.id}</td>
+      <td className="p-4 align-top">
+        <div>{order.customerName}</div>
+        <div className="text-xs text-[#292929]/60">{order.phone}</div>
+      </td>
+      <td className="p-4 align-top">{formatINR(order.total)}</td>
+      <td className="p-4 space-y-1 align-top">
+        <div className="text-xs text-[#292929]/75">
+          {formatPaymentMethod(order.paymentMethod)}
+          {order.paymentReference ? ` · ${order.paymentReference}` : ''}
+        </div>
+        <select
+          value={order.paymentStatus}
+          onChange={(e) =>
+            onUpdateOrder(order, {
+              paymentStatus: e.target.value as PaymentStatus,
+            })
+          }
+          className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
+        >
+          {['pending', 'paid', 'failed', 'refunded'].map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td className="p-4 align-top">
+        <select
+          value={order.orderStatus}
+          onChange={(e) =>
+            onUpdateOrder(order, {
+              orderStatus: e.target.value as OrderStatus,
+            })
+          }
+          className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
+        >
+          {['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'].map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td className="p-4 align-top">
+        <div className="flex flex-col gap-1.5 min-w-[200px]">
+          <input
+            placeholder="Courier (e.g. Blue Dart)"
+            maxLength={80}
+            value={courierName}
+            onChange={(e) => setCourierName(e.target.value)}
+            className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
+          />
+          <input
+            placeholder="Tracking / AWB Number"
+            maxLength={80}
+            value={trackingNumber}
+            onChange={(e) => setTrackingNumber(e.target.value)}
+            className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
+          />
+          <div className="flex gap-1.5">
+            <input
+              placeholder="Est. Delivery"
+              maxLength={60}
+              value={estimatedDelivery}
+              onChange={(e) => setEstimatedDelivery(e.target.value)}
+              className="flex-1 min-w-0 border border-[#111111]/25 bg-white px-2 py-1 text-xs"
+            />
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleSaveDispatch}
+              className="bg-[#111111] px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer shrink-0"
+            >
+              {saving ? '...' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
 export function AdminDashboardPage({
   isAdmin,
   products,
@@ -70,6 +186,11 @@ export function AdminDashboardPage({
   const [draftSettings, setDraftSettings] = useState<SiteSettings>(settings);
   const [savingSettings, setSavingSettings] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [adminError, setAdminError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraftSettings(settings);
+  }, [settings]);
 
   // Product editor state
   const [newName, setNewName] = useState('');
@@ -122,59 +243,87 @@ export function AdminDashboardPage({
 
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAdminError(null);
+    const cleanName = newName.trim().slice(0, 140);
+    const cleanImage = newImage.trim();
+    if (!cleanName || !cleanImage) {
+      setAdminError('Product name and image path/URL are required.');
+      return;
+    }
+    const safePrice = Math.max(0, Number(newPrice) || 0);
+    const safeStock = Math.max(0, Math.round(Number(newStock) || 0));
     const id = generateSafeId('vv-prod').toLowerCase();
     const now = new Date().toISOString();
-    await onSaveProduct({
-      id,
-      slug: id,
-      name: newName.trim(),
-      category: newCategory,
-      subcategory: newSubcategory.trim() || 'Casual Shirts',
-      price: Number(newPrice) || 1500,
-      description: newDesc.trim() || 'Crafted by VALOREVITAE for refined presence.',
-      fabric: 'Breathable Cotton-Linen Blend',
-      fit: 'Tailored Regular Fit',
-      care: 'Gentle cold wash. Dry in shade.',
-      images: [newImage.trim()],
-      colors: [{ name: newColor.trim() || 'Signature', hex: '#292929' }],
-      sizes: ['S', 'M', 'L', 'XL', 'XXL'],
-      stock: Number(newStock) || 0,
-      isNewArrival: true,
-      isFeatured: true,
-      isEarlyAccess: false,
-      isDemo: false,
-      membershipEligible: true,
-      createdAt: now,
-      updatedAt: now,
-    });
-    setNewName('');
-    setNewDesc('');
+    try {
+      await onSaveProduct({
+        id,
+        slug: id,
+        name: cleanName,
+        category: newCategory,
+        subcategory: newSubcategory.trim() || 'Casual Shirts',
+        price: safePrice,
+        description: newDesc.trim() || 'Crafted by VALOREVITAE for refined presence.',
+        fabric: 'Breathable Cotton-Linen Blend',
+        fit: 'Tailored Regular Fit',
+        care: 'Gentle cold wash. Dry in shade.',
+        images: [cleanImage],
+        colors: [{ name: newColor.trim() || 'Signature', hex: '#292929' }],
+        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+        stock: safeStock,
+        isNewArrival: true,
+        isFeatured: true,
+        isEarlyAccess: false,
+        isDemo: false,
+        membershipEligible: true,
+        createdAt: now,
+        updatedAt: now,
+      });
+      setNewName('');
+      setNewDesc('');
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : 'Unable to save product.');
+    }
   };
 
   const handleActivateMembership = async (m: Membership) => {
+    setAdminError(null);
     const now = new Date().toISOString();
-    await onUpdateMembership(m, {
-      status: 'active',
-      paymentStatus: 'paid',
-      activatedAt: now,
-      expiresAt: addCalendarMonths(now, settings.membershipDurationMonths || 6),
-      updatedAt: now,
-    });
+    try {
+      await onUpdateMembership(m, {
+        status: 'active',
+        paymentStatus: 'paid',
+        activatedAt: now,
+        expiresAt: addCalendarMonths(now, settings.membershipDurationMonths || 12),
+        updatedAt: now,
+      });
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : 'Unable to activate membership.');
+    }
   };
 
   const handleAddCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
-    const code = couponCode.trim().toUpperCase();
-    if (!code) return;
-    await onSaveCoupon({
-      code,
-      discountPercent: Number(couponPct) || 10,
-      minOrderAmount: Number(couponMin) || 0,
-      active: true,
-      stackableWithMembership: false,
-      createdAt: new Date().toISOString(),
-    });
-    setCouponCode('');
+    setAdminError(null);
+    const code = couponCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 40);
+    if (!code) {
+      setAdminError('Coupon code must contain letters or numbers.');
+      return;
+    }
+    const safePct = Math.max(1, Math.min(90, Math.round(Number(couponPct) || 10)));
+    const safeMin = Math.max(0, Math.round(Number(couponMin) || 0));
+    try {
+      await onSaveCoupon({
+        code,
+        discountPercent: safePct,
+        minOrderAmount: safeMin,
+        active: true,
+        stackableWithMembership: false,
+        createdAt: new Date().toISOString(),
+      });
+      setCouponCode('');
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : 'Unable to save coupon.');
+    }
   };
 
   return (
@@ -191,15 +340,27 @@ export function AdminDashboardPage({
         <button
           disabled={seeding}
           onClick={async () => {
+            setAdminError(null);
             setSeeding(true);
-            await onSeedCatalog();
-            setSeeding(false);
+            try {
+              await onSeedCatalog();
+            } catch (err) {
+              setAdminError(err instanceof Error ? err.message : 'Unable to sync catalog.');
+            } finally {
+              setSeeding(false);
+            }
           }}
           className="border border-[#111111] px-4 py-2 text-xs uppercase tracking-[0.16em] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
         >
           {seeding ? 'Syncing...' : 'Sync Default Catalog to Cloud'}
         </button>
       </div>
+
+      {adminError && (
+        <div className="mt-4 border border-red-300 bg-red-50 px-4 py-2.5 text-xs text-red-800">
+          {adminError}
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex gap-1 border-b border-[#111111]/12 mt-6 mb-8 overflow-x-auto no-scrollbar">
@@ -434,65 +595,19 @@ export function AdminDashboardPage({
                 <th className="p-4">Total</th>
                 <th className="p-4">Payment</th>
                 <th className="p-4">Status</th>
+                <th className="p-4">Dispatch &amp; Tracking</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#111111]/10">
               {orders.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-[#292929]/60">
+                  <td colSpan={6} className="p-8 text-center text-[#292929]/60">
                     No customer orders yet.
                   </td>
                 </tr>
               ) : (
                 orders.map((o) => (
-                  <tr key={o.id}>
-                    <td className="p-4 font-medium">{o.id}</td>
-                    <td className="p-4">
-                      <div>{o.customerName}</div>
-                      <div className="text-xs text-[#292929]/60">{o.phone}</div>
-                    </td>
-                    <td className="p-4">{formatINR(o.total)}</td>
-                    <td className="p-4 space-y-1">
-                      <div className="text-xs text-[#292929]/75">
-                        {formatPaymentMethod(o.paymentMethod)}
-                        {o.paymentReference ? ` · ${o.paymentReference}` : ''}
-                      </div>
-                      <select
-                        value={o.paymentStatus}
-                        onChange={(e) =>
-                          onUpdateOrder(o, {
-                            paymentStatus: e.target.value as PaymentStatus,
-                          })
-                        }
-                        className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
-                      >
-                        {['pending', 'paid', 'failed', 'refunded'].map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="p-4">
-                      <select
-                        value={o.orderStatus}
-                        onChange={(e) =>
-                          onUpdateOrder(o, {
-                            orderStatus: e.target.value as OrderStatus,
-                          })
-                        }
-                        className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
-                      >
-                        {['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'].map(
-                          (s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          )
-                        )}
-                      </select>
-                    </td>
-                  </tr>
+                  <AdminOrderRow key={o.id} order={o} onUpdateOrder={onUpdateOrder} />
                 ))
               )}
             </tbody>
@@ -640,9 +755,29 @@ export function AdminDashboardPage({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            setAdminError(null);
             setSavingSettings(true);
-            await onSaveSettings({ ...draftSettings, updatedAt: new Date().toISOString() });
-            setSavingSettings(false);
+            try {
+              await onSaveSettings({
+                ...draftSettings,
+                announcementText: draftSettings.announcementText.trim().slice(0, 240),
+                standardShippingFee: Math.max(0, Number(draftSettings.standardShippingFee) || 0),
+                membershipPrice: Math.max(0, Number(draftSettings.membershipPrice) || 0),
+                membershipDiscountPercent: Math.max(
+                  0,
+                  Math.min(90, Number(draftSettings.membershipDiscountPercent) || 0)
+                ),
+                membershipDurationMonths: Math.max(
+                  1,
+                  Math.round(Number(draftSettings.membershipDurationMonths) || 12)
+                ),
+                updatedAt: new Date().toISOString(),
+              });
+            } catch (err) {
+              setAdminError(err instanceof Error ? err.message : 'Unable to save settings.');
+            } finally {
+              setSavingSettings(false);
+            }
           }}
           className="max-w-3xl space-y-5 border border-[#111111]/15 bg-white/60 p-6 sm:p-8"
         >
@@ -713,18 +848,19 @@ export function AdminDashboardPage({
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                 Standard Shipping (₹)
               </label>
               <input
                 type="number"
+                min={0}
                 value={draftSettings.standardShippingFee}
                 onChange={(e) =>
                   setDraftSettings({
                     ...draftSettings,
-                    standardShippingFee: Number(e.target.value),
+                    standardShippingFee: Math.max(0, Number(e.target.value) || 0),
                   })
                 }
                 className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
@@ -736,11 +872,12 @@ export function AdminDashboardPage({
               </label>
               <input
                 type="number"
+                min={0}
                 value={draftSettings.membershipPrice}
                 onChange={(e) =>
                   setDraftSettings({
                     ...draftSettings,
-                    membershipPrice: Number(e.target.value),
+                    membershipPrice: Math.max(0, Number(e.target.value) || 0),
                   })
                 }
                 className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
@@ -752,11 +889,30 @@ export function AdminDashboardPage({
               </label>
               <input
                 type="number"
+                min={0}
+                max={90}
                 value={draftSettings.membershipDiscountPercent}
                 onChange={(e) =>
                   setDraftSettings({
                     ...draftSettings,
-                    membershipDiscountPercent: Number(e.target.value),
+                    membershipDiscountPercent: Math.max(0, Math.min(90, Number(e.target.value) || 0)),
+                  })
+                }
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                Validity (Months)
+              </label>
+              <input
+                type="number"
+                min={1}
+                value={draftSettings.membershipDurationMonths}
+                onChange={(e) =>
+                  setDraftSettings({
+                    ...draftSettings,
+                    membershipDurationMonths: Math.max(1, Number(e.target.value) || 12),
                   })
                 }
                 className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"

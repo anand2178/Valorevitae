@@ -22,6 +22,7 @@ export interface Product {
   colors: ProductColor[];
   sizes: string[];
   stock: number;
+  sizeStock?: Record<string, number>;
   isNewArrival: boolean;
   isFeatured: boolean;
   isEarlyAccess: boolean;
@@ -113,8 +114,24 @@ export interface Order {
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
   paymentReference?: string;
+  courierName?: string;
+  trackingNumber?: string;
+  estimatedDelivery?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export type FitFeedback = 'Runs Small' | 'True to Size' | 'Runs Large';
+
+export interface ProductReview {
+  id: string;
+  productId: string;
+  userId: string;
+  authorName: string;
+  rating: number;
+  fitRating: FitFeedback;
+  comment: string;
+  createdAt: string;
 }
 
 export interface Membership {

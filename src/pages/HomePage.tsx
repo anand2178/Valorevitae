@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Crown, Instagram } from 'lucide-react';
 import {
-  INSTAGRAM_GALLERY,
+  formatMembershipDuration,
   MEN_CATEGORIES,
+  SHOP_THE_LOOK_GALLERY,
 } from '../data/seed';
 import { AppRoute, Product, SiteSettings } from '../types';
+import { getInstagramUrl } from '../lib/socialLinks';
 
 const HERO_SLIDES = [
   {
@@ -72,7 +74,9 @@ const UPCOMING_MAISON_LINES = [
 ] as const;
 
 export function HomePage({
+  products,
   settings,
+  onViewProduct,
   onNavigate,
   onSubscribeNewsletter,
 }: HomePageProps) {
@@ -82,6 +86,7 @@ export function HomePage({
   const [selectedUpcoming, setSelectedUpcoming] = useState<string | null>(null);
   const [waitlistEmail, setWaitlistEmail] = useState('');
   const [waitlistStatus, setWaitlistStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [showMaterialDetails, setShowMaterialDetails] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -396,21 +401,46 @@ export function HomePage({
           </div>
           <div className="flex flex-col justify-center px-8 py-14 sm:px-14 lg:px-16">
             <p className="text-[11px] uppercase tracking-[0.26em] text-[#C5A46D]">
-              Signature Collection
+              Signature Collection · Atelier Standard
             </p>
             <h2 className="mt-3 font-editorial text-4xl sm:text-5xl font-medium leading-[1.1] text-balance">
-              The Art of Elegance.
+              We Don&apos;t Design Clothes. We Design Status Symbols.
             </h2>
-            <p className="mt-5 text-sm text-[#F6F2EA]/75 leading-relaxed max-w-md">
-              Designed for individuals who believe confidence is the ultimate style statement. Every garment balances architectural checks, breathable cotton-linen weaves, and the restrained detail of our obsidian-and-gold collar crest.
+            <p className="mt-5 text-sm text-[#F6F2EA]/80 leading-relaxed max-w-lg">
+              Every VALOREVITAE garment begins with exceptional fabric. Woven from long-staple breathable cotton-linen and mercerized cotton-sateen, our textiles deliver a crisp architectural drape, natural airflow, and enduring softness against the skin—finished with high-density stitching, horn-style buttons, and our woven obsidian-and-gold collar crest.
             </p>
             <div className="mt-8">
               <button
-                onClick={() => onNavigate('collections')}
-                className="bg-[#C5A46D] px-8 py-3.5 text-xs uppercase tracking-[0.2em] font-medium text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
+                type="button"
+                aria-expanded={showMaterialDetails}
+                onClick={() => setShowMaterialDetails((prev) => !prev)}
+                className="bg-[#C5A46D] px-8 py-3.5 text-xs uppercase tracking-[0.22em] font-semibold text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
               >
-                Discover The Collection
+                THE MATERIAL
               </button>
+
+              {showMaterialDetails && (
+                <div className="mt-6 border-t border-[#C5A46D]/30 pt-5 space-y-3 text-xs text-[#F6F2EA]/80 leading-relaxed animate-vv-fade">
+                  <div>
+                    <span className="uppercase tracking-[0.18em] text-[#C5A46D] font-medium">
+                      01 · Noble Natural Fibers:
+                    </span>{' '}
+                    Pre-washed cotton-linen checks and mercerized sateen retain sharp collar lines without stiffness and resist everyday creasing.
+                  </div>
+                  <div>
+                    <span className="uppercase tracking-[0.18em] text-[#C5A46D] font-medium">
+                      02 · Precision Construction:
+                    </span>{' '}
+                    Reinforced single-needle seams, contoured cuffs, and durable tonal buttons built to hold their form season after season.
+                  </div>
+                  <div>
+                    <span className="uppercase tracking-[0.18em] text-[#C5A46D] font-medium">
+                      03 · Quiet Presence:
+                    </span>{' '}
+                    Finished with our signature obsidian-and-gold collar emblem—crafted to elevate every room you walk into.
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -484,13 +514,15 @@ export function HomePage({
               Not Everyone Gets Access.
             </h2>
             <p className="mt-3 text-sm text-[#F6F2EA]/75 leading-relaxed">
-              Enjoy a flat {settings.membershipDiscountPercent}% discount on eligible purchases, free home delivery, early access to new apparel, Perfumes, Handbags &amp; Accessories drops, and WhatsApp launch dispatches for {settings.membershipDurationMonths} months.
+              Enjoy a flat {settings.membershipDiscountPercent}% discount on eligible purchases, free home delivery, early access to new apparel, Perfumes, Handbags &amp; Accessories drops, and WhatsApp launch dispatches for {formatMembershipDuration(settings.membershipDurationMonths)}.
             </p>
           </div>
           <div className="flex flex-col items-start lg:items-end shrink-0 gap-3">
             <p className="font-editorial text-3xl text-[#C5A46D] tabular-nums">
               ₹{settings.membershipPrice}{' '}
-              <span className="text-sm text-[#F6F2EA]/70 font-sans">/ 6 months</span>
+              <span className="text-sm text-[#F6F2EA]/70 font-sans">
+                / {formatMembershipDuration(settings.membershipDurationMonths)}
+              </span>
             </p>
             <button
               onClick={() => onNavigate('membership')}
@@ -502,46 +534,62 @@ export function HomePage({
         </div>
       </section>
 
-      {/* 7. The World of VALOREVITAE (Gallery) */}
+      {/* 7. The World of VALOREVITAE (Shop the Look Gallery) */}
       <section className="mx-auto max-w-7xl px-6 pb-20 lg:px-8">
         <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-[11px] uppercase tracking-[0.22em] text-[#A6844B]">
-              Editorial Journal
+              Editorial Journal · Shop The Look
             </p>
             <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium">
               The World of VALOREVITAE
             </h2>
           </div>
-          {settings.instagramUrl && (
-            <a
-              href={settings.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#111111] hover:text-[#A6844B] luxury-transition"
-            >
-              <Instagram className="h-4 w-4" />
-              Follow on Instagram
-            </a>
-          )}
+          <a
+            href={getInstagramUrl(settings.instagramUrl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#111111] hover:text-[#A6844B] luxury-transition"
+          >
+            <Instagram className="h-4 w-4" />
+            Follow on Instagram
+          </a>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {INSTAGRAM_GALLERY.map((src, idx) => (
-            <button
-              key={src}
-              onClick={() => onNavigate('shop')}
-              className="group relative aspect-[3/4] overflow-hidden bg-[#ECE6DA] cursor-pointer"
-              aria-label={`View lookbook image ${idx + 1}`}
-            >
-              <img
-                src={src}
-                alt={`VALOREVITAE editorial look ${idx + 1}`}
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-              />
-            </button>
-          ))}
+          {SHOP_THE_LOOK_GALLERY.map((look, idx) => {
+            const matchedProduct = products.find((p) => p.id === look.productId);
+            return (
+              <button
+                key={look.src}
+                type="button"
+                onClick={() => {
+                  if (matchedProduct) {
+                    onViewProduct(matchedProduct);
+                  } else {
+                    onNavigate('shop');
+                  }
+                }}
+                className="group relative aspect-[3/4] overflow-hidden bg-[#ECE6DA] text-left cursor-pointer"
+                aria-label={`Shop ${look.label}`}
+              >
+                <img
+                  src={look.src}
+                  alt={`VALOREVITAE ${look.label} editorial look ${idx + 1}`}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 group-hover:opacity-100 luxury-transition flex flex-col justify-end p-3">
+                  <p className="text-[9px] uppercase tracking-[0.18em] text-[#C5A46D]">
+                    Shop This Look
+                  </p>
+                  <p className="mt-0.5 text-xs font-medium text-[#F6F2EA] line-clamp-2">
+                    {look.label}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 

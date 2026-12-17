@@ -42,6 +42,7 @@ export function PaymentMethodSelector({
 }: PaymentMethodSelectorProps) {
   const [upiApp, setUpiApp] = useState('Google Pay');
   const [upiId, setUpiId] = useState('');
+  const [utrRef, setUtrRef] = useState('');
   const [debitNetwork, setDebitNetwork] = useState('Visa');
   const [creditNetwork, setCreditNetwork] = useState('Visa');
   const [bankName, setBankName] = useState('HDFC Bank');
@@ -51,6 +52,7 @@ export function PaymentMethodSelector({
 
   useEffect(() => {
     let ref = '';
+    const cleanUtr = utrRef.trim().replace(/\s+/g, ' ').slice(0, 40);
     if (value === 'upi') {
       const cleanUpi = upiId.trim();
       ref = cleanUpi ? `${upiApp} (${cleanUpi})` : upiApp;
@@ -67,11 +69,15 @@ export function PaymentMethodSelector({
     } else if (value === 'cod') {
       ref = 'Cash / UPI QR on Delivery';
     }
+    if (value !== 'cod' && cleanUtr) {
+      ref = `${ref} · UTR ${cleanUtr}`;
+    }
     onReferenceChange(ref.slice(0, 110));
   }, [
     value,
     upiApp,
     upiId,
+    utrRef,
     debitNetwork,
     creditNetwork,
     bankName,
@@ -384,6 +390,36 @@ export function PaymentMethodSelector({
           </div>
         );
       })}
+
+      {value !== 'cod' && (
+        <div
+          className={`border px-4 py-3.5 space-y-1.5 ${
+            isDark
+              ? 'border-[#F6F2EA]/18 bg-[#111111]/65'
+              : 'border-[#111111]/20 bg-white/60'
+          }`}
+        >
+          <label
+            className={`block text-[10px] uppercase tracking-[0.16em] ${
+              isDark ? 'text-[#F6F2EA]/70' : 'text-[#292929]/75'
+            }`}
+          >
+            Transaction / UTR Reference (Optional — speeds up verification)
+          </label>
+          <input
+            type="text"
+            value={utrRef}
+            onChange={(e) => setUtrRef(e.target.value)}
+            placeholder="e.g. 432198765432 or Razorpay ref"
+            maxLength={40}
+            className={`w-full border px-3 py-2 text-xs focus:outline-none ${
+              isDark
+                ? 'border-[#F6F2EA]/25 bg-[#161616] text-[#F6F2EA] focus:border-[#C5A46D]'
+                : 'border-[#111111]/25 bg-white text-[#111111] focus:border-[#111111]'
+            }`}
+          />
+        </div>
+      )}
     </div>
   );
 }

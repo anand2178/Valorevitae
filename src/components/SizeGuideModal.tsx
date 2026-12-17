@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { X } from 'lucide-react';
 
 interface SizeGuideModalProps {
@@ -15,6 +16,15 @@ const MEN_SIZES = [
 ];
 
 export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
@@ -23,6 +33,9 @@ export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Casualwear Size Guide"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="relative w-full max-w-2xl bg-[#F6F2EA] text-[#111111] border border-[#111111]/15 p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
         <button

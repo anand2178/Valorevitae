@@ -68,3 +68,27 @@ html {
     transition: none;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #vv-printable-invoice,
+  #vv-printable-invoice * {
+    visibility: visible;
+  }
+  #vv-printable-invoice {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff;
+    color: #111111;
+    border: none;
+    box-shadow: none;
+    padding: 24px;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

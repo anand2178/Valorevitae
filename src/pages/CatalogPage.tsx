@@ -42,7 +42,12 @@ export function CatalogPage({
     let list = [...products];
 
     if (categoryFilter === 'men') {
-      list = list.filter((p) => p.category === 'men' && p.subcategory !== 'Signature Collection');
+      list = list.filter(
+        (p) =>
+          p.category === 'men' &&
+          !p.subcategory.toLowerCase().includes('signature') &&
+          p.id !== 'vv-imperial-tusker-signature-shirt'
+      );
     }
     if (categoryFilter === 'new') list = list.filter((p) => p.isNewArrival);
     if (categoryFilter === 'signature') {
@@ -78,7 +83,7 @@ export function CatalogPage({
   const subcategories = useMemo(() => {
     const base = Array.from(new Set([...MEN_CATEGORIES, ...products.map((p) => p.subcategory)]));
     return categoryFilter === 'men'
-      ? base.filter((sub) => sub !== 'Signature Collection')
+      ? base.filter((sub) => !sub.toLowerCase().includes('signature'))
       : base;
   }, [products, categoryFilter]);
 
@@ -172,7 +177,7 @@ export function CatalogPage({
                 >
                   All
                 </button>
-                {subcategories.slice(0, 6).map((sub) => (
+                {subcategories.slice(0, 8).map((sub) => (
                   <button
                     key={sub}
                     onClick={() => setSelectedSubcategory(sub)}

@@ -37,6 +37,18 @@ export function ProductCard({
       ? Math.round(effectivePrice * (1 - membershipDiscountPercent / 100))
       : null;
 
+  const getSizeStock = (size: string) =>
+    product.sizeStock && typeof product.sizeStock[size] === 'number'
+      ? product.sizeStock[size]
+      : product.stock;
+
+  const preferredMobileSize = product.sizes[1] || product.sizes[0] || 'M';
+  const mobileQuickSize =
+    getSizeStock(preferredMobileSize) > 0
+      ? preferredMobileSize
+      : product.sizes.find((s) => getSizeStock(s) > 0) || preferredMobileSize;
+  const hasAnySizeStock = product.sizes.some((s) => getSizeStock(s) > 0) && product.stock > 0;
+
   return (
     <article className="group flex flex-col">
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#ECE6DA]">
@@ -90,19 +102,25 @@ export function ProductCard({
             Quick Add · {activeColor?.name || 'Size'}
           </p>
           <div className="flex items-center justify-center gap-1.5">
-            {product.sizes.slice(0, 5).map((size) => (
-              <button
-                key={size}
-                disabled={product.stock <= 0}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onQuickAdd(product, size, activeColor?.name);
-                }}
-                className="min-w-[34px] border border-[#F6F2EA]/30 px-2 py-1 text-[11px] font-medium text-[#F6F2EA] hover:border-[#C5A46D] hover:bg-[#C5A46D] hover:text-[#111111] disabled:opacity-40 cursor-pointer luxury-transition"
-              >
-                {size}
-              </button>
-            ))}
+            {product.sizes.slice(0, 5).map((size) => {
+              const sizeAvail = product.stock > 0 ? getSizeStock(size) : 0;
+              return (
+                <button
+                  key={size}
+                  disabled={sizeAvail <= 0}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onQuickAdd(product, size, activeColor?.name);
+                  }}
+                  title={sizeAvail <= 0 ? `Size ${size} Out of Stock` : `Add size ${size}`}
+                  className={`min-w-[34px] border border-[#F6F2EA]/30 px-2 py-1 text-[11px] font-medium text-[#F6F2EA] hover:border-[#C5A46D] hover:bg-[#C5A46D] hover:text-[#111111] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer luxury-transition ${
+                    sizeAvail <= 0 ? 'line-through' : ''
+                  }`}
+                >
+                  {size}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -182,13 +200,13 @@ export function ProductCard({
         {/* Mobile Quick Add button */}
         <button
           onClick={() =>
-            onQuickAdd(product, product.sizes[1] || product.sizes[0] || 'M', activeColor?.name)
+            onQuickAdd(product, mobileQuickSize, activeColor?.name)
           }
-          disabled={product.stock <= 0}
-          className="mt-3 sm:hidden inline-flex items-center justify-center gap-2 border border-[#111111] px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] disabled:opacity-40 cursor-pointer luxury-transition"
+          disabled={!hasAnySizeStock}
+          className="mt-3 sm:hidden inline-flex items-center justify-center gap-2 border border-[#111111] px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer luxury-transition"
         >
           <ShoppingBag className="h-3.5 w-3.5" />
-          Quick Add
+          {hasAnySizeStock ? 'Quick Add' : 'Out of Stock'}
         </button>
       </div>
     </article>

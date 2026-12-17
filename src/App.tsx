@@ -19,6 +19,7 @@ import {
 } from 'firebase/firestore';
 import {
   DEFAULT_SETTINGS,
+  formatMembershipDuration,
   generateSafeId,
   INITIAL_COUPONS,
   INITIAL_PRODUCTS,
@@ -37,11 +38,14 @@ import {
   CartItem,
   ContactInquiry,
   Coupon,
+  FitFeedback,
   Membership,
   NewsletterSubscriber,
   Order,
   PaymentMethod,
   Product,
+  ProductReview,
+  SavedAddress,
   SiteSettings,
 } from './types';
 import { Navbar } from './components/Navbar';
@@ -59,12 +63,25 @@ import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { WomenComingSoonPage } from './pages/WomenComingSoonPage';
 import { SignatureCollectionPage } from './pages/SignatureCollectionPage';
 import { AuthModal } from './components/AuthPanel';
+import { OfflineIndicator } from './components/PWAInstallButton';
 
 const CART_KEY = 'vv_cart_v1';
 const WISHLIST_KEY = 'vv_wishlist_v1';
 
 export default function App() {
-  const [route, setRoute] = useState<AppRoute>('home');
+  const [route, setRoute] = useState<AppRoute>(() => {
+    if (typeof window !== 'undefined' && window.location.hash.startsWith('#membership-verify')) {
+      return 'membership-verify';
+    }
+    return 'home';
+  });
+  const [verifyMembershipId, setVerifyMembershipId] = useState<string>(() => {
+    if (typeof window !== 'undefined' && window.location.hash.startsWith('#membership-verify')) {
+      const q = window.location.hash.split('?')[1] || '';
+      return new URLSearchParams(q).get('id') || '';
+    }
+    return '';
+  });
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
@@ -96,6 +113,8 @@ export default function App() {
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [memberships, setMemberships] = useState<Membership[]>([]);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>(INITIAL_COUPONS);
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
   const [inquiries, setInquiries] = useState<ContactInquiry[]>([]);
@@ -145,39 +164,55 @@ export default function App() {
 
     async function loadPublic() {
       try {
+        const removedIds = new Set([
+          'vv-sandstone-linen-overshirt',
+          'vv-obsidian-tailored-trousers',
+        ]);
         const pSnap = await getDocs(query(collection(db, 'products'), limit(100)));
         if (!pSnap.empty) {
-          const remoteProducts = pSnap.docs.map((d) => {
-            const prod = d.data() as Product;
-            if (
-              prod.id === 'vv-crimson-heritage-plaid-shirt' &&
-              prod.subcategory === 'Signature Collection'
-            ) {
-              return { ...prod, subcategory: 'Casual Shirts' };
-            }
-            return prod;
-          });
+          const remoteProducts = pSnap.docs
+            .map((d) => {
+              const prod = d.data() as Product;
+              const seedMatch = INITIAL_PRODUCTS.find((s) => s.id === prod.id);
+              let normalized = prod;
+              if (
+                prod.id === 'vv-crimson-heritage-plaid-shirt' &&
+                prod.subcategory === 'Signature Collection'
+              ) {
+                normalized = { ...prod, subcategory: 'Casual Shirts' };
+              } else if (prod.id === 'vv-imperial-tusker-signature-shirt') {
+                normalized = { ...prod, subcategory: 'Signature Collection' };
+              }
+              return seedMatch && !normalized.sizeStock
+                ? { ...normalized, sizeStock: seedMatch.sizeStock }
+                : normalized;
+            })
+            .filter((prod) => !removedIds.has(prod.id));
           let deletedIds: string[] = [];
           try {
             deletedIds = JSON.parse(localStorage.getItem('vv_deleted_seed_ids') || '[]');
           } catch {
             deletedIds = [];
           }
-          const signatureNew = INITIAL_PRODUCTS.find(
-            (p) => p.id === 'vv-imperial-tusker-signature-shirt'
+          const missingSeeds = INITIAL_PRODUCTS.filter(
+            (seedProd) =>
+              !removedIds.has(seedProd.id) &&
+              !remoteProducts.some((p) => p.id === seedProd.id) &&
+              !deletedIds.includes(seedProd.id)
           );
-          if (
-            signatureNew &&
-            !remoteProducts.some((p) => p.id === signatureNew.id) &&
-            !deletedIds.includes(signatureNew.id)
-          ) {
-            setProducts([signatureNew, ...remoteProducts]);
-          } else {
-            setProducts(remoteProducts);
-          }
+          setProducts([...missingSeeds, ...remoteProducts]);
         }
       } catch (err) {
         console.warn('Using bundled catalog until Firestore products are synced.', err);
+      }
+
+      try {
+        const rSnap = await getDocs(query(collection(db, 'reviews'), limit(100)));
+        const list = rSnap.docs.map((d) => d.data() as ProductReview);
+        list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        setReviews(list);
+      } catch (err) {
+        console.warn('Unable to fetch reviews right now.', err);
       }
 
       try {
@@ -196,7 +231,14 @@ export default function App() {
             whatsappNumber: remote.whatsappNumber || DEFAULT_SETTINGS.whatsappNumber,
             supportPhone: remote.supportPhone || DEFAULT_SETTINGS.supportPhone,
             businessEmail: remote.businessEmail || DEFAULT_SETTINGS.businessEmail,
-            instagramUrl: remote.instagramUrl || DEFAULT_SETTINGS.instagramUrl,
+            instagramUrl:
+              !remote.instagramUrl || remote.instagramUrl.includes('valorevitae.clo')
+                ? DEFAULT_SETTINGS.instagramUrl
+                : remote.instagramUrl,
+            membershipDurationMonths:
+              !remote.membershipDurationMonths || remote.membershipDurationMonths === 6
+                ? DEFAULT_SETTINGS.membershipDurationMonths
+                : remote.membershipDurationMonths,
           });
         }
       } catch (err) {
@@ -205,6 +247,72 @@ export default function App() {
     }
     loadPublic();
   }, []);
+
+  // Dynamic page titles & Product structured data for SEO
+  useEffect(() => {
+    const existingScript = document.getElementById('vv-product-ld');
+    if (route === 'product' && selectedProduct) {
+      document.title = `${selectedProduct.name} | VALOREVITAE`;
+      const effectivePrice =
+        selectedProduct.discountPrice && selectedProduct.discountPrice < selectedProduct.price
+          ? selectedProduct.discountPrice
+          : selectedProduct.price;
+      const ld = {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: selectedProduct.name,
+        description: selectedProduct.description,
+        image: selectedProduct.images[0] || '',
+        brand: {
+          '@type': 'Brand',
+          name: 'VALOREVITAE',
+        },
+        offers: {
+          '@type': 'Offer',
+          priceCurrency: 'INR',
+          price: effectivePrice,
+          availability:
+            selectedProduct.stock > 0
+              ? 'https://schema.org/InStock'
+              : 'https://schema.org/OutOfStock',
+        },
+      };
+      const script = existingScript || document.createElement('script');
+      script.id = 'vv-product-ld';
+      script.setAttribute('type', 'application/ld+json');
+      script.textContent = JSON.stringify(ld);
+      if (!existingScript) {
+        document.head.appendChild(script);
+      }
+    } else {
+      if (existingScript) {
+        existingScript.remove();
+      }
+      const routeTitles: Record<AppRoute, string> = {
+        home: 'VALOREVITAE — Luxury Fashion Atelier',
+        shop: 'Complete Collection — VALOREVITAE',
+        men: "Men's Collection — VALOREVITAE",
+        'women-exclusive': 'Woman Exclusive · Coming Soon — VALOREVITAE',
+        'new-arrivals': 'New Arrivals — VALOREVITAE',
+        collections: 'Signature Collection — VALOREVITAE',
+        product: 'Collection Piece — VALOREVITAE',
+        membership: 'Privilege Membership — VALOREVITAE',
+        'membership-verify': 'Verify Membership — VALOREVITAE',
+        checkout: 'Secure Checkout — VALOREVITAE',
+        account: 'My Account — VALOREVITAE',
+        wishlist: 'Wishlist — VALOREVITAE',
+        about: 'Brand Philosophy — VALOREVITAE',
+        contact: 'Client Care & Contact — VALOREVITAE',
+        faq: 'FAQ — VALOREVITAE',
+        shipping: 'Shipping Policy — VALOREVITAE',
+        returns: 'Returns & Refunds — VALOREVITAE',
+        privacy: 'Privacy Policy — VALOREVITAE',
+        terms: 'Terms & Conditions — VALOREVITAE',
+        admin: 'Admin Dashboard — VALOREVITAE',
+      };
+      document.title = routeTitles[route] || 'VALOREVITAE — Luxury Fashion Atelier';
+    }
+  }, [route, selectedProduct]);
 
   // Auth listener & redirect sign-in completion
   useEffect(() => {
@@ -233,12 +341,21 @@ export default function App() {
     if (!authReady || !user) {
       setOrders([]);
       setMemberships([]);
+      setSavedAddresses([]);
       return;
     }
 
     async function loadAuthedData() {
       if (!user) return;
       const adminFlag = Boolean(user.emailVerified && user.email === ADMIN_EMAIL);
+
+      const logCollectionError = (err: unknown, op: OperationType, path: string) => {
+        try {
+          handleFirestoreError(err, op, path);
+        } catch {
+          // Structured error already logged by handleFirestoreError; keep remaining queries resilient
+        }
+      };
 
       // Ensure user profile exists
       try {
@@ -261,12 +378,23 @@ export default function App() {
           });
         } else {
           const data = uSnap.data();
-          if (Array.isArray(data.wishlist) && data.wishlist.length > 0) {
-            setWishlist((prev) => Array.from(new Set([...prev, ...data.wishlist])));
+          const remoteWishlist = Array.isArray(data.wishlist) ? (data.wishlist as string[]) : [];
+          if (remoteWishlist.length > 0 || wishlist.length > 0) {
+            const mergedWishlist = Array.from(new Set([...wishlist, ...remoteWishlist]));
+            setWishlist(mergedWishlist);
+            if (mergedWishlist.length > remoteWishlist.length) {
+              updateDoc(uRef, {
+                wishlist: mergedWishlist,
+                updatedAt: new Date().toISOString(),
+              }).catch(() => {});
+            }
+          }
+          if (Array.isArray(data.addresses)) {
+            setSavedAddresses(data.addresses as SavedAddress[]);
           }
         }
       } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
+        logCollectionError(err, OperationType.WRITE, `users/${user.uid}`);
       }
 
       // Load orders
@@ -279,7 +407,7 @@ export default function App() {
         list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         setOrders(list);
       } catch (err) {
-        handleFirestoreError(err, OperationType.LIST, 'orders');
+        logCollectionError(err, OperationType.LIST, 'orders');
       }
 
       // Load memberships
@@ -292,7 +420,7 @@ export default function App() {
         list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         setMemberships(list);
       } catch (err) {
-        handleFirestoreError(err, OperationType.LIST, 'memberships');
+        logCollectionError(err, OperationType.LIST, 'memberships');
       }
 
       // Admin-only collections
@@ -303,7 +431,7 @@ export default function App() {
             setCoupons(cSnap.docs.map((d) => d.data() as Coupon));
           }
         } catch (err) {
-          handleFirestoreError(err, OperationType.LIST, 'coupons');
+          logCollectionError(err, OperationType.LIST, 'coupons');
         }
 
         try {
@@ -312,14 +440,14 @@ export default function App() {
             nSnap.docs.map((d) => ({ id: d.id, ...(d.data() as { email: string; createdAt: string }) }))
           );
         } catch (err) {
-          handleFirestoreError(err, OperationType.LIST, 'newsletter');
+          logCollectionError(err, OperationType.LIST, 'newsletter');
         }
 
         try {
           const iSnap = await getDocs(query(collection(db, 'inquiries'), limit(100)));
           setInquiries(iSnap.docs.map((d) => d.data() as ContactInquiry));
         } catch (err) {
-          handleFirestoreError(err, OperationType.LIST, 'inquiries');
+          logCollectionError(err, OperationType.LIST, 'inquiries');
         }
       }
     }
@@ -368,6 +496,23 @@ export default function App() {
     color = product.colors[0]?.name || 'Default',
     quantity = 1
   ) => {
+    const availableStock =
+      product.sizeStock && typeof product.sizeStock[size] === 'number'
+        ? product.sizeStock[size]
+        : product.stock;
+    if (availableStock <= 0) {
+      showToast(`Size ${size} is currently out of stock`);
+      return;
+    }
+    const existingItem = cart.find(
+      (i) => i.productId === product.id && i.size === size && i.color === color
+    );
+    if (existingItem && existingItem.quantity >= availableStock) {
+      showToast(`Maximum available stock (${availableStock}) reached for size ${size}`);
+      setCartOpen(true);
+      return;
+    }
+
     const unitPrice =
       product.discountPrice && product.discountPrice < product.price
         ? product.discountPrice
@@ -383,7 +528,10 @@ export default function App() {
       );
       if (idx >= 0) {
         const copy = [...prev];
-        copy[idx] = { ...copy[idx], quantity: copy[idx].quantity + quantity };
+        copy[idx] = {
+          ...copy[idx],
+          quantity: Math.min(availableStock, copy[idx].quantity + quantity),
+        };
         return copy;
       }
       return [
@@ -395,7 +543,7 @@ export default function App() {
           price: unitPrice,
           size,
           color,
-          quantity,
+          quantity: Math.min(availableStock, Math.max(1, quantity)),
           membershipEligible: product.membershipEligible,
         },
       ];
@@ -414,6 +562,14 @@ export default function App() {
     color: string,
     quantity: number
   ) => {
+    const availableStock =
+      product.sizeStock && typeof product.sizeStock[size] === 'number'
+        ? product.sizeStock[size]
+        : product.stock;
+    if (availableStock <= 0) {
+      showToast(`Size ${size} is currently out of stock`);
+      return;
+    }
     handleAddToCart(product, size, color, quantity);
     setCartOpen(false);
     navigate('checkout');
@@ -425,10 +581,14 @@ export default function App() {
   };
 
   const handleApplyCoupon = async (code: string): Promise<string | null> => {
+    const normalizedCode = code.trim().toUpperCase();
+    if (!normalizedCode || !/^[a-zA-Z0-9_-]{1,40}$/.test(normalizedCode)) {
+      return 'Please enter a valid coupon code.';
+    }
     // Check Firestore first, fallback to initial
     let coupon: Coupon | undefined;
     try {
-      const snap = await getDoc(doc(db, 'coupons', code));
+      const snap = await getDoc(doc(db, 'coupons', normalizedCode));
       if (snap.exists()) {
         coupon = snap.data() as Coupon;
       }
@@ -436,7 +596,7 @@ export default function App() {
       // ignore
     }
     if (!coupon) {
-      coupon = coupons.find((c) => c.code === code);
+      coupon = coupons.find((c) => c.code === normalizedCode);
     }
     if (!coupon || !coupon.active) {
       return 'Coupon code is invalid or inactive.';
@@ -453,6 +613,87 @@ export default function App() {
     return null;
   };
 
+  const handleSaveAddresses = async (nextAddresses: SavedAddress[]) => {
+    if (!user) return;
+    const clamped = nextAddresses.slice(0, 8);
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        addresses: clamped,
+        updatedAt: new Date().toISOString(),
+      });
+      setSavedAddresses(clamped);
+      showToast('Delivery addresses updated');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+    }
+  };
+
+  const handleReorder = (order: Order) => {
+    setCart((prev) => {
+      const next = [...prev];
+      for (const item of order.items) {
+        const catalogProd = products.find((p) => p.id === item.productId);
+        const eligible = catalogProd ? catalogProd.membershipEligible : true;
+        const unitPrice = catalogProd
+          ? catalogProd.discountPrice && catalogProd.discountPrice < catalogProd.price
+            ? catalogProd.discountPrice
+            : catalogProd.price
+          : item.price;
+        const idx = next.findIndex(
+          (c) =>
+            c.productId === item.productId &&
+            c.size === item.size &&
+            c.color === item.color
+        );
+        if (idx >= 0) {
+          next[idx] = { ...next[idx], quantity: next[idx].quantity + item.quantity };
+        } else {
+          next.push({
+            productId: item.productId,
+            name: item.name,
+            image: item.image,
+            price: unitPrice,
+            size: item.size,
+            color: item.color,
+            quantity: item.quantity,
+            membershipEligible: eligible,
+          });
+        }
+      }
+      return next;
+    });
+    setCartOpen(true);
+    showToast(`Added items from ${order.id} to bag`);
+  };
+
+  const handleSubmitReview = async (payload: {
+    productId: string;
+    rating: number;
+    fitRating: FitFeedback;
+    comment: string;
+  }) => {
+    if (!user) throw new Error('Sign in required to review.');
+    const id = generateSafeId('rev');
+    const now = new Date().toISOString();
+    const review: ProductReview = {
+      id,
+      productId: payload.productId.slice(0, 128),
+      userId: user.uid,
+      authorName: (user.displayName || user.email?.split('@')[0] || 'Client').slice(0, 100),
+      rating: Math.max(1, Math.min(5, Math.round(payload.rating))),
+      fitRating: payload.fitRating,
+      comment: payload.comment.trim().slice(0, 600),
+      createdAt: now,
+    };
+    try {
+      await setDoc(doc(db, 'reviews', id), review);
+      setReviews((prev) => [review, ...prev]);
+      showToast('Thank you for sharing your fit review');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `reviews/${id}`);
+    }
+  };
+
   const handlePlaceOrder = async (payload: {
     customerName: string;
     phone: string;
@@ -464,8 +705,10 @@ export default function App() {
     deliveryInstructions: string;
     paymentMethod: PaymentMethod;
     paymentReference?: string;
+    saveAddress?: boolean;
   }): Promise<Order> => {
     if (!user) throw new Error('Authentication required');
+    if (cart.length === 0) throw new Error('Your shopping bag is empty.');
     const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
     const eligibleSubtotal = cart
       .filter((i) => i.membershipEligible)
@@ -473,8 +716,13 @@ export default function App() {
     const membershipDiscount = isMember
       ? Math.round(eligibleSubtotal * (settings.membershipDiscountPercent / 100))
       : 0;
+    const couponEligible = Boolean(
+      appliedCoupon &&
+        (!isMember || appliedCoupon.stackableWithMembership) &&
+        subtotal >= appliedCoupon.minOrderAmount
+    );
     const couponDiscount =
-      appliedCoupon && (!isMember || appliedCoupon.stackableWithMembership)
+      couponEligible && appliedCoupon
         ? Math.round(subtotal * (appliedCoupon.discountPercent / 100))
         : 0;
     const shippingFee =
@@ -507,7 +755,7 @@ export default function App() {
       })),
       subtotal,
       membershipDiscount,
-      couponCode: appliedCoupon?.code || '',
+      couponCode: couponEligible && appliedCoupon ? appliedCoupon.code : '',
       couponDiscount,
       shippingFee,
       total,
@@ -524,6 +772,31 @@ export default function App() {
       setOrders((prev) => [order, ...prev]);
       setCart([]);
       setAppliedCoupon(null);
+      if (payload.saveAddress) {
+        const duplicate = savedAddresses.some(
+          (a) =>
+            a.address.toLowerCase() === payload.address.toLowerCase() &&
+            a.pinCode === payload.pinCode
+        );
+        if (!duplicate) {
+          const newAddr: SavedAddress = {
+            id: generateSafeId('addr'),
+            label: savedAddresses.length === 0 ? 'Primary' : 'Saved',
+            fullName: payload.customerName,
+            phone: payload.phone,
+            address: payload.address,
+            city: payload.city,
+            state: payload.state,
+            pinCode: payload.pinCode,
+          };
+          const nextAddresses = [newAddr, ...savedAddresses].slice(0, 8);
+          setSavedAddresses(nextAddresses);
+          updateDoc(doc(db, 'users', user.uid), {
+            addresses: nextAddresses,
+            updatedAt: now,
+          }).catch(() => {});
+        }
+      }
       showToast(`Order ${id} placed`);
       return order;
     } catch (err) {
@@ -608,9 +881,13 @@ export default function App() {
   };
 
   const handleSubscribeNewsletter = async (email: string) => {
+    const cleanEmail = email.trim().slice(0, 200);
+    if (cleanEmail.length < 5 || !cleanEmail.includes('@')) {
+      throw new Error('Please enter a valid email address.');
+    }
     const id = generateSafeId('sub');
     await setDoc(doc(db, 'newsletter', id), {
-      email,
+      email: cleanEmail,
       createdAt: new Date().toISOString(),
     });
     showToast('Subscribed to VALOREVITAE dispatches');
@@ -622,10 +899,19 @@ export default function App() {
     phone: string;
     message: string;
   }) => {
+    const cleanName = data.name.trim().slice(0, 120);
+    const cleanEmail = data.email.trim().slice(0, 200);
+    const cleanMessage = data.message.trim().slice(0, 2000);
+    if (!cleanName || cleanEmail.length < 5 || !cleanEmail.includes('@') || !cleanMessage) {
+      throw new Error('Please fill in your name, valid email, and message.');
+    }
     const id = generateSafeId('inq');
     await setDoc(doc(db, 'inquiries', id), {
       id,
-      ...data,
+      name: cleanName,
+      email: cleanEmail,
+      phone: data.phone.trim().slice(0, 30),
+      message: cleanMessage,
       createdAt: new Date().toISOString(),
     });
     showToast('Inquiry sent to VALOREVITAE support');
@@ -709,6 +995,9 @@ export default function App() {
   };
 
   const cartCount = cart.reduce((s, i) => s + i.quantity, 0);
+  const activeSelectedProduct = selectedProduct
+    ? products.find((p) => p.id === selectedProduct.id) || selectedProduct
+    : null;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F2EA] text-[#111111]">
@@ -819,23 +1108,44 @@ export default function App() {
           />
         )}
 
-        {route === 'product' && selectedProduct && (
+        {route === 'product' && activeSelectedProduct && (
           <ProductDetailPage
-            product={selectedProduct}
-            relatedProducts={products.filter((p) => p.id !== selectedProduct.id)}
+            product={activeSelectedProduct}
+            relatedProducts={products.filter((p) => p.id !== activeSelectedProduct.id)}
+            reviews={reviews.filter((r) => r.productId === activeSelectedProduct.id)}
+            user={user}
             settings={settings}
-            isWishlisted={wishlist.includes(selectedProduct.id)}
+            isWishlisted={wishlist.includes(activeSelectedProduct.id)}
             isMember={isMember}
             wishlist={wishlist}
             onBack={() =>
-              navigate(selectedProduct.subcategory === 'Signature Collection' ? 'collections' : 'shop')
+              navigate(activeSelectedProduct.subcategory === 'Signature Collection' ? 'collections' : 'shop')
             }
+            onSignIn={handleSignIn}
             onToggleWishlist={handleToggleWishlist}
             onAddToCart={handleAddToCart}
             onBuyNow={handleBuyNow}
             onViewProduct={handleViewProduct}
             onOpenMembership={() => navigate('membership')}
+            onSubmitReview={handleSubmitReview}
+            onSubscribeRestock={handleSubscribeNewsletter}
           />
+        )}
+
+        {route === 'product' && !activeSelectedProduct && (
+          <div className="mx-auto max-w-xl px-6 py-24 text-center space-y-4">
+            <h1 className="font-editorial text-3xl font-medium">Piece Not Selected</h1>
+            <p className="text-sm text-[#292929]/75">
+              Please select a garment from our collection to view details and tailoring notes.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('shop')}
+              className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] cursor-pointer"
+            >
+              Browse Collection
+            </button>
+          </div>
         )}
 
         {route === 'membership' && (
@@ -850,10 +1160,65 @@ export default function App() {
           />
         )}
 
+        {route === 'membership-verify' && (
+          <div className="mx-auto max-w-lg px-6 py-20 text-center space-y-5">
+            <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+              Privilege Verification
+            </p>
+            <h1 className="font-editorial text-4xl font-medium">
+              VALOREVITAE Membership Verification
+            </h1>
+            {verifyMembershipId && (
+              <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/70 tabular-nums">
+                Card Reference: <strong>{verifyMembershipId}</strong>
+              </p>
+            )}
+            {!user ? (
+              <div className="border border-[#111111]/15 bg-[#ECE6DA]/50 p-6 space-y-4">
+                <p className="text-sm text-[#292929]/80">
+                  Sign in with your VALOREVITAE account to verify membership credentials.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleSignIn}
+                  className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] cursor-pointer"
+                >
+                  Sign In to Verify
+                </button>
+              </div>
+            ) : (
+              <div className="border border-[#C5A46D]/50 bg-[#111111] text-[#F6F2EA] p-6 space-y-3">
+                <p className="text-xs uppercase tracking-[0.2em] text-[#C5A46D]">
+                  {activeMembership
+                    ? 'Active Privilege Member'
+                    : pendingMembership
+                    ? 'Verification Pending'
+                    : 'No Active Membership Found'}
+                </p>
+                <p className="text-sm text-[#F6F2EA]/80">
+                  {activeMembership
+                    ? `Confirmed for ${activeMembership.customerName} (${activeMembership.membershipId}).`
+                    : pendingMembership
+                    ? `Request ${pendingMembership.membershipId} is awaiting payment verification.`
+                    : 'Enroll in VALOREVITAE Privilege Membership to activate benefits.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate(activeMembership || pendingMembership ? 'account' : 'membership')}
+                  className="mt-2 bg-[#C5A46D] px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#111111] font-medium cursor-pointer"
+                >
+                  {activeMembership || pendingMembership ? 'Open My Account' : 'View Privilege Club'}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {route === 'checkout' && (
           <CheckoutPage
             user={user}
             items={cart}
+            savedAddresses={savedAddresses}
             isMember={isMember}
             settings={settings}
             appliedCoupon={appliedCoupon}
@@ -871,14 +1236,21 @@ export default function App() {
             memberships={memberships}
             products={products}
             wishlist={wishlist}
+            savedAddresses={savedAddresses}
             settings={settings}
             isAdmin={isAdmin}
+            initialTab={route === 'wishlist' ? 'wishlist' : 'membership'}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onCancelOrder={handleCancelOrder}
+            onReorder={handleReorder}
+            onSaveAddresses={handleSaveAddresses}
             onToggleWhatsappConsent={handleToggleWhatsappConsent}
             onViewProduct={handleViewProduct}
-            onNavigate={navigate}
+            onNavigate={(nextRoute) => {
+              if (nextRoute === 'membership-verify') setVerifyMembershipId('');
+              navigate(nextRoute);
+            }}
           />
         )}
 
@@ -895,11 +1267,11 @@ export default function App() {
             items={[
               {
                 heading: 'How does the VALOREVITAE Privilege Membership work?',
-                body: `For ₹${settings.membershipPrice} per ${settings.membershipDurationMonths} months, active members receive a flat ${settings.membershipDiscountPercent}% discount on eligible pieces, free home delivery, early collection access, and opt-in WhatsApp launch announcements.`,
+                body: `For ₹${settings.membershipPrice} per ${formatMembershipDuration(settings.membershipDurationMonths)}, active members receive a flat ${settings.membershipDiscountPercent}% discount on eligible pieces, free home delivery, early collection access, and opt-in WhatsApp launch announcements.`,
               },
               {
                 heading: 'When does my membership activate?',
-                body: 'Memberships never activate solely on form submission. Your membership becomes active for 6 calendar months only after verified payment confirmation.',
+                body: `Memberships never activate solely on form submission. Your membership becomes active for ${formatMembershipDuration(settings.membershipDurationMonths)} only after verified payment confirmation.`,
               },
               {
                 heading: 'How long does shipping take?',
@@ -1013,16 +1385,58 @@ export default function App() {
         onUpdateQty={(idx, delta) => {
           setCart((prev) =>
             prev
-              .map((item, i) =>
-                i === idx ? { ...item, quantity: item.quantity + delta } : item
-              )
+              .map((item, i) => {
+                if (i !== idx) return item;
+                const prod = products.find((p) => p.id === item.productId);
+                const maxAvail = prod
+                  ? prod.sizeStock && typeof prod.sizeStock[item.size] === 'number'
+                    ? prod.sizeStock[item.size]
+                    : prod.stock
+                  : 99;
+                const nextQty = item.quantity + delta;
+                if (delta > 0 && maxAvail > 0 && nextQty > maxAvail) {
+                  showToast(`Only ${maxAvail} available in size ${item.size}`);
+                  return { ...item, quantity: maxAvail };
+                }
+                return { ...item, quantity: nextQty };
+              })
               .filter((item) => item.quantity > 0)
           );
         }}
         onUpdateSize={(idx, size) => {
-          setCart((prev) =>
-            prev.map((item, i) => (i === idx ? { ...item, size } : item))
-          );
+          setCart((prev) => {
+            const target = prev[idx];
+            if (!target || target.size === size) return prev;
+            const prod = products.find((p) => p.id === target.productId);
+            const maxAvail = prod
+              ? prod.sizeStock && typeof prod.sizeStock[size] === 'number'
+                ? prod.sizeStock[size]
+                : prod.stock
+              : 99;
+            if (maxAvail <= 0) {
+              showToast(`Size ${size} is currently out of stock`);
+              return prev;
+            }
+            const dupIdx = prev.findIndex(
+              (item, i) =>
+                i !== idx &&
+                item.productId === target.productId &&
+                item.color === target.color &&
+                item.size === size
+            );
+            if (dupIdx >= 0) {
+              return prev
+                .map((item, i) =>
+                  i === dupIdx
+                    ? { ...item, quantity: Math.min(maxAvail, item.quantity + target.quantity) }
+                    : item
+                )
+                .filter((_, i) => i !== idx);
+            }
+            return prev.map((item, i) =>
+              i === idx ? { ...item, size, quantity: Math.min(maxAvail, item.quantity) } : item
+            );
+          });
         }}
         onRemoveItem={(idx) => setCart((prev) => prev.filter((_, i) => i !== idx))}
         onApplyCoupon={handleApplyCoupon}
@@ -1042,6 +1456,8 @@ export default function App() {
           showToast('Signed in to VALOREVITAE');
         }}
       />
+
+      <OfflineIndicator />
 
       {toast && (
         <div

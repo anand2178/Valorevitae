@@ -1,6 +1,8 @@
 import { Instagram } from 'lucide-react';
 import { AppRoute, SiteSettings } from '../types';
 import { BrandMark } from './BrandMark';
+import { PWAInstallButton } from './PWAInstallButton';
+import { getInstagramUrl } from '../lib/socialLinks';
 
 interface FooterProps {
   settings: SiteSettings;
@@ -21,9 +23,9 @@ export function Footer({ settings, onNavigate }: FooterProps) {
             <p className="text-sm text-[#F6F2EA]/70 leading-relaxed max-w-xs">
               Elevate your presence. Define your value. VALOREVITAE offers luxury outfits designed to make every customer feel truly elevated—soon expanding into Perfumes, Handbags &amp; Accessories.
             </p>
-            {settings.instagramUrl && (
+            <div className="flex flex-wrap items-center gap-4 pt-1">
               <a
-                href={settings.instagramUrl}
+                href={getInstagramUrl(settings.instagramUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#C5A46D] hover:text-[#F6F2EA] luxury-transition"
@@ -31,7 +33,8 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                 <Instagram className="h-4 w-4" />
                 Instagram
               </a>
-            )}
+              <PWAInstallButton variant="dark" />
+            </div>
           </div>
 
           {/* Collections */}

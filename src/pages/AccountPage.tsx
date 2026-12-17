@@ -1,10 +1,41 @@
-import { useState } from 'react';
-import { Crown, Heart, LogOut, Package, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  Check,
+  Copy,
+  Crown,
+  FileText,
+  Heart,
+  LogOut,
+  MapPin,
+  Package,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+  Truck,
+  User as UserIcon,
+} from 'lucide-react';
 import { User } from 'firebase/auth';
-import { daysRemaining, formatINR, formatPaymentMethod } from '../data/seed';
-import { AppRoute, Membership, Order, Product, SiteSettings } from '../types';
+import {
+  daysRemaining,
+  formatINR,
+  formatMembershipDuration,
+  formatPaymentMethod,
+  generateSafeId,
+} from '../data/seed';
+import {
+  AppRoute,
+  Membership,
+  Order,
+  OrderStatus,
+  Product,
+  SavedAddress,
+  SiteSettings,
+} from '../types';
 import { MembershipCard } from '../components/MembershipCard';
 import { AuthPanel } from '../components/AuthPanel';
+import { OrderInvoiceModal } from '../components/OrderInvoiceModal';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 
 interface AccountPageProps {
   user: User | null;
@@ -12,15 +43,27 @@ interface AccountPageProps {
   memberships: Membership[];
   products: Product[];
   wishlist: string[];
+  savedAddresses: SavedAddress[];
   settings: SiteSettings;
   isAdmin: boolean;
+  initialTab?: 'membership' | 'orders' | 'addresses' | 'wishlist';
   onSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
   onCancelOrder: (orderId: string) => Promise<void>;
+  onReorder: (order: Order) => void;
+  onSaveAddresses: (addresses: SavedAddress[]) => Promise<void>;
   onToggleWhatsappConsent: (membership: Membership) => Promise<void>;
   onViewProduct: (product: Product) => void;
   onNavigate: (route: AppRoute) => void;
 }
+
+const ORDER_STEPS: { key: OrderStatus; label: string }[] = [
+  { key: 'placed', label: 'Placed' },
+  { key: 'confirmed', label: 'Confirmed' },
+  { key: 'packed', label: 'Packed' },
+  { key: 'shipped', label: 'Shipped' },
+  { key: 'delivered', label: 'Delivered' },
+];
 
 export function AccountPage({
   user,
@@ -28,16 +71,35 @@ export function AccountPage({
   memberships,
   products,
   wishlist,
+  savedAddresses,
   settings,
   isAdmin,
-  onSignIn,
+  initialTab = 'membership',
   onSignOut,
   onCancelOrder,
+  onReorder,
+  onSaveAddresses,
   onToggleWhatsappConsent,
   onViewProduct,
   onNavigate,
 }: AccountPageProps) {
-  const [tab, setTab] = useState<'membership' | 'orders' | 'wishlist'>('membership');
+  const [tab, setTab] = useState<'membership' | 'orders' | 'addresses' | 'wishlist'>(initialTab);
+  const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
+  const [copiedTrackingId, setCopiedTrackingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  // New address state
+  const [addrLabel, setAddrLabel] = useState('Home');
+  const [addrName, setAddrName] = useState(user?.displayName || '');
+  const [addrPhone, setAddrPhone] = useState('');
+  const [addrLine, setAddrLine] = useState('');
+  const [addrCity, setAddrCity] = useState('');
+  const [addrState, setAddrState] = useState('');
+  const [addrPin, setAddrPin] = useState('');
+  const [savingAddress, setSavingAddress] = useState(false);
 
   if (!user) {
     return (
@@ -62,6 +124,40 @@ export function AccountPage({
   const latestMembership = memberships[0] || null;
   const wishlistedProducts = products.filter((p) => wishlist.includes(p.id));
 
+  const handleCopyTracking = (tracking: string, orderId: string) => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(tracking).catch(() => {});
+    }
+    setCopiedTrackingId(orderId);
+    window.setTimeout(() => setCopiedTrackingId(null), 2000);
+  };
+
+  const handleAddAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!addrLine.trim() || !addrCity.trim() || !addrState.trim() || !addrPin.trim()) return;
+    setSavingAddress(true);
+    try {
+      const next: SavedAddress = {
+        id: generateSafeId('addr'),
+        label: addrLabel.trim().slice(0, 30) || 'Home',
+        fullName: (addrName.trim() || user.displayName || 'Client').slice(0, 120),
+        phone: addrPhone.trim().slice(0, 30),
+        address: addrLine.trim().slice(0, 300),
+        city: addrCity.trim().slice(0, 80),
+        state: addrState.trim().slice(0, 80),
+        pinCode: addrPin.trim().slice(0, 20),
+      };
+      await onSaveAddresses([next, ...savedAddresses].slice(0, 8));
+      setAddrLine('');
+      setAddrCity('');
+      setAddrState('');
+      setAddrPin('');
+      setAddrPhone('');
+    } finally {
+      setSavingAddress(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-6 py-12 lg:px-8 min-h-[70vh]">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/15 pb-6">
@@ -76,6 +172,7 @@ export function AccountPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <PWAInstallButton variant="light" />
           {isAdmin && (
             <button
               onClick={() => onNavigate('admin')}
@@ -100,6 +197,7 @@ export function AccountPage({
         {[
           { id: 'membership', label: 'My Privilege Membership', icon: Crown },
           { id: 'orders', label: `Orders (${orders.length})`, icon: Package },
+          { id: 'addresses', label: `Addresses (${savedAddresses.length})`, icon: MapPin },
           { id: 'wishlist', label: `Wishlist (${wishlistedProducts.length})`, icon: Heart },
         ].map((item) => {
           const Icon = item.icon;
@@ -137,7 +235,7 @@ export function AccountPage({
                   Unlock {settings.membershipDiscountPercent}% Off &amp; Free Delivery
                 </h3>
                 <p className="text-sm text-[#F6F2EA]/75 leading-relaxed">
-                  Join the VALOREVITAE Privilege Membership for ₹{settings.membershipPrice} for {settings.membershipDurationMonths} months.
+                  Join the VALOREVITAE Privilege Membership for ₹{settings.membershipPrice} for {formatMembershipDuration(settings.membershipDurationMonths)}.
                 </p>
                 <button
                   onClick={() => onNavigate('membership')}
@@ -216,7 +314,7 @@ export function AccountPage({
 
       {/* Orders Tab */}
       {tab === 'orders' && (
-        <section className="space-y-4">
+        <section className="space-y-6">
           {orders.length === 0 ? (
             <div className="py-12 text-center border border-[#111111]/12 bg-[#ECE6DA]/40">
               <p className="font-editorial text-2xl">No orders yet</p>
@@ -228,60 +326,311 @@ export function AccountPage({
               </button>
             </div>
           ) : (
-            orders.map((order) => (
-              <div
-                key={order.id}
-                className="border border-[#111111]/15 bg-white/60 p-6 space-y-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#111111]/10 pb-3">
-                  <div>
-                    <p className="font-medium tabular-nums">{order.id}</p>
-                    <p className="text-xs text-[#292929]/65">
-                      {new Date(order.createdAt).toLocaleDateString('en-IN', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-4 text-xs uppercase tracking-[0.14em]">
-                    <span className="text-[#292929]/75">
-                      {formatPaymentMethod(order.paymentMethod)} · {order.paymentStatus}
-                    </span>
-                    <span className="text-[#A6844B] font-semibold">{order.orderStatus}</span>
-                  </div>
-                </div>
-
-                <div className="divide-y divide-[#111111]/5">
-                  {order.items.map((item) => (
-                    <div
-                      key={`${order.id}-${item.productId}-${item.size}`}
-                      className="py-2 flex items-center justify-between gap-4 text-sm"
-                    >
-                      <span>
-                        {item.name} — Size {item.size} × {item.quantity}
-                      </span>
-                      <span className="tabular-nums">{formatINR(item.price * item.quantity)}</span>
+            orders.map((order) => {
+              const currentStepIdx = ORDER_STEPS.findIndex((s) => s.key === order.orderStatus);
+              return (
+                <div
+                  key={order.id}
+                  className="border border-[#111111]/15 bg-white/60 p-6 space-y-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#111111]/10 pb-3">
+                    <div>
+                      <p className="font-medium tabular-nums">{order.id}</p>
+                      <p className="text-xs text-[#292929]/65">
+                        {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </p>
                     </div>
-                  ))}
-                </div>
+                    <div className="flex flex-wrap items-center gap-4 text-xs uppercase tracking-[0.14em]">
+                      <span className="text-[#292929]/75">
+                        {formatPaymentMethod(order.paymentMethod)} · {order.paymentStatus}
+                      </span>
+                      <span className="text-[#A6844B] font-semibold">{order.orderStatus}</span>
+                    </div>
+                  </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#111111]/10 pt-3">
-                  <span className="font-semibold tabular-nums">
-                    Total: {formatINR(order.total)}
-                  </span>
-                  {['placed', 'confirmed'].includes(order.orderStatus) && (
-                    <button
-                      onClick={() => onCancelOrder(order.id)}
-                      className="text-xs uppercase tracking-[0.14em] text-red-700 hover:underline cursor-pointer"
-                    >
-                      Cancel Order
-                    </button>
+                  {/* Order Tracking Timeline */}
+                  {order.orderStatus === 'cancelled' ? (
+                    <div className="border border-red-200 bg-red-50/70 px-4 py-2.5 text-xs text-red-800">
+                      This order was cancelled.
+                    </div>
+                  ) : (
+                    <div className="py-1">
+                      <div className="grid grid-cols-5 gap-2">
+                        {ORDER_STEPS.map((step, idx) => {
+                          const completed = currentStepIdx >= idx;
+                          return (
+                            <div key={step.key} className="space-y-1.5">
+                              <div
+                                className={`h-1 w-full ${
+                                  completed ? 'bg-[#C5A46D]' : 'bg-[#111111]/12'
+                                }`}
+                              />
+                              <p
+                                className={`text-[10px] uppercase tracking-[0.12em] ${
+                                  completed
+                                    ? 'text-[#111111] font-semibold'
+                                    : 'text-[#292929]/45'
+                                }`}
+                              >
+                                {step.label}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
                   )}
+
+                  {/* Courier / AWB Dispatch Info */}
+                  {(order.courierName || order.trackingNumber || order.estimatedDelivery) && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border border-[#111111]/12 bg-[#ECE6DA]/50 px-4 py-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Truck className="h-4 w-4 text-[#A6844B] shrink-0" />
+                        <span>
+                          {order.courierName && <strong>{order.courierName}</strong>}
+                          {order.courierName && order.trackingNumber ? ' · ' : ''}
+                          {order.trackingNumber && (
+                            <span className="tabular-nums">AWB: {order.trackingNumber}</span>
+                          )}
+                          {order.estimatedDelivery && (
+                            <span className="text-[#292929]/75">
+                              {' '}
+                              · Est. {order.estimatedDelivery}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      {order.trackingNumber && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyTracking(order.trackingNumber || '', order.id)}
+                          className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-[#111111] hover:text-[#A6844B] cursor-pointer"
+                        >
+                          {copiedTrackingId === order.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-[#A6844B]" /> Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" /> Copy AWB
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="divide-y divide-[#111111]/5">
+                    {order.items.map((item) => (
+                      <div
+                        key={`${order.id}-${item.productId}-${item.size}-${item.color}`}
+                        className="py-2 flex items-center justify-between gap-4 text-sm"
+                      >
+                        <span>
+                          {item.name} — {item.color}, Size {item.size} × {item.quantity}
+                        </span>
+                        <span className="tabular-nums">{formatINR(item.price * item.quantity)}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#111111]/10 pt-3">
+                    <span className="font-semibold tabular-nums">
+                      Total: {formatINR(order.total)}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => setInvoiceOrder(order)}
+                        className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:text-[#A6844B] cursor-pointer"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        View Invoice
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onReorder(order)}
+                        className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#A6844B] hover:text-[#111111] cursor-pointer"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Reorder
+                      </button>
+                      {['placed', 'confirmed'].includes(order.orderStatus) && (
+                        <button
+                          type="button"
+                          onClick={() => onCancelOrder(order.id)}
+                          className="text-xs uppercase tracking-[0.14em] text-red-700 hover:underline cursor-pointer"
+                        >
+                          Cancel Order
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
+        </section>
+      )}
+
+      {/* Saved Addresses Tab */}
+      {tab === 'addresses' && (
+        <section className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
+          <div className="lg:col-span-7 space-y-4">
+            <h2 className="font-editorial text-2xl font-medium">Saved Delivery Addresses</h2>
+            {savedAddresses.length === 0 ? (
+              <div className="border border-[#111111]/12 bg-[#ECE6DA]/40 p-8 text-center">
+                <MapPin className="mx-auto h-6 w-6 text-[#A6844B] mb-2" />
+                <p className="text-sm text-[#292929]/75">
+                  No saved addresses yet. Add one here or save during checkout for one-tap autofill.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {savedAddresses.map((addr) => (
+                  <div
+                    key={addr.id}
+                    className="border border-[#111111]/15 bg-white/60 p-5 flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-1 text-xs">
+                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#A6844B] font-semibold">
+                        {addr.label}
+                      </p>
+                      <p className="text-sm font-medium text-[#111111]">{addr.fullName}</p>
+                      <p className="text-[#292929]/80">{addr.address}</p>
+                      <p className="text-[#292929]/80">
+                        {addr.city}, {addr.state} — {addr.pinCode}
+                      </p>
+                      <p className="text-[#292929]/65">{addr.phone}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSaveAddresses(savedAddresses.filter((a) => a.id !== addr.id))
+                      }
+                      className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-red-700 hover:underline cursor-pointer self-start"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <form
+            onSubmit={handleAddAddress}
+            className="lg:col-span-5 border border-[#111111]/15 bg-[#ECE6DA]/50 p-6 space-y-4"
+          >
+            <h3 className="font-editorial text-2xl font-medium flex items-center gap-2">
+              <Plus className="h-4 w-4 text-[#A6844B]" />
+              Add New Address
+            </h3>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Label *
+                </label>
+                <input
+                  required
+                  maxLength={30}
+                  value={addrLabel}
+                  onChange={(e) => setAddrLabel(e.target.value)}
+                  placeholder="Home / Office"
+                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Phone *
+                </label>
+                <input
+                  required
+                  type="tel"
+                  maxLength={30}
+                  value={addrPhone}
+                  onChange={(e) => setAddrPhone(e.target.value)}
+                  placeholder="+91"
+                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                Recipient Full Name *
+              </label>
+              <input
+                required
+                maxLength={120}
+                value={addrName}
+                onChange={(e) => setAddrName(e.target.value)}
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                Street Address *
+              </label>
+              <textarea
+                required
+                rows={2}
+                maxLength={300}
+                value={addrLine}
+                onChange={(e) => setAddrLine(e.target.value)}
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  City *
+                </label>
+                <input
+                  required
+                  maxLength={80}
+                  value={addrCity}
+                  onChange={(e) => setAddrCity(e.target.value)}
+                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  State *
+                </label>
+                <input
+                  required
+                  maxLength={80}
+                  value={addrState}
+                  onChange={(e) => setAddrState(e.target.value)}
+                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  PIN Code *
+                </label>
+                <input
+                  required
+                  maxLength={20}
+                  value={addrPin}
+                  onChange={(e) => setAddrPin(e.target.value)}
+                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={savingAddress}
+              className="w-full bg-[#111111] py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+            >
+              {savingAddress ? 'Saving...' : 'Save Address'}
+            </button>
+          </form>
         </section>
       )}
 
@@ -294,28 +643,36 @@ export function AccountPage({
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {wishlistedProducts.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => onViewProduct(p)}
-                  className="text-left group cursor-pointer"
-                >
-                  <div className="aspect-[3/4] overflow-hidden bg-[#ECE6DA]">
-                    <img
-                      src={p.images[0]}
-                      alt={p.name}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
-                    />
-                  </div>
-                  <p className="mt-2 font-editorial text-xl">{p.name}</p>
-                  <p className="text-sm tabular-nums">{formatINR(p.price)}</p>
-                </button>
-              ))}
+              {wishlistedProducts.map((p) => {
+                const effPrice = p.discountPrice && p.discountPrice < p.price ? p.discountPrice : p.price;
+                return (
+                  <button
+                    key={p.id}
+                    onClick={() => onViewProduct(p)}
+                    className="text-left group cursor-pointer"
+                  >
+                    <div className="aspect-[3/4] overflow-hidden bg-[#ECE6DA]">
+                      <img
+                        src={p.images[0]}
+                        alt={p.name}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
+                      />
+                    </div>
+                    <p className="mt-2 font-editorial text-xl">{p.name}</p>
+                    <p className="text-sm tabular-nums">{formatINR(effPrice)}</p>
+                  </button>
+                );
+              })}
             </div>
           )}
         </section>
       )}
+      <OrderInvoiceModal
+        order={invoiceOrder}
+        settings={settings}
+        onClose={() => setInvoiceOrder(null)}
+      />
     </div>
   );
 }

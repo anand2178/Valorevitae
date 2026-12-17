@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
@@ -357,6 +357,15 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
@@ -364,6 +373,9 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Sign in to VALOREVITAE"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-[2px]"
     >
       <div className="relative w-full max-w-md border border-[#C5A46D]/40 bg-[#F6F2EA] p-6 sm:p-8 text-[#111111] shadow-2xl max-h-[92vh] overflow-y-auto">

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Crown, Minus, Plus, Trash2, X } from 'lucide-react';
 import { formatINR } from '../data/seed';
 import { CartItem, Coupon, SiteSettings } from '../types';
@@ -37,6 +37,15 @@ export function CartDrawer({
   const [couponInput, setCouponInput] = useState('');
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -80,7 +89,15 @@ export function CartDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Shopping Bag"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px]"
+    >
       <div className="flex h-full w-full max-w-md flex-col bg-[#F6F2EA] text-[#111111] shadow-2xl border-l border-[#111111]/15">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#111111]/15 px-6 py-5">
@@ -164,7 +181,7 @@ export function CartDrawer({
                             onChange={(e) => onUpdateSize(idx, e.target.value)}
                             className="border border-[#111111]/25 bg-transparent px-2 py-1 text-xs focus:outline-none focus:border-[#111111]"
                           >
-                            {['S', 'M', 'L', 'XL', 'XXL'].map((s) => (
+                            {Array.from(new Set(['S', 'M', 'L', 'XL', 'XXL', item.size])).map((s) => (
                               <option key={s} value={s}>
                                 {s}
                               </option>
@@ -221,16 +238,23 @@ export function CartDrawer({
                 </form>
                 {couponMsg && <p className="mt-1.5 text-xs text-red-700">{couponMsg}</p>}
                 {appliedCoupon && (
-                  <div className="mt-2 flex items-center justify-between text-xs text-[#292929]">
-                    <span>
-                      Coupon <strong>{appliedCoupon.code}</strong> ({appliedCoupon.discountPercent}% off)
-                    </span>
-                    <button
-                      onClick={onClearCoupon}
-                      className="underline text-[#A6844B] cursor-pointer"
-                    >
-                      Remove
-                    </button>
+                  <div className="mt-2 space-y-1 text-xs text-[#292929]">
+                    <div className="flex items-center justify-between">
+                      <span>
+                        Coupon <strong>{appliedCoupon.code}</strong> ({appliedCoupon.discountPercent}% off)
+                      </span>
+                      <button
+                        onClick={onClearCoupon}
+                        className="underline text-[#A6844B] cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    {subtotal < appliedCoupon.minOrderAmount && (
+                      <p className="text-[11px] text-red-700">
+                        Add {formatINR(appliedCoupon.minOrderAmount - subtotal)} more to activate {appliedCoupon.code}.
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

@@ -39,7 +39,7 @@ export function MembershipCard({
         month: 'short',
         year: 'numeric',
       })
-    : '6 MONTHS TERM';
+    : '1 YEAR TERM';
 
   const verifyUrl =
     typeof window !== 'undefined'
@@ -66,10 +66,10 @@ export function MembershipCard({
   };
 
   return (
-    <div className="w-full max-w-[460px]">
+    <div className="w-full max-w-[460px] shrink-0">
       <div
         ref={cardRef}
-        className="relative aspect-[1.6/1] w-full overflow-hidden bg-[#111111] border border-[#C5A46D] p-5 sm:p-7 flex flex-col justify-between shadow-2xl"
+        className="relative min-h-[215px] sm:aspect-[1.6/1] w-full overflow-hidden bg-[#111111] border border-[#C5A46D] p-5 sm:p-7 flex flex-col justify-between shadow-2xl"
       >
         {/* Subtle interior gold hairline frame */}
         <div className="pointer-events-none absolute inset-2.5 border border-[#C5A46D]/25" />

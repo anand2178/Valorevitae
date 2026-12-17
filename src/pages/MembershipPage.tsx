@@ -8,7 +8,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { formatPaymentMethod } from '../data/seed';
+import { formatMembershipDuration, formatPaymentMethod } from '../data/seed';
 import { Membership, PaymentMethod, SiteSettings } from '../types';
 import { MembershipCard } from '../components/MembershipCard';
 import { PaymentMethodSelector, UPI_ID_REGEX } from '../components/PaymentMethodSelector';
@@ -50,7 +50,8 @@ export function MembershipPage({
   const handleReferenceChange = useCallback((ref: string) => setPaymentReference(ref), []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [createdRequest, setCreatedRequest] = useState<Membership | null>(pendingMembership);
+  const [createdRequest, setCreatedRequest] = useState<Membership | null>(null);
+  const currentPending = createdRequest || pendingMembership;
 
   useEffect(() => {
     if (!user) return;
@@ -92,20 +93,27 @@ export function MembershipPage({
       setError('Please complete all required membership fields.');
       return;
     }
-    if (paymentMethod === 'upi' && paymentReference.includes('(')) {
-      const upiHandle = paymentReference.slice(paymentReference.indexOf('(') + 1, -1);
+    const methodPart = paymentReference.split(' · UTR ')[0];
+    if (paymentMethod === 'upi' && methodPart.includes('(')) {
+      const match = methodPart.match(/\(([^)]+)\)/);
+      const upiHandle = match ? match[1] : '';
       if (!UPI_ID_REGEX.test(upiHandle)) {
         setError('Please enter a valid UPI ID (such as name@bank) or leave it blank.');
         return;
       }
     }
+    const cleanEmail = email.trim().slice(0, 200);
+    if (cleanEmail.length < 5 || !cleanEmail.includes('@')) {
+      setError('Please enter a valid email address.');
+      return;
+    }
     setSubmitting(true);
     try {
       const m = await onSubmitEnrollment({
-        customerName: customerName.trim(),
-        phone: phone.trim(),
-        email: email.trim(),
-        whatsappNumber: whatsappNumber.trim(),
+        customerName: customerName.trim().slice(0, 120),
+        phone: phone.trim().slice(0, 30),
+        email: cleanEmail,
+        whatsappNumber: whatsappNumber.trim().slice(0, 30),
         whatsappConsent,
         paymentMethod,
         paymentReference,
@@ -141,7 +149,7 @@ export function MembershipPage({
                 ₹{settings.membershipPrice}
               </span>
               <span className="text-sm uppercase tracking-[0.2em] text-[#F6F2EA]/70">
-                / {settings.membershipDurationMonths} Months
+                / {formatMembershipDuration(settings.membershipDurationMonths)}
               </span>
             </div>
             <a
@@ -156,7 +164,7 @@ export function MembershipPage({
             <MembershipCard
               membership={
                 activeMembership ||
-                createdRequest || {
+                currentPending || {
                   customerName: user?.displayName || 'YOUR NAME',
                   membershipId: 'VV-PRIV-MEMBER',
                   status: 'preview',
@@ -208,7 +216,7 @@ export function MembershipPage({
                 View My Digital Card
               </button>
             </div>
-          ) : createdRequest ? (
+          ) : currentPending ? (
             <div className="space-y-5 text-center">
               <p className="text-[11px] uppercase tracking-[0.24em] text-[#C5A46D]">
                 Enrollment Recorded · Pending Verification
@@ -217,8 +225,8 @@ export function MembershipPage({
                 Complete Payment Verification
               </h2>
               <p className="text-sm text-[#F6F2EA]/75 leading-relaxed max-w-lg mx-auto">
-                Your membership request <strong className="text-[#C5A46D]">{createdRequest.membershipId}</strong> for <strong>₹{settings.membershipPrice}</strong> ({formatPaymentMethod(createdRequest.paymentMethod)}
-                {createdRequest.paymentReference ? ` · ${createdRequest.paymentReference}` : ''}) has been saved with status <strong>Pending</strong>. Membership benefits activate after verified payment confirmation.
+                Your membership request <strong className="text-[#C5A46D]">{currentPending.membershipId}</strong> for <strong>₹{settings.membershipPrice}</strong> ({formatPaymentMethod(currentPending.paymentMethod)}
+                {currentPending.paymentReference ? ` · ${currentPending.paymentReference}` : ''}) has been saved with status <strong>Pending</strong>. Membership benefits activate after verified payment confirmation.
               </p>
               <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
                 <button
@@ -238,7 +246,7 @@ export function MembershipPage({
                 Apply for Privilege Access
               </h2>
               <p className="mt-2 text-sm text-[#F6F2EA]/70">
-                ₹{settings.membershipPrice} for {settings.membershipDurationMonths} calendar months. Never auto-activated without verified payment.
+                ₹{settings.membershipPrice} for {formatMembershipDuration(settings.membershipDurationMonths)}. Never auto-activated without verified payment.
               </p>
 
               {!user ? (

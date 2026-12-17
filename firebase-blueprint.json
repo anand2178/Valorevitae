@@ -76,6 +76,9 @@
         "paymentStatus": { "type": "string", "enum": ["pending", "paid", "failed", "refunded"] },
         "orderStatus": { "type": "string", "enum": ["placed", "confirmed", "packed", "shipped", "delivered", "cancelled"] },
         "paymentReference": { "type": "string", "maxLength": 120 },
+        "courierName": { "type": "string", "maxLength": 80 },
+        "trackingNumber": { "type": "string", "maxLength": 80 },
+        "estimatedDelivery": { "type": "string", "maxLength": 60 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -166,6 +169,22 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["announcementText", "standardShippingFee", "membershipPrice", "membershipDiscountPercent"]
+    },
+    "ProductReview": {
+      "title": "ProductReview",
+      "description": "Client review and fit feedback on a VALOREVITAE garment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "rating": { "type": "number" },
+        "fitRating": { "type": "string", "enum": ["Runs Small", "True to Size", "Runs Large"] },
+        "comment": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "userId", "authorName", "rating", "fitRating", "comment"]
     }
   },
   "firestore": {
@@ -200,6 +219,10 @@
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/SiteSettings" },
       "description": "Global site settings, publicly readable and admin writable."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ProductReview" },
+      "description": "Publicly readable garment reviews and fit feedback; authenticated users create own reviews."
     }
   }
 }

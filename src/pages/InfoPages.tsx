@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Clock, Instagram, Mail, MessageCircle, Phone } from 'lucide-react';
 import { BRAND_LOGO_URL } from '../data/seed';
 import { SiteSettings } from '../types';
+import { getInstagramUrl } from '../lib/socialLinks';
 
 export function AboutPage() {
   return (
@@ -70,9 +71,21 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+    const cleanMessage = message.trim();
+    if (!cleanName || cleanEmail.length < 5 || !cleanEmail.includes('@') || !cleanMessage) {
+      setStatus('error');
+      return;
+    }
     setStatus('sending');
     try {
-      await onSubmitInquiry({ name, email, phone, message });
+      await onSubmitInquiry({
+        name: cleanName,
+        email: cleanEmail,
+        phone: phone.trim(),
+        message: cleanMessage,
+      });
       setName('');
       setEmail('');
       setPhone('');
@@ -150,18 +163,14 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
             <Instagram className="h-5 w-5 text-[#A6844B] shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Instagram</p>
-              {settings.instagramUrl ? (
-                <a
-                  href={settings.instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#292929]/75 hover:text-[#A6844B] underline"
-                >
-                  Visit Official Profile
-                </a>
-              ) : (
-                <p className="text-[#292929]/60">Not configured yet — update in Admin Settings.</p>
-              )}
+              <a
+                href={getInstagramUrl(settings.instagramUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#292929]/75 hover:text-[#A6844B] underline"
+              >
+                Visit Official Profile
+              </a>
             </div>
           </div>
 
