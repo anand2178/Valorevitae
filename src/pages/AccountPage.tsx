@@ -50,7 +50,7 @@ export function AccountPage({
           Your VALOREVITAE Account
         </h1>
         <p className="mt-3 text-sm text-[#292929]/75 leading-relaxed">
-          Sign in with Google, Apple, or Email &amp; Password to access your order history, wishlist, and digital VALOREVITAE Privilege Membership card.
+          Sign in with Google or Email &amp; Password to access your order history, wishlist, and digital VALOREVITAE Privilege Membership card.
         </p>
         <div className="mt-8 border border-[#111111]/15 bg-[#ECE6DA]/45 p-6 sm:p-8">
           <AuthPanel />

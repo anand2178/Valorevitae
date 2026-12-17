@@ -193,7 +193,7 @@ export function CheckoutPage({
         <div className="max-w-lg border border-[#111111]/15 bg-[#ECE6DA]/50 p-8 space-y-4">
           <p className="font-editorial text-2xl">Sign in to proceed</p>
           <p className="text-sm text-[#292929]/75">
-            Sign in with Google, Apple, or Email &amp; Password to securely link your order history, Privilege Membership discounts, and tracking updates to your account.
+            Sign in with Google or Email &amp; Password to securely link your order history, Privilege Membership discounts, and tracking updates to your account.
           </p>
           <button
             onClick={onSignIn}

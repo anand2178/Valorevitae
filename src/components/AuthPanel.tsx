@@ -5,10 +5,11 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   updateProfile,
 } from 'firebase/auth';
 import { Eye, EyeOff, Lock, Mail, X } from 'lucide-react';
-import { appleProvider, auth, googleProvider } from '../lib/firebase';
+import { auth, googleProvider } from '../lib/firebase';
 
 interface AuthPanelProps {
   onSuccess?: () => void;
@@ -22,35 +23,63 @@ export function AuthPanel({ onSuccess }: AuthPanelProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState<'idle' | 'google' | 'apple' | 'email' | 'reset'>('idle');
+  const [loading, setLoading] = useState<'idle' | 'google' | 'email' | 'reset'>('idle');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [popupBlocked, setPopupBlocked] = useState(false);
 
-  const handleOAuthSignIn = async (providerType: 'google' | 'apple') => {
+  const handleGoogleSignIn = async () => {
     setError(null);
     setNotice(null);
-    setLoading(providerType);
+    setPopupBlocked(false);
+    setLoading('google');
     try {
-      const provider = providerType === 'google' ? googleProvider : appleProvider;
-      await signInWithPopup(auth, provider);
+      await signInWithPopup(auth, googleProvider);
       onSuccess?.();
     } catch (err: unknown) {
+      console.error('Google sign-in error:', err);
       const code = (err as { code?: string })?.code;
-      const label = providerType === 'google' ? 'Google' : 'Apple';
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setError(`${label} sign-in was cancelled before completing.`);
+        setError('Google sign-in popup was closed before completing. Please try again.');
+      } else if (code === 'auth/popup-blocked') {
+        setPopupBlocked(true);
+        setError(
+          'Your browser blocked the Google sign-in popup. Allow popups for this site or use Redirect Sign-In below.'
+        );
+      } else if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        setError(
+          `Domain "${host}" is not authorized in Firebase Console (Authentication -> Settings -> Authorized domains).`
+        );
       } else if (code === 'auth/operation-not-allowed') {
         setError(
-          `${label} sign-in is not yet enabled in Firebase Console (Authentication -> Sign-in method -> ${label}).`
+          'Google sign-in is not yet enabled in Firebase Console (Authentication -> Sign-in method -> Google).'
         );
       } else if (code === 'auth/account-exists-with-different-credential') {
         setError(
           'An account already exists with this email using another sign-in method.'
         );
+      } else if (code === 'auth/network-request-failed') {
+        setError('Network error while connecting. Please check your internet connection and try again.');
       } else {
-        setError(`Unable to sign in with ${label} right now. Please try again.`);
+        setError(
+          `Unable to sign in with Google${code ? ` (${code})` : ''}. Please allow popups/cookies or sign in with Email & Password below.`
+        );
       }
     } finally {
+      setLoading('idle');
+    }
+  };
+
+  const handleRedirectFallback = async () => {
+    setError(null);
+    setLoading('google');
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err: unknown) {
+      console.error('Redirect sign-in error:', err);
+      const code = (err as { code?: string })?.code;
+      setError(`Redirect sign-in failed${code ? ` (${code})` : ''}. Please open the app in a new tab or use Email & Password.`);
       setLoading('idle');
     }
   };
@@ -138,12 +167,12 @@ export function AuthPanel({ onSuccess }: AuthPanelProps) {
 
   return (
     <div className="space-y-5 text-left">
-      {/* OAuth Providers: Google & Apple */}
+      {/* Google Sign-In */}
       <div className="space-y-2.5">
         <button
           type="button"
           disabled={loading !== 'idle'}
-          onClick={() => handleOAuthSignIn('google')}
+          onClick={handleGoogleSignIn}
           className="w-full flex items-center justify-center gap-3 bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
         >
           <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -167,17 +196,16 @@ export function AuthPanel({ onSuccess }: AuthPanelProps) {
           {loading === 'google' ? 'Connecting...' : 'Continue with Google'}
         </button>
 
-        <button
-          type="button"
-          disabled={loading !== 'idle'}
-          onClick={() => handleOAuthSignIn('apple')}
-          className="w-full flex items-center justify-center gap-3 border border-[#111111] bg-white px-6 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] disabled:opacity-60 cursor-pointer luxury-transition"
-        >
-          <svg className="h-4 w-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
-          </svg>
-          {loading === 'apple' ? 'Connecting...' : 'Continue with Apple'}
-        </button>
+        {popupBlocked && (
+          <button
+            type="button"
+            disabled={loading !== 'idle'}
+            onClick={handleRedirectFallback}
+            className="w-full border border-[#C5A46D] bg-[#C5A46D]/15 px-4 py-2.5 text-xs uppercase tracking-[0.16em] font-medium text-[#111111] hover:bg-[#C5A46D] cursor-pointer luxury-transition"
+          >
+            Try Google Redirect Sign-In Instead
+          </button>
+        )}
       </div>
 
       {/* Divider */}
@@ -355,7 +383,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
           Sign In
         </h2>
         <p className="mt-2 mb-6 text-xs text-[#292929]/75 leading-relaxed">
-          Continue with Google, Apple, or Email &amp; Password to access your orders, wishlist, and Privilege Membership.
+          Continue with Google or Email &amp; Password to access your orders, wishlist, and Privilege Membership.
         </p>
 
         <AuthPanel onSuccess={onSuccess} />

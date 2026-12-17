@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signOut,
   User,
@@ -205,10 +206,23 @@ export default function App() {
     loadPublic();
   }, []);
 
-  // Auth listener
+  // Auth listener & redirect sign-in completion
   useEffect(() => {
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result?.user) {
+          showToast('Signed in to VALOREVITAE');
+        }
+      })
+      .catch((err) => {
+        console.error('Redirect auth completion error:', err);
+      });
+
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      if (currentUser) {
+        setAuthModalOpen(false);
+      }
       setAuthReady(true);
     });
     return unsub;
@@ -234,8 +248,8 @@ export default function App() {
           const now = new Date().toISOString();
           await setDoc(uRef, {
             uid: user.uid,
-            email: user.email || '',
-            displayName: user.displayName || 'Customer',
+            email: (user.email || '').slice(0, 200),
+            displayName: (user.displayName || 'Customer').slice(0, 120),
             phone: '',
             whatsappNumber: '',
             whatsappConsent: false,

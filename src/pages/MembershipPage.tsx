@@ -244,7 +244,7 @@ export function MembershipPage({
               {!user ? (
                 <div className="mt-8 border border-[#C5A46D]/25 bg-[#111111] p-6 text-center space-y-4">
                   <p className="text-sm text-[#F6F2EA]/80">
-                    Sign in with Google, Apple, or Email &amp; Password to bind your unique VALOREVITAE Privilege ID to your account.
+                    Sign in with Google or Email &amp; Password to bind your unique VALOREVITAE Privilege ID to your account.
                   </p>
                   <button
                     onClick={onSignIn}
