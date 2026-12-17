@@ -25,16 +25,19 @@ export function WomenComingSoonPage({
 }: WomenComingSoonPageProps) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
     setStatus('loading');
+    setErrorMsg(null);
     try {
       await onSubscribeWaitlist(email.trim());
       setEmail('');
       setStatus('success');
-    } catch {
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to register right now. Please try again.');
       setStatus('error');
     }
   };
@@ -142,7 +145,7 @@ export function WomenComingSoonPage({
 
               {status === 'error' && (
                 <p className="mt-3 text-xs text-red-400">
-                  Unable to register right now. Please try again.
+                  {errorMsg || 'Unable to register right now. Please try again.'}
                 </p>
               )}
             </div>

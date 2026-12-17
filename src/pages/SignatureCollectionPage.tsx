@@ -47,6 +47,7 @@ export function SignatureCollectionPage({
 
   const [waitlistEmail, setWaitlistEmail] = useState('');
   const [waitlistStatus, setWaitlistStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [waitlistError, setWaitlistError] = useState<string | null>(null);
 
   const mensSignatureProducts = useMemo(() => {
     let list = products.filter(
@@ -78,11 +79,15 @@ export function SignatureCollectionPage({
     e.preventDefault();
     if (!waitlistEmail.trim()) return;
     setWaitlistStatus('loading');
+    setWaitlistError(null);
     try {
       await onSubscribeWaitlist(waitlistEmail.trim());
       setWaitlistEmail('');
       setWaitlistStatus('success');
-    } catch {
+    } catch (err) {
+      setWaitlistError(
+        err instanceof Error ? err.message : 'Unable to register right now. Please try again.'
+      );
       setWaitlistStatus('error');
     }
   };
@@ -320,7 +325,7 @@ export function SignatureCollectionPage({
                 )}
                 {waitlistStatus === 'error' && (
                   <p className="mt-2 text-xs text-red-400">
-                    Unable to register right now. Please try again.
+                    {waitlistError || 'Unable to register right now. Please try again.'}
                   </p>
                 )}
               </div>

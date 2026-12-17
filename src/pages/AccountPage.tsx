@@ -100,6 +100,13 @@ export function AccountPage({
   const [addrState, setAddrState] = useState('');
   const [addrPin, setAddrPin] = useState('');
   const [savingAddress, setSavingAddress] = useState(false);
+  const [accountError, setAccountError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user?.displayName) {
+      setAddrName((prev) => prev || user.displayName || '');
+    }
+  }, [user?.displayName]);
 
   if (!user) {
     return (
@@ -134,18 +141,28 @@ export function AccountPage({
 
   const handleAddAddress = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!addrLine.trim() || !addrCity.trim() || !addrState.trim() || !addrPin.trim()) return;
+    setAccountError(null);
+    const cleanName = (addrName.trim() || user.displayName || 'Client').slice(0, 120);
+    const cleanPhone = addrPhone.trim().slice(0, 30);
+    const cleanLine = addrLine.trim().slice(0, 300);
+    const cleanCity = addrCity.trim().slice(0, 80);
+    const cleanState = addrState.trim().slice(0, 80);
+    const cleanPin = addrPin.trim().slice(0, 20);
+    if (cleanPhone.replace(/[^\d]/g, '').length < 7 || !cleanLine || !cleanCity || !cleanState || cleanPin.length < 4) {
+      setAccountError('Please complete valid phone, street address, city, state, and PIN code.');
+      return;
+    }
     setSavingAddress(true);
     try {
       const next: SavedAddress = {
         id: generateSafeId('addr'),
         label: addrLabel.trim().slice(0, 30) || 'Home',
-        fullName: (addrName.trim() || user.displayName || 'Client').slice(0, 120),
-        phone: addrPhone.trim().slice(0, 30),
-        address: addrLine.trim().slice(0, 300),
-        city: addrCity.trim().slice(0, 80),
-        state: addrState.trim().slice(0, 80),
-        pinCode: addrPin.trim().slice(0, 20),
+        fullName: cleanName,
+        phone: cleanPhone,
+        address: cleanLine,
+        city: cleanCity,
+        state: cleanState,
+        pinCode: cleanPin,
       };
       await onSaveAddresses([next, ...savedAddresses].slice(0, 8));
       setAddrLine('');
@@ -153,6 +170,8 @@ export function AccountPage({
       setAddrState('');
       setAddrPin('');
       setAddrPhone('');
+    } catch (err) {
+      setAccountError(err instanceof Error ? err.message : 'Unable to save address right now.');
     } finally {
       setSavingAddress(false);
     }
@@ -204,7 +223,10 @@ export function AccountPage({
           return (
             <button
               key={item.id}
-              onClick={() => setTab(item.id as typeof tab)}
+              onClick={() => {
+                setAccountError(null);
+                setTab(item.id as typeof tab);
+              }}
               className={`inline-flex items-center gap-2 px-5 py-3 text-xs uppercase tracking-[0.16em] whitespace-nowrap cursor-pointer luxury-transition ${
                 tab === item.id
                   ? 'border-b-2 border-[#111111] text-[#111111] font-semibold'
@@ -217,6 +239,12 @@ export function AccountPage({
           );
         })}
       </div>
+
+      {accountError && (
+        <div className="mb-6 border border-red-300 bg-red-50 px-4 py-2.5 text-xs text-red-800">
+          {accountError}
+        </div>
+      )}
 
       {/* Membership Tab */}
       {tab === 'membership' && (
@@ -291,7 +319,14 @@ export function AccountPage({
                     <p className="text-xs text-[#292929]/65">{latestMembership.whatsappNumber}</p>
                   </div>
                   <button
-                    onClick={() => onToggleWhatsappConsent(latestMembership)}
+                    onClick={async () => {
+                      setAccountError(null);
+                      try {
+                        await onToggleWhatsappConsent(latestMembership);
+                      } catch (err) {
+                        setAccountError(err instanceof Error ? err.message : 'Unable to update WhatsApp preference.');
+                      }
+                    }}
                     className="border border-[#111111] px-4 py-1.5 text-[11px] uppercase tracking-[0.14em] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
                   >
                     {latestMembership.whatsappConsent ? 'Opt Out' : 'Opt In'}
@@ -462,7 +497,14 @@ export function AccountPage({
                       {['placed', 'confirmed'].includes(order.orderStatus) && (
                         <button
                           type="button"
-                          onClick={() => onCancelOrder(order.id)}
+                          onClick={async () => {
+                            setAccountError(null);
+                            try {
+                              await onCancelOrder(order.id);
+                            } catch (err) {
+                              setAccountError(err instanceof Error ? err.message : 'Unable to cancel this order.');
+                            }
+                          }}
                           className="text-xs uppercase tracking-[0.14em] text-red-700 hover:underline cursor-pointer"
                         >
                           Cancel Order

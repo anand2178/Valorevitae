@@ -82,10 +82,12 @@ export function HomePage({
 }: HomePageProps) {
   const [email, setEmail] = useState('');
   const [subStatus, setSubStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [subErrorMsg, setSubErrorMsg] = useState<string | null>(null);
   const [heroIndex, setHeroIndex] = useState(0);
   const [selectedUpcoming, setSelectedUpcoming] = useState<string | null>(null);
   const [waitlistEmail, setWaitlistEmail] = useState('');
   const [waitlistStatus, setWaitlistStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [waitlistErrorMsg, setWaitlistErrorMsg] = useState<string | null>(null);
   const [showMaterialDetails, setShowMaterialDetails] = useState(false);
 
   useEffect(() => {
@@ -93,17 +95,21 @@ export function HomePage({
       setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 3000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [heroIndex]);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
     setSubStatus('loading');
+    setSubErrorMsg(null);
     try {
       await onSubscribeNewsletter(email.trim());
       setEmail('');
       setSubStatus('success');
-    } catch {
+    } catch (err) {
+      setSubErrorMsg(
+        err instanceof Error ? err.message : 'We could not save your email right now. Please try again.'
+      );
       setSubStatus('error');
     }
   };
@@ -112,11 +118,15 @@ export function HomePage({
     e.preventDefault();
     if (!waitlistEmail.trim()) return;
     setWaitlistStatus('loading');
+    setWaitlistErrorMsg(null);
     try {
       await onSubscribeNewsletter(waitlistEmail.trim());
       setWaitlistEmail('');
       setWaitlistStatus('success');
-    } catch {
+    } catch (err) {
+      setWaitlistErrorMsg(
+        err instanceof Error ? err.message : 'Unable to save your email right now. Please try again.'
+      );
       setWaitlistStatus('error');
     }
   };
@@ -380,7 +390,7 @@ export function HomePage({
               )}
               {waitlistStatus === 'error' && (
                 <p className="mt-2.5 text-xs text-red-700">
-                  Unable to save your email right now. Please try again.
+                  {waitlistErrorMsg || 'Unable to save your email right now. Please try again.'}
                 </p>
               )}
             </div>
@@ -629,7 +639,7 @@ export function HomePage({
           )}
           {subStatus === 'error' && (
             <p className="mt-3 text-xs text-red-700">
-              We could not save your email right now. Please try again.
+              {subErrorMsg || 'We could not save your email right now. Please try again.'}
             </p>
           )}
         </div>

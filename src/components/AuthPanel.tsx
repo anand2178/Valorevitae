@@ -1,37 +1,194 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   updateProfile,
 } from 'firebase/auth';
-import { Eye, EyeOff, Lock, Mail, X } from 'lucide-react';
-import { auth, googleProvider } from '../lib/firebase';
+import { ExternalLink, Eye, EyeOff, Lock, Mail, X } from 'lucide-react';
+import { auth, googleOAuthClientId, googleProvider } from '../lib/firebase';
 
 interface AuthPanelProps {
   onSuccess?: () => void;
+  initialError?: string | null;
+}
+
+interface GoogleCredentialResponse {
+  credential?: string;
+}
+
+interface GoogleAccountsId {
+  initialize: (config: {
+    client_id: string;
+    callback: (response: GoogleCredentialResponse) => void;
+    auto_select?: boolean;
+    cancel_on_tap_outside?: boolean;
+    use_fedcm_for_prompt?: boolean;
+  }) => void;
+  renderButton: (
+    parent: HTMLElement,
+    options: {
+      theme?: 'outline' | 'filled_blue' | 'filled_black';
+      size?: 'large' | 'medium' | 'small';
+      type?: 'standard' | 'icon';
+      text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
+      shape?: 'rectangular' | 'pill' | 'circle' | 'square';
+      width?: number | string;
+    }
+  ) => void;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: GoogleAccountsId;
+      };
+    };
+  }
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function AuthPanel({ onSuccess }: AuthPanelProps) {
+let gisScriptPromise: Promise<boolean> | null = null;
+
+function loadGoogleIdentityScript(): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (window.google?.accounts?.id) return Promise.resolve(true);
+  if (gisScriptPromise) return gisScriptPromise;
+
+  gisScriptPromise = new Promise<boolean>((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]'
+    );
+    if (existing) {
+      if (window.google?.accounts?.id) {
+        resolve(true);
+        return;
+      }
+      existing.addEventListener('load', () => resolve(Boolean(window.google?.accounts?.id)), {
+        once: true,
+      });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve(Boolean(window.google?.accounts?.id));
+    script.onerror = () => resolve(false);
+    document.head.appendChild(script);
+  });
+
+  return gisScriptPromise;
+}
+
+export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState<'idle' | 'google' | 'email' | 'reset'>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [notice, setNotice] = useState<string | null>(null);
-  const [popupBlocked, setPopupBlocked] = useState(false);
+  const [googleFallbackVisible, setGoogleFallbackVisible] = useState(Boolean(initialError));
+  const [gisReady, setGisReady] = useState(false);
+
+  const gisButtonRef = useRef<HTMLDivElement | null>(null);
+  const onSuccessRef = useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
+
+  const isInIframe = useMemo(() => {
+    try {
+      return typeof window !== 'undefined' && window.self !== window.top;
+    } catch {
+      return true;
+    }
+  }, []);
+
+  const isEmbeddedWebView = useMemo(() => {
+    if (typeof navigator === 'undefined') return false;
+    return /Instagram|FBAN|FBAV|Line\/|Snapchat|Twitter|MicroMessenger/i.test(navigator.userAgent);
+  }, []);
+
+  const currentHref = typeof window !== 'undefined' ? window.location.href : '/';
+
+  useEffect(() => {
+    if (initialError) {
+      setError(initialError);
+      setGoogleFallbackVisible(true);
+    }
+  }, [initialError]);
+
+  // Preload Google Identity Services silently when Google fallback is opened
+  useEffect(() => {
+    if (!googleFallbackVisible || !googleOAuthClientId) return;
+    let cancelled = false;
+
+    loadGoogleIdentityScript().then((loaded) => {
+      if (cancelled || !loaded || !gisButtonRef.current || !window.google?.accounts?.id) {
+        return;
+      }
+      try {
+        window.google.accounts.id.initialize({
+          client_id: googleOAuthClientId,
+          use_fedcm_for_prompt: true,
+          callback: async (response: GoogleCredentialResponse) => {
+            if (!response?.credential) {
+              setError('Google did not return a sign-in credential. Please try again.');
+              return;
+            }
+            setError(null);
+            setNotice(null);
+            setLoading('google');
+            try {
+              const credential = GoogleAuthProvider.credential(response.credential);
+              await signInWithCredential(auth, credential);
+              onSuccessRef.current?.();
+            } catch (credErr: unknown) {
+              console.error('Google credential sign-in error:', credErr);
+              const code = (credErr as { code?: string })?.code;
+              setError(
+                `Unable to complete Google sign-in${code ? ` (${code})` : ''}. Please try Email & Password below.`
+              );
+            } finally {
+              setLoading('idle');
+            }
+          },
+        });
+        gisButtonRef.current.replaceChildren();
+        const containerWidth = Math.min(Math.max(gisButtonRef.current.clientWidth || 320, 220), 400);
+        window.google.accounts.id.renderButton(gisButtonRef.current, {
+          theme: 'filled_black',
+          size: 'large',
+          type: 'standard',
+          text: 'continue_with',
+          shape: 'rectangular',
+          width: containerWidth,
+        });
+        setGisReady(true);
+      } catch (initErr) {
+        console.warn('Google Identity button unavailable:', initErr);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [googleFallbackVisible]);
 
   const handleGoogleSignIn = async () => {
+    if (loading !== 'idle') return;
     setError(null);
     setNotice(null);
-    setPopupBlocked(false);
     setLoading('google');
     try {
       await signInWithPopup(auth, googleProvider);
@@ -39,31 +196,56 @@ export function AuthPanel({ onSuccess }: AuthPanelProps) {
     } catch (err: unknown) {
       console.error('Google sign-in error:', err);
       const code = (err as { code?: string })?.code;
+
+      const supportsRecovery =
+        code === 'auth/popup-blocked' ||
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        code === 'auth/internal-error' ||
+        code === 'auth/web-storage-unsupported' ||
+        code === 'auth/operation-not-supported-in-this-environment';
+
+      if (supportsRecovery) {
+        setGoogleFallbackVisible(true);
+      }
+
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setError('Google sign-in popup was closed before completing. Please try again.');
-      } else if (code === 'auth/popup-blocked') {
-        setPopupBlocked(true);
         setError(
-          'Your browser blocked the Google sign-in popup. Allow popups for this site or use Redirect Sign-In below.'
+          isInIframe
+            ? 'Google sign-in popup was closed or blocked inside this embedded preview. Use the alternate Google button or Open in New Tab below.'
+            : 'Google sign-in popup closed before finishing. Try the alternate Google sign-in button below or Email & Password.'
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setError(
+          isInIframe
+            ? 'Your browser blocked the sign-in popup. Use the alternate Google button below or open in a new tab.'
+            : 'Your browser blocked the Google sign-in popup. Allow popups or use one of the sign-in options below.'
+        );
+      } else if (
+        code === 'auth/internal-error' ||
+        code === 'auth/web-storage-unsupported' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        setError(
+          'Your browser restricted popup storage or third-party cookies. Use the alternate Google button below or Email & Password.'
         );
       } else if (code === 'auth/unauthorized-domain') {
         const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
         setError(
-          `Domain "${host}" is not authorized in Firebase Console (Authentication -> Settings -> Authorized domains).`
+          `Domain "${host}" is not authorized in Firebase Authentication Authorized domains.`
         );
       } else if (code === 'auth/operation-not-allowed') {
         setError(
           'Google sign-in is not yet enabled in Firebase Console (Authentication -> Sign-in method -> Google).'
         );
       } else if (code === 'auth/account-exists-with-different-credential') {
-        setError(
-          'An account already exists with this email using another sign-in method.'
-        );
+        setError('An account already exists with this email using Email & Password.');
       } else if (code === 'auth/network-request-failed') {
         setError('Network error while connecting. Please check your internet connection and try again.');
       } else {
+        setGoogleFallbackVisible(true);
         setError(
-          `Unable to sign in with Google${code ? ` (${code})` : ''}. Please allow popups/cookies or sign in with Email & Password below.`
+          `Unable to sign in with Google${code ? ` (${code})` : ''}. Try the alternate Google button below or Email & Password.`
         );
       }
     } finally {
@@ -72,6 +254,7 @@ export function AuthPanel({ onSuccess }: AuthPanelProps) {
   };
 
   const handleRedirectFallback = async () => {
+    if (isInIframe || loading !== 'idle') return;
     setError(null);
     setLoading('google');
     try {
@@ -79,7 +262,9 @@ export function AuthPanel({ onSuccess }: AuthPanelProps) {
     } catch (err: unknown) {
       console.error('Redirect sign-in error:', err);
       const code = (err as { code?: string })?.code;
-      setError(`Redirect sign-in failed${code ? ` (${code})` : ''}. Please open the app in a new tab or use Email & Password.`);
+      setError(
+        `Redirect sign-in failed${code ? ` (${code})` : ''}. Please use the Google button above or Email & Password.`
+      );
       setLoading('idle');
     }
   };
@@ -196,15 +381,43 @@ export function AuthPanel({ onSuccess }: AuthPanelProps) {
           {loading === 'google' ? 'Connecting...' : 'Continue with Google'}
         </button>
 
-        {popupBlocked && (
-          <button
-            type="button"
-            disabled={loading !== 'idle'}
-            onClick={handleRedirectFallback}
-            className="w-full border border-[#C5A46D] bg-[#C5A46D]/15 px-4 py-2.5 text-xs uppercase tracking-[0.16em] font-medium text-[#111111] hover:bg-[#C5A46D] cursor-pointer luxury-transition"
-          >
-            Try Google Redirect Sign-In Instead
-          </button>
+        {googleFallbackVisible && (
+          <div className="space-y-2 border border-[#C5A46D]/45 bg-[#ECE6DA]/60 p-3">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-[#A6844B] font-medium">
+              Alternate Google Sign-In
+            </p>
+            {googleOAuthClientId && (
+              <div
+                ref={gisButtonRef}
+                className={`flex justify-center overflow-hidden ${gisReady ? 'min-h-[40px]' : ''}`}
+              />
+            )}
+            {isInIframe ? (
+              <a
+                href={currentHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full flex items-center justify-center gap-2 border border-[#111111]/30 bg-white px-4 py-2.5 text-[11px] uppercase tracking-[0.16em] font-medium text-[#111111] hover:border-[#111111] luxury-transition"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Open in New Tab to Sign In
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled={loading !== 'idle'}
+                onClick={handleRedirectFallback}
+                className="w-full border border-[#C5A46D] bg-[#C5A46D]/15 px-4 py-2.5 text-[11px] uppercase tracking-[0.16em] font-medium text-[#111111] hover:bg-[#C5A46D] cursor-pointer luxury-transition"
+              >
+                Try Google Redirect Sign-In Instead
+              </button>
+            )}
+            {isEmbeddedWebView && (
+              <p className="text-[11px] text-[#292929]/75 leading-relaxed">
+                In-app browsers restrict Google sign-in. Tap your browser menu to open in Safari/Chrome, or sign in with Email &amp; Password below.
+              </p>
+            )}
+          </div>
         )}
       </div>
 
@@ -354,9 +567,10 @@ interface AuthModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  initialError?: string | null;
 }
 
-export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
+export function AuthModal({ open, onClose, onSuccess, initialError = null }: AuthModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -398,7 +612,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
           Continue with Google or Email &amp; Password to access your orders, wishlist, and Privilege Membership.
         </p>
 
-        <AuthPanel onSuccess={onSuccess} />
+        <AuthPanel onSuccess={onSuccess} initialError={initialError} />
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   getRedirectResult,
   onAuthStateChanged,
@@ -33,6 +33,7 @@ import {
   OperationType,
   testFirestoreConnection,
 } from './lib/firebase';
+import { isSafeHttpUrl } from './lib/socialLinks';
 import {
   AppRoute,
   CartItem,
@@ -67,6 +68,73 @@ import { OfflineIndicator } from './components/PWAInstallButton';
 
 const CART_KEY = 'vv_cart_v1';
 const WISHLIST_KEY = 'vv_wishlist_v1';
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function parseSafeStringArray(raw: string | null, maxItems = 100): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return Array.from(
+      new Set(
+        parsed.filter(
+          (item): item is string =>
+            typeof item === 'string' && item.trim().length > 0 && item.length <= 128
+        )
+      )
+    ).slice(0, maxItems);
+  } catch {
+    return [];
+  }
+}
+
+function parseSafeCart(raw: string | null): CartItem[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const safe: CartItem[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue;
+      const obj = item as Record<string, unknown>;
+      if (
+        typeof obj.productId !== 'string' ||
+        !obj.productId ||
+        obj.productId.length > 128 ||
+        typeof obj.name !== 'string' ||
+        !obj.name ||
+        typeof obj.size !== 'string' ||
+        !obj.size ||
+        typeof obj.color !== 'string' ||
+        !obj.color ||
+        typeof obj.price !== 'number' ||
+        !Number.isFinite(obj.price) ||
+        obj.price < 0 ||
+        typeof obj.quantity !== 'number' ||
+        !Number.isFinite(obj.quantity) ||
+        obj.quantity < 1
+      ) {
+        continue;
+      }
+      const img = typeof obj.image === 'string' ? obj.image.trim() : '';
+      const safeImage = img.startsWith('/') || isSafeHttpUrl(img) ? img.slice(0, 500) : '';
+      safe.push({
+        productId: obj.productId.slice(0, 128),
+        name: obj.name.slice(0, 140),
+        image: safeImage,
+        price: Math.round(obj.price),
+        size: obj.size.slice(0, 20),
+        color: obj.color.slice(0, 60),
+        quantity: Math.min(20, Math.max(1, Math.round(obj.quantity))),
+        membershipEligible: Boolean(obj.membershipEligible),
+      });
+      if (safe.length >= 40) break;
+    }
+    return safe;
+  } catch {
+    return [];
+  }
+}
 
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => {
@@ -90,25 +158,25 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authRedirectError, setAuthRedirectError] = useState<string | null>(null);
 
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
-      const raw = localStorage.getItem(CART_KEY);
-      return raw ? JSON.parse(raw) : [];
+      return parseSafeCart(localStorage.getItem(CART_KEY));
     } catch {
       return [];
     }
   });
   const [wishlist, setWishlist] = useState<string[]>(() => {
     try {
-      const raw = localStorage.getItem(WISHLIST_KEY);
-      return raw ? JSON.parse(raw) : [];
+      return parseSafeStringArray(localStorage.getItem(WISHLIST_KEY), 100);
     } catch {
       return [];
     }
   });
+  const toastTimerRef = useRef<number | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -136,11 +204,23 @@ export default function App() {
   const isMember = Boolean(activeMembership);
 
   const showToast = (message: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
     setToast(message);
-    window.setTimeout(() => {
-      setToast((prev) => (prev === message ? null : prev));
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
     }, 3200);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -188,12 +268,10 @@ export default function App() {
                 : normalized;
             })
             .filter((prod) => !removedIds.has(prod.id));
-          let deletedIds: string[] = [];
-          try {
-            deletedIds = JSON.parse(localStorage.getItem('vv_deleted_seed_ids') || '[]');
-          } catch {
-            deletedIds = [];
-          }
+          const deletedIds = parseSafeStringArray(
+            localStorage.getItem('vv_deleted_seed_ids'),
+            100
+          );
           const missingSeeds = INITIAL_PRODUCTS.filter(
             (seedProd) =>
               !removedIds.has(seedProd.id) &&
@@ -232,7 +310,9 @@ export default function App() {
             supportPhone: remote.supportPhone || DEFAULT_SETTINGS.supportPhone,
             businessEmail: remote.businessEmail || DEFAULT_SETTINGS.businessEmail,
             instagramUrl:
-              !remote.instagramUrl || remote.instagramUrl.includes('valorevitae.clo')
+              !remote.instagramUrl ||
+              remote.instagramUrl.includes('valorevitae.clo') ||
+              !isSafeHttpUrl(remote.instagramUrl)
                 ? DEFAULT_SETTINGS.instagramUrl
                 : remote.instagramUrl,
             membershipDurationMonths:
@@ -247,6 +327,37 @@ export default function App() {
     }
     loadPublic();
   }, []);
+
+  // Reconcile cart item pricing & membership eligibility with live catalog
+  useEffect(() => {
+    setCart((prev) => {
+      if (prev.length === 0) return prev;
+      let changed = false;
+      const next = prev.map((item) => {
+        const prod = products.find((p) => p.id === item.productId);
+        if (!prod) return item;
+        const unitPrice =
+          prod.discountPrice && prod.discountPrice < prod.price
+            ? prod.discountPrice
+            : prod.price;
+        if (
+          item.price !== unitPrice ||
+          item.name !== prod.name ||
+          item.membershipEligible !== prod.membershipEligible
+        ) {
+          changed = true;
+          return {
+            ...item,
+            name: prod.name,
+            price: unitPrice,
+            membershipEligible: prod.membershipEligible,
+          };
+        }
+        return item;
+      });
+      return changed ? next : prev;
+    });
+  }, [products]);
 
   // Dynamic page titles & Product structured data for SEO
   useEffect(() => {
@@ -319,17 +430,32 @@ export default function App() {
     getRedirectResult(auth)
       .then((result) => {
         if (result?.user) {
+          setAuthRedirectError(null);
           showToast('Signed in to VALOREVITAE');
         }
       })
-      .catch((err) => {
+      .catch((err: unknown) => {
         console.error('Redirect auth completion error:', err);
+        const code = (err as { code?: string })?.code;
+        if (code === 'auth/no-auth-event' || code === 'auth/null-user') {
+          return;
+        }
+        const message =
+          code === 'auth/unauthorized-domain'
+            ? `Domain "${window.location.hostname}" is not authorized for Google Sign-In.`
+            : code === 'auth/account-exists-with-different-credential'
+            ? 'An account already exists with this email using Email & Password.'
+            : `Google redirect sign-in could not complete${code ? ` (${code})` : ''}. Try the alternate Google sign-in button or Email & Password below.`;
+        setAuthRedirectError(message);
+        setAuthModalOpen(true);
+        showToast('Google sign-in needs attention');
       });
 
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
         setAuthModalOpen(false);
+        setAuthRedirectError(null);
       }
       setAuthReady(true);
     });
@@ -380,7 +506,7 @@ export default function App() {
           const data = uSnap.data();
           const remoteWishlist = Array.isArray(data.wishlist) ? (data.wishlist as string[]) : [];
           if (remoteWishlist.length > 0 || wishlist.length > 0) {
-            const mergedWishlist = Array.from(new Set([...wishlist, ...remoteWishlist]));
+            const mergedWishlist = Array.from(new Set([...wishlist, ...remoteWishlist])).slice(0, 100);
             setWishlist(mergedWishlist);
             if (mergedWishlist.length > remoteWishlist.length) {
               updateDoc(uRef, {
@@ -390,7 +516,7 @@ export default function App() {
             }
           }
           if (Array.isArray(data.addresses)) {
-            setSavedAddresses(data.addresses as SavedAddress[]);
+            setSavedAddresses((data.addresses as SavedAddress[]).slice(0, 8));
           }
         }
       } catch (err) {
@@ -473,21 +599,18 @@ export default function App() {
   };
 
   const handleToggleWishlist = (productId: string) => {
-    setWishlist((prev) => {
-      const next = prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [...prev, productId];
-      if (user) {
-        updateDoc(doc(db, 'users', user.uid), {
-          wishlist: next,
-          updatedAt: new Date().toISOString(),
-        }).catch(() => {});
-      }
-      showToast(
-        prev.includes(productId) ? 'Removed from wishlist' : 'Saved to wishlist'
-      );
-      return next;
-    });
+    const exists = wishlist.includes(productId);
+    const next = exists
+      ? wishlist.filter((id) => id !== productId)
+      : [...wishlist, productId].slice(0, 100);
+    setWishlist(next);
+    if (user) {
+      updateDoc(doc(db, 'users', user.uid), {
+        wishlist: next,
+        updatedAt: new Date().toISOString(),
+      }).catch(() => {});
+    }
+    showToast(exists ? 'Removed from wishlist' : 'Saved to wishlist');
   };
 
   const handleAddToCart = (
@@ -581,6 +704,9 @@ export default function App() {
   };
 
   const handleApplyCoupon = async (code: string): Promise<string | null> => {
+    if (cart.length === 0) {
+      return 'Add items to your bag before applying a coupon.';
+    }
     const normalizedCode = code.trim().toUpperCase();
     if (!normalizedCode || !/^[a-zA-Z0-9_-]{1,40}$/.test(normalizedCode)) {
       return 'Please enter a valid coupon code.';
@@ -604,7 +730,15 @@ export default function App() {
     if (isMember && !coupon.stackableWithMembership) {
       return 'This coupon cannot be combined with your Privilege Membership discount.';
     }
-    const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+    const subtotal = cart.reduce((s, item) => {
+      const prod = products.find((p) => p.id === item.productId);
+      const unitPrice = prod
+        ? prod.discountPrice && prod.discountPrice < prod.price
+          ? prod.discountPrice
+          : prod.price
+        : item.price;
+      return s + unitPrice * item.quantity;
+    }, 0);
     if (subtotal < coupon.minOrderAmount) {
       return `Minimum order of ₹${coupon.minOrderAmount} required.`;
     }
@@ -629,41 +763,71 @@ export default function App() {
   };
 
   const handleReorder = (order: Order) => {
-    setCart((prev) => {
-      const next = [...prev];
-      for (const item of order.items) {
-        const catalogProd = products.find((p) => p.id === item.productId);
-        const eligible = catalogProd ? catalogProd.membershipEligible : true;
-        const unitPrice = catalogProd
-          ? catalogProd.discountPrice && catalogProd.discountPrice < catalogProd.price
-            ? catalogProd.discountPrice
-            : catalogProd.price
-          : item.price;
-        const idx = next.findIndex(
-          (c) =>
-            c.productId === item.productId &&
-            c.size === item.size &&
-            c.color === item.color
-        );
-        if (idx >= 0) {
-          next[idx] = { ...next[idx], quantity: next[idx].quantity + item.quantity };
-        } else {
-          next.push({
-            productId: item.productId,
-            name: item.name,
-            image: item.image,
-            price: unitPrice,
-            size: item.size,
-            color: item.color,
-            quantity: item.quantity,
-            membershipEligible: eligible,
-          });
-        }
+    const next = [...cart];
+    let addedCount = 0;
+    let skippedCount = 0;
+    for (const item of order.items) {
+      const catalogProd = products.find((p) => p.id === item.productId);
+      if (!catalogProd) {
+        skippedCount++;
+        continue;
       }
-      return next;
-    });
+      const chosenSize = catalogProd.sizes.includes(item.size)
+        ? item.size
+        : catalogProd.sizes[0] || item.size;
+      const availableStock =
+        catalogProd.sizeStock && typeof catalogProd.sizeStock[chosenSize] === 'number'
+          ? catalogProd.sizeStock[chosenSize]
+          : catalogProd.stock;
+      if (availableStock <= 0) {
+        skippedCount++;
+        continue;
+      }
+      const unitPrice =
+        catalogProd.discountPrice && catalogProd.discountPrice < catalogProd.price
+          ? catalogProd.discountPrice
+          : catalogProd.price;
+      const idx = next.findIndex(
+        (c) =>
+          c.productId === item.productId &&
+          c.size === chosenSize &&
+          c.color === item.color
+      );
+      if (idx >= 0) {
+        const clampedQty = Math.min(availableStock, next[idx].quantity + item.quantity);
+        if (clampedQty > next[idx].quantity) addedCount++;
+        next[idx] = {
+          ...next[idx],
+          name: catalogProd.name,
+          price: unitPrice,
+          membershipEligible: catalogProd.membershipEligible,
+          quantity: clampedQty,
+        };
+      } else {
+        addedCount++;
+        next.push({
+          productId: catalogProd.id,
+          name: catalogProd.name,
+          image: catalogProd.images[0] || item.image,
+          price: unitPrice,
+          size: chosenSize,
+          color: item.color,
+          quantity: Math.min(availableStock, Math.max(1, item.quantity)),
+          membershipEligible: catalogProd.membershipEligible,
+        });
+      }
+    }
+    if (addedCount === 0) {
+      showToast('Items from this order are currently out of stock');
+      return;
+    }
+    setCart(next);
     setCartOpen(true);
-    showToast(`Added items from ${order.id} to bag`);
+    showToast(
+      skippedCount > 0
+        ? `Added ${addedCount} available item(s) to bag (${skippedCount} out of stock)`
+        : `Added items from ${order.id} to bag`
+    );
   };
 
   const handleSubmitReview = async (payload: {
@@ -673,16 +837,26 @@ export default function App() {
     comment: string;
   }) => {
     if (!user) throw new Error('Sign in required to review.');
+    const cleanComment = payload.comment.trim().slice(0, 600);
+    if (!cleanComment) {
+      throw new Error('Please write a brief review before submitting.');
+    }
+    const cleanProductId = payload.productId.trim().slice(0, 128);
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanProductId)) {
+      throw new Error('Invalid product reference.');
+    }
+    const validFits: FitFeedback[] = ['Runs Small', 'True to Size', 'Runs Large'];
+    const fitRating = validFits.includes(payload.fitRating) ? payload.fitRating : 'True to Size';
     const id = generateSafeId('rev');
     const now = new Date().toISOString();
     const review: ProductReview = {
       id,
-      productId: payload.productId.slice(0, 128),
+      productId: cleanProductId,
       userId: user.uid,
-      authorName: (user.displayName || user.email?.split('@')[0] || 'Client').slice(0, 100),
+      authorName: (user.displayName || user.email?.split('@')[0] || 'Client').trim().slice(0, 100) || 'Client',
       rating: Math.max(1, Math.min(5, Math.round(payload.rating))),
-      fitRating: payload.fitRating,
-      comment: payload.comment.trim().slice(0, 600),
+      fitRating,
+      comment: cleanComment,
       createdAt: now,
     };
     try {
@@ -709,8 +883,69 @@ export default function App() {
   }): Promise<Order> => {
     if (!user) throw new Error('Authentication required');
     if (cart.length === 0) throw new Error('Your shopping bag is empty.');
-    const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
-    const eligibleSubtotal = cart
+    if (payload.paymentMethod === 'cod' && !settings.codEnabled) {
+      throw new Error('Cash on Delivery is currently unavailable.');
+    }
+
+    const cleanName = payload.customerName.trim().slice(0, 120);
+    const cleanEmail = payload.email.trim().slice(0, 200);
+    const cleanPhone = payload.phone.trim().slice(0, 30);
+    const cleanAddress = payload.address.trim().slice(0, 500);
+    const cleanCity = payload.city.trim().slice(0, 80);
+    const cleanState = payload.state.trim().slice(0, 80);
+    const cleanPin = payload.pinCode.trim().slice(0, 20);
+    if (
+      !cleanName ||
+      !EMAIL_REGEX.test(cleanEmail) ||
+      cleanPhone.replace(/\D/g, '').length < 7 ||
+      !cleanAddress ||
+      !cleanCity ||
+      !cleanState ||
+      cleanPin.length < 4
+    ) {
+      throw new Error('Please check all delivery and contact fields before placing your order.');
+    }
+
+    // Re-verify catalog pricing, size availability, and stock
+    const verifiedItems: Array<CartItem> = [];
+    for (const item of cart) {
+      const catalogProd = products.find((p) => p.id === item.productId);
+      if (!catalogProd) {
+        throw new Error(`"${item.name}" is no longer available in the catalog.`);
+      }
+      if (!catalogProd.sizes.includes(item.size)) {
+        throw new Error(`Size ${item.size} is no longer offered for "${catalogProd.name}".`);
+      }
+      const availableStock =
+        catalogProd.sizeStock && typeof catalogProd.sizeStock[item.size] === 'number'
+          ? catalogProd.sizeStock[item.size]
+          : catalogProd.stock;
+      if (availableStock <= 0) {
+        throw new Error(`"${catalogProd.name}" (${item.size}) is currently out of stock.`);
+      }
+      if (item.quantity < 1 || item.quantity > availableStock) {
+        throw new Error(
+          `Only ${availableStock} unit(s) available for "${catalogProd.name}" in size ${item.size}.`
+        );
+      }
+      const unitPrice =
+        catalogProd.discountPrice && catalogProd.discountPrice < catalogProd.price
+          ? catalogProd.discountPrice
+          : catalogProd.price;
+      verifiedItems.push({
+        productId: catalogProd.id,
+        name: catalogProd.name.slice(0, 140),
+        image: (item.image || catalogProd.images[0] || '').slice(0, 500),
+        price: unitPrice,
+        size: item.size.slice(0, 20),
+        color: item.color.slice(0, 60),
+        quantity: Math.round(item.quantity),
+        membershipEligible: catalogProd.membershipEligible,
+      });
+    }
+
+    const subtotal = verifiedItems.reduce((s, i) => s + i.price * i.quantity, 0);
+    const eligibleSubtotal = verifiedItems
       .filter((i) => i.membershipEligible)
       .reduce((s, i) => s + i.price * i.quantity, 0);
     const membershipDiscount = isMember
@@ -718,6 +953,7 @@ export default function App() {
       : 0;
     const couponEligible = Boolean(
       appliedCoupon &&
+        appliedCoupon.active &&
         (!isMember || appliedCoupon.stackableWithMembership) &&
         subtotal >= appliedCoupon.minOrderAmount
     );
@@ -736,15 +972,15 @@ export default function App() {
     const order: Order = {
       id,
       userId: user.uid,
-      customerName: payload.customerName,
-      email: payload.email,
-      phone: payload.phone,
-      address: payload.address,
-      city: payload.city,
-      state: payload.state,
-      pinCode: payload.pinCode,
-      deliveryInstructions: payload.deliveryInstructions,
-      items: cart.map((i) => ({
+      customerName: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      address: cleanAddress,
+      city: cleanCity,
+      state: cleanState,
+      pinCode: cleanPin,
+      deliveryInstructions: payload.deliveryInstructions.trim().slice(0, 400),
+      items: verifiedItems.map((i) => ({
         productId: i.productId,
         name: i.name,
         image: i.image,
@@ -761,7 +997,7 @@ export default function App() {
       total,
       paymentMethod: payload.paymentMethod,
       paymentStatus: 'pending',
-      paymentReference: payload.paymentReference || '',
+      paymentReference: (payload.paymentReference || '').trim().slice(0, 120),
       orderStatus: 'placed',
       createdAt: now,
       updatedAt: now,
@@ -775,19 +1011,19 @@ export default function App() {
       if (payload.saveAddress) {
         const duplicate = savedAddresses.some(
           (a) =>
-            a.address.toLowerCase() === payload.address.toLowerCase() &&
-            a.pinCode === payload.pinCode
+            a.address.toLowerCase() === cleanAddress.toLowerCase() &&
+            a.pinCode === cleanPin
         );
         if (!duplicate) {
           const newAddr: SavedAddress = {
             id: generateSafeId('addr'),
             label: savedAddresses.length === 0 ? 'Primary' : 'Saved',
-            fullName: payload.customerName,
-            phone: payload.phone,
-            address: payload.address,
-            city: payload.city,
-            state: payload.state,
-            pinCode: payload.pinCode,
+            fullName: cleanName,
+            phone: cleanPhone,
+            address: cleanAddress,
+            city: cleanCity,
+            state: cleanState,
+            pinCode: cleanPin,
           };
           const nextAddresses = [newAddr, ...savedAddresses].slice(0, 8);
           setSavedAddresses(nextAddresses);
@@ -832,20 +1068,32 @@ export default function App() {
     paymentReference?: string;
   }): Promise<Membership> => {
     if (!user) throw new Error('Please sign in first.');
+    const cleanName = data.customerName.trim().slice(0, 120);
+    const cleanEmail = data.email.trim().slice(0, 200);
+    const cleanPhone = data.phone.trim().slice(0, 30);
+    const cleanWhatsapp = data.whatsappNumber.trim().slice(0, 30);
+    if (
+      !cleanName ||
+      !EMAIL_REGEX.test(cleanEmail) ||
+      cleanPhone.replace(/\D/g, '').length < 7 ||
+      cleanWhatsapp.replace(/\D/g, '').length < 7
+    ) {
+      throw new Error('Please provide valid name, email, phone, and WhatsApp numbers.');
+    }
     const id = generateSafeId('VV-PRIV');
     const now = new Date().toISOString();
     const record: Membership = {
       id,
       membershipId: id,
       userId: user.uid,
-      customerName: data.customerName,
-      email: data.email,
-      phone: data.phone,
-      whatsappNumber: data.whatsappNumber,
-      whatsappConsent: data.whatsappConsent,
+      customerName: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      whatsappNumber: cleanWhatsapp,
+      whatsappConsent: Boolean(data.whatsappConsent),
       pricePaid: settings.membershipPrice,
       paymentMethod: data.paymentMethod,
-      paymentReference: data.paymentReference || '',
+      paymentReference: (data.paymentReference || '').trim().slice(0, 120),
       paymentStatus: 'pending',
       status: 'pending',
       createdAt: now,
@@ -882,7 +1130,7 @@ export default function App() {
 
   const handleSubscribeNewsletter = async (email: string) => {
     const cleanEmail = email.trim().slice(0, 200);
-    if (cleanEmail.length < 5 || !cleanEmail.includes('@')) {
+    if (!EMAIL_REGEX.test(cleanEmail)) {
       throw new Error('Please enter a valid email address.');
     }
     const id = generateSafeId('sub');
@@ -902,7 +1150,7 @@ export default function App() {
     const cleanName = data.name.trim().slice(0, 120);
     const cleanEmail = data.email.trim().slice(0, 200);
     const cleanMessage = data.message.trim().slice(0, 2000);
-    if (!cleanName || cleanEmail.length < 5 || !cleanEmail.includes('@') || !cleanMessage) {
+    if (!cleanName || !EMAIL_REGEX.test(cleanEmail) || !cleanMessage) {
       throw new Error('Please fill in your name, valid email, and message.');
     }
     const id = generateSafeId('inq');
@@ -919,79 +1167,136 @@ export default function App() {
 
   // Admin handlers
   const handleSaveProduct = async (product: Product) => {
-    await setDoc(doc(db, 'products', product.id), product);
-    setProducts((prev) => {
-      const exists = prev.some((p) => p.id === product.id);
-      return exists
-        ? prev.map((p) => (p.id === product.id ? product : p))
-        : [product, ...prev];
-    });
-    showToast(`Saved ${product.name}`);
+    try {
+      await setDoc(doc(db, 'products', product.id), product);
+      setProducts((prev) => {
+        const exists = prev.some((p) => p.id === product.id);
+        return exists
+          ? prev.map((p) => (p.id === product.id ? product : p))
+          : [product, ...prev];
+      });
+      showToast(`Saved ${product.name}`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `products/${product.id}`);
+    }
   };
 
   const handleDeleteProduct = async (id: string) => {
-    await deleteDoc(doc(db, 'products', id));
     try {
-      const deletedIds: string[] = JSON.parse(
-        localStorage.getItem('vv_deleted_seed_ids') || '[]'
-      );
-      if (!deletedIds.includes(id)) {
-        localStorage.setItem('vv_deleted_seed_ids', JSON.stringify([...deletedIds, id]));
+      await deleteDoc(doc(db, 'products', id));
+      try {
+        const deletedIds = parseSafeStringArray(
+          localStorage.getItem('vv_deleted_seed_ids'),
+          100
+        );
+        if (!deletedIds.includes(id)) {
+          localStorage.setItem('vv_deleted_seed_ids', JSON.stringify([...deletedIds, id]));
+        }
+      } catch {
+        // ignore storage errors
       }
-    } catch {
-      // ignore storage errors
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+      showToast('Product deleted');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `products/${id}`);
     }
-    setProducts((prev) => prev.filter((p) => p.id !== id));
-    showToast('Product deleted');
   };
 
   const handleUpdateOrder = async (order: Order, patch: Partial<Order>) => {
-    const updated = { ...order, ...patch, updatedAt: new Date().toISOString() };
-    await setDoc(doc(db, 'orders', order.id), updated);
-    setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
-    showToast(`Updated order ${order.id}`);
+    const now = new Date().toISOString();
+    const cleanPatch: Partial<Order> = { updatedAt: now };
+    if (patch.paymentStatus !== undefined) cleanPatch.paymentStatus = patch.paymentStatus;
+    if (patch.orderStatus !== undefined) cleanPatch.orderStatus = patch.orderStatus;
+    if (patch.courierName !== undefined) cleanPatch.courierName = patch.courierName.slice(0, 80);
+    if (patch.trackingNumber !== undefined) cleanPatch.trackingNumber = patch.trackingNumber.slice(0, 80);
+    if (patch.estimatedDelivery !== undefined) {
+      cleanPatch.estimatedDelivery = patch.estimatedDelivery.slice(0, 60);
+    }
+    try {
+      await updateDoc(doc(db, 'orders', order.id), cleanPatch);
+      const updated = { ...order, ...cleanPatch };
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
+      showToast(`Updated order ${order.id}`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
+    }
   };
 
   const handleUpdateMembership = async (
     membership: Membership,
     patch: Partial<Membership>
   ) => {
-    const updated = { ...membership, ...patch, updatedAt: new Date().toISOString() };
-    await setDoc(doc(db, 'memberships', membership.id), updated);
-    setMemberships((prev) =>
-      prev.map((m) => (m.id === membership.id ? updated : m))
-    );
-    showToast(`Updated membership ${membership.membershipId}`);
+    const now = new Date().toISOString();
+    const cleanPatch: Partial<Membership> = { updatedAt: now };
+    if (patch.status !== undefined) cleanPatch.status = patch.status;
+    if (patch.paymentStatus !== undefined) cleanPatch.paymentStatus = patch.paymentStatus;
+    if (patch.activatedAt !== undefined) cleanPatch.activatedAt = patch.activatedAt;
+    if (patch.expiresAt !== undefined) cleanPatch.expiresAt = patch.expiresAt;
+    try {
+      await updateDoc(doc(db, 'memberships', membership.id), cleanPatch);
+      const updated = { ...membership, ...cleanPatch };
+      setMemberships((prev) =>
+        prev.map((m) => (m.id === membership.id ? updated : m))
+      );
+      showToast(`Updated membership ${membership.membershipId}`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `memberships/${membership.id}`);
+    }
   };
 
   const handleSaveCoupon = async (coupon: Coupon) => {
-    await setDoc(doc(db, 'coupons', coupon.code), coupon);
-    setCoupons((prev) => [coupon, ...prev.filter((c) => c.code !== coupon.code)]);
-    showToast(`Saved coupon ${coupon.code}`);
+    try {
+      await setDoc(doc(db, 'coupons', coupon.code), coupon);
+      setCoupons((prev) => [coupon, ...prev.filter((c) => c.code !== coupon.code)]);
+      showToast(`Saved coupon ${coupon.code}`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `coupons/${coupon.code}`);
+    }
   };
 
   const handleDeleteCoupon = async (code: string) => {
-    await deleteDoc(doc(db, 'coupons', code));
-    setCoupons((prev) => prev.filter((c) => c.code !== code));
-    showToast(`Deleted coupon ${code}`);
+    try {
+      await deleteDoc(doc(db, 'coupons', code));
+      setCoupons((prev) => prev.filter((c) => c.code !== code));
+      showToast(`Deleted coupon ${code}`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `coupons/${code}`);
+    }
   };
 
   const handleSaveSettings = async (nextSettings: SiteSettings) => {
-    await setDoc(doc(db, 'settings', 'global'), nextSettings);
-    setSettings(nextSettings);
-    showToast('Website settings updated live');
+    try {
+      await setDoc(doc(db, 'settings', 'global'), nextSettings);
+      setSettings(nextSettings);
+      showToast('Website settings updated live');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'settings/global');
+    }
   };
 
   const handleSeedCatalog = async () => {
-    for (const p of INITIAL_PRODUCTS) {
-      await setDoc(doc(db, 'products', p.id), p);
+    try {
+      for (const p of INITIAL_PRODUCTS) {
+        await setDoc(doc(db, 'products', p.id), p);
+      }
+      for (const c of INITIAL_COUPONS) {
+        await setDoc(doc(db, 'coupons', c.code), c);
+      }
+      await setDoc(doc(db, 'settings', 'global'), settings);
+      try {
+        localStorage.removeItem('vv_deleted_seed_ids');
+      } catch {
+        // ignore storage errors
+      }
+      setProducts((prev) => {
+        const seedIds = new Set(INITIAL_PRODUCTS.map((p) => p.id));
+        const customProducts = prev.filter((p) => !seedIds.has(p.id));
+        return [...INITIAL_PRODUCTS, ...customProducts];
+      });
+      showToast('Default VALOREVITAE catalog synced to Firestore');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'products');
     }
-    for (const c of INITIAL_COUPONS) {
-      await setDoc(doc(db, 'coupons', c.code), c);
-    }
-    await setDoc(doc(db, 'settings', 'global'), settings);
-    setProducts(INITIAL_PRODUCTS);
-    showToast('Default VALOREVITAE catalog synced to Firestore');
   };
 
   const cartCount = cart.reduce((s, i) => s + i.quantity, 0);
@@ -1383,52 +1688,60 @@ export default function App() {
         appliedCoupon={appliedCoupon}
         onClose={() => setCartOpen(false)}
         onUpdateQty={(idx, delta) => {
+          const item = cart[idx];
+          if (!item) return;
+          const prod = products.find((p) => p.id === item.productId);
+          const maxAvail = prod
+            ? prod.sizeStock && typeof prod.sizeStock[item.size] === 'number'
+              ? prod.sizeStock[item.size]
+              : prod.stock
+            : 99;
+          const nextQty = item.quantity + delta;
+          if (delta > 0 && maxAvail > 0 && nextQty > maxAvail) {
+            showToast(`Only ${maxAvail} available in size ${item.size}`);
+            setCart((prev) =>
+              prev.map((entry, i) => (i === idx ? { ...entry, quantity: maxAvail } : entry))
+            );
+            return;
+          }
           setCart((prev) =>
             prev
-              .map((item, i) => {
-                if (i !== idx) return item;
-                const prod = products.find((p) => p.id === item.productId);
-                const maxAvail = prod
-                  ? prod.sizeStock && typeof prod.sizeStock[item.size] === 'number'
-                    ? prod.sizeStock[item.size]
-                    : prod.stock
-                  : 99;
-                const nextQty = item.quantity + delta;
-                if (delta > 0 && maxAvail > 0 && nextQty > maxAvail) {
-                  showToast(`Only ${maxAvail} available in size ${item.size}`);
-                  return { ...item, quantity: maxAvail };
-                }
-                return { ...item, quantity: nextQty };
-              })
-              .filter((item) => item.quantity > 0)
+              .map((entry, i) => (i === idx ? { ...entry, quantity: entry.quantity + delta } : entry))
+              .filter((entry) => entry.quantity > 0)
           );
         }}
         onUpdateSize={(idx, size) => {
+          const target = cart[idx];
+          if (!target || target.size === size) return;
+          const prod = products.find((p) => p.id === target.productId);
+          if (prod && !prod.sizes.includes(size)) {
+            showToast(`Size ${size} is unavailable for this piece`);
+            return;
+          }
+          const maxAvail = prod
+            ? prod.sizeStock && typeof prod.sizeStock[size] === 'number'
+              ? prod.sizeStock[size]
+              : prod.stock
+            : 99;
+          if (maxAvail <= 0) {
+            showToast(`Size ${size} is currently out of stock`);
+            return;
+          }
           setCart((prev) => {
-            const target = prev[idx];
-            if (!target || target.size === size) return prev;
-            const prod = products.find((p) => p.id === target.productId);
-            const maxAvail = prod
-              ? prod.sizeStock && typeof prod.sizeStock[size] === 'number'
-                ? prod.sizeStock[size]
-                : prod.stock
-              : 99;
-            if (maxAvail <= 0) {
-              showToast(`Size ${size} is currently out of stock`);
-              return prev;
-            }
+            const currentTarget = prev[idx];
+            if (!currentTarget || currentTarget.size === size) return prev;
             const dupIdx = prev.findIndex(
               (item, i) =>
                 i !== idx &&
-                item.productId === target.productId &&
-                item.color === target.color &&
+                item.productId === currentTarget.productId &&
+                item.color === currentTarget.color &&
                 item.size === size
             );
             if (dupIdx >= 0) {
               return prev
                 .map((item, i) =>
                   i === dupIdx
-                    ? { ...item, quantity: Math.min(maxAvail, item.quantity + target.quantity) }
+                    ? { ...item, quantity: Math.min(maxAvail, item.quantity + currentTarget.quantity) }
                     : item
                 )
                 .filter((_, i) => i !== idx);
@@ -1450,9 +1763,14 @@ export default function App() {
 
       <AuthModal
         open={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
+        initialError={authRedirectError}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setAuthRedirectError(null);
+        }}
         onSuccess={() => {
           setAuthModalOpen(false);
+          setAuthRedirectError(null);
           showToast('Signed in to VALOREVITAE');
         }}
       />

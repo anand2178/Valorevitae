@@ -51,9 +51,11 @@ export function MembershipPage({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdRequest, setCreatedRequest] = useState<Membership | null>(null);
-  const currentPending = createdRequest || pendingMembership;
+  const currentPending = user ? createdRequest || pendingMembership : null;
 
   useEffect(() => {
+    setCreatedRequest(null);
+    setError(null);
     if (!user) return;
     setCustomerName((prev) => prev || user.displayName || '');
     setEmail((prev) => prev || user.email || '');
@@ -89,8 +91,12 @@ export function MembershipPage({
       setError('Please sign in first to link your membership to your account.');
       return;
     }
-    if (!customerName.trim() || !phone.trim() || !email.trim() || !whatsappNumber.trim()) {
-      setError('Please complete all required membership fields.');
+    const cleanName = customerName.trim().slice(0, 120);
+    const cleanPhone = phone.trim().slice(0, 30);
+    const cleanEmail = email.trim().slice(0, 200);
+    const cleanWhatsapp = whatsappNumber.trim().slice(0, 30);
+    if (!cleanName || cleanPhone.replace(/[^\d]/g, '').length < 7 || cleanWhatsapp.replace(/[^\d]/g, '').length < 7) {
+      setError('Please enter your full name and valid mobile & WhatsApp numbers.');
       return;
     }
     const methodPart = paymentReference.split(' · UTR ')[0];
@@ -102,18 +108,17 @@ export function MembershipPage({
         return;
       }
     }
-    const cleanEmail = email.trim().slice(0, 200);
-    if (cleanEmail.length < 5 || !cleanEmail.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setError('Please enter a valid email address.');
       return;
     }
     setSubmitting(true);
     try {
       const m = await onSubmitEnrollment({
-        customerName: customerName.trim().slice(0, 120),
-        phone: phone.trim().slice(0, 30),
+        customerName: cleanName,
+        phone: cleanPhone,
         email: cleanEmail,
-        whatsappNumber: whatsappNumber.trim().slice(0, 30),
+        whatsappNumber: cleanWhatsapp,
         whatsappConsent,
         paymentMethod,
         paymentReference,
@@ -198,7 +203,7 @@ export function MembershipPage({
       {/* Enrollment Form */}
       <section id="join-club" className="mx-auto max-w-3xl px-6 py-20 lg:px-8">
         <div className="border border-[#C5A46D]/40 bg-[#161616] p-8 sm:p-10">
-          {activeMembership ? (
+          {user && activeMembership ? (
             <div className="text-center space-y-5">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#C5A46D] text-[#C5A46D]">
                 <Check className="h-6 w-6" />

@@ -19,6 +19,17 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 200 &&
+        email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidTimestampStr(val) {
+      return val is string && val.size() >= 10 && val.size() <= 40;
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -46,32 +57,71 @@ service cloud.firestore {
     }
 
     // Public catalog: Products
-    function isValidProduct(data) {
+    function isValidProduct(data, productId) {
       return data.keys().hasAll(['id', 'name', 'category', 'price', 'stock', 'images', 'colors', 'sizes']) &&
-        data.id is string && data.id.size() <= 128 &&
+        data.keys().hasOnly([
+          'id', 'slug', 'name', 'category', 'subcategory', 'price', 'discountPrice',
+          'description', 'fabric', 'fit', 'care', 'images', 'colors', 'sizes', 'stock',
+          'sizeStock', 'isNewArrival', 'isFeatured', 'isEarlyAccess', 'isLimitedStock',
+          'isDemo', 'membershipEligible', 'videoUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == productId &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
         data.category in ['men', 'women'] &&
-        data.price is number && data.price >= 0 &&
-        data.stock is number && data.stock >= 0 &&
-        data.images is list && data.images.size() <= 12 &&
-        data.colors is list && data.colors.size() <= 12 &&
-        data.sizes is list && data.sizes.size() <= 12;
+        (!('slug' in data) || (data.slug is string && data.slug.size() <= 128)) &&
+        (!('subcategory' in data) || (data.subcategory is string && data.subcategory.size() <= 80)) &&
+        data.price is number && data.price >= 0 && data.price <= 1000000 &&
+        (!('discountPrice' in data) || (data.discountPrice is number && data.discountPrice >= 0 && data.discountPrice <= data.price)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+        (!('fabric' in data) || (data.fabric is string && data.fabric.size() <= 300)) &&
+        (!('fit' in data) || (data.fit is string && data.fit.size() <= 200)) &&
+        (!('care' in data) || (data.care is string && data.care.size() <= 300)) &&
+        data.stock is int && data.stock >= 0 && data.stock <= 100000 &&
+        (!('sizeStock' in data) || (data.sizeStock is map && data.sizeStock.size() <= 12)) &&
+        data.images is list && data.images.size() >= 1 && data.images.size() <= 12 && data.images[0] is string &&
+        data.colors is list && data.colors.size() >= 1 && data.colors.size() <= 12 &&
+        data.sizes is list && data.sizes.size() >= 1 && data.sizes.size() <= 12 && data.sizes[0] is string &&
+        (!('isNewArrival' in data) || data.isNewArrival is bool) &&
+        (!('isFeatured' in data) || data.isFeatured is bool) &&
+        (!('isEarlyAccess' in data) || data.isEarlyAccess is bool) &&
+        (!('isLimitedStock' in data) || data.isLimitedStock is bool) &&
+        (!('isDemo' in data) || data.isDemo is bool) &&
+        (!('membershipEligible' in data) || data.membershipEligible is bool) &&
+        (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500)) &&
+        (!('createdAt' in data) || isValidTimestampStr(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidTimestampStr(data.updatedAt));
     }
 
     match /products/{productId} {
       allow get, list: if true;
-      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
-      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
+      allow create, update: if isAdmin() && isValidId(productId) && isValidProduct(incoming(), productId);
       allow delete: if isAdmin() && isValidId(productId);
     }
 
     // Site settings (public read, admin write)
     function isValidSettings(data) {
       return data.keys().hasAll(['announcementText', 'standardShippingFee', 'membershipPrice', 'membershipDiscountPercent']) &&
-        data.announcementText is string && data.announcementText.size() <= 240 &&
-        data.standardShippingFee is number && data.standardShippingFee >= 0 &&
-        data.membershipPrice is number && data.membershipPrice >= 0 &&
-        data.membershipDiscountPercent is number && data.membershipDiscountPercent >= 0 && data.membershipDiscountPercent <= 90;
+        data.keys().hasOnly([
+          'whatsappNumber', 'supportPhone', 'businessEmail', 'instagramUrl', 'serviceHours',
+          'announcementText', 'heroHeadline', 'heroSubheadline', 'standardShippingFee',
+          'freeShippingThreshold', 'codEnabled', 'membershipPrice', 'membershipDiscountPercent',
+          'membershipDurationMonths', 'updatedAt'
+        ]) &&
+        (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 40)) &&
+        (!('supportPhone' in data) || (data.supportPhone is string && data.supportPhone.size() <= 40)) &&
+        (!('businessEmail' in data) || (data.businessEmail is string && data.businessEmail.size() <= 200)) &&
+        (!('instagramUrl' in data) || (data.instagramUrl is string && data.instagramUrl.size() <= 300 && (data.instagramUrl == '' || data.instagramUrl.matches('^https?://.*')))) &&
+        (!('serviceHours' in data) || (data.serviceHours is string && data.serviceHours.size() <= 160)) &&
+        data.announcementText is string && data.announcementText.size() >= 1 && data.announcementText.size() <= 240 &&
+        (!('heroHeadline' in data) || (data.heroHeadline is string && data.heroHeadline.size() <= 160)) &&
+        (!('heroSubheadline' in data) || (data.heroSubheadline is string && data.heroSubheadline.size() <= 280)) &&
+        data.standardShippingFee is number && data.standardShippingFee >= 0 && data.standardShippingFee <= 10000 &&
+        (!('freeShippingThreshold' in data) || (data.freeShippingThreshold is number && data.freeShippingThreshold >= 0 && data.freeShippingThreshold <= 1000000)) &&
+        (!('codEnabled' in data) || data.codEnabled is bool) &&
+        data.membershipPrice is number && data.membershipPrice >= 0 && data.membershipPrice <= 100000 &&
+        data.membershipDiscountPercent is number && data.membershipDiscountPercent >= 0 && data.membershipDiscountPercent <= 90 &&
+        (!('membershipDurationMonths' in data) || (data.membershipDurationMonths is int && data.membershipDurationMonths >= 1 && data.membershipDurationMonths <= 120)) &&
+        (!('updatedAt' in data) || isValidTimestampStr(data.updatedAt));
     }
 
     match /settings/{settingId} {
@@ -83,10 +133,21 @@ service cloud.firestore {
     // User profiles (PII isolated to owner or admin)
     function isValidUserProfile(data, uid) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'role']) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'phone', 'whatsappNumber',
+          'whatsappConsent', 'addresses', 'wishlist', 'role', 'createdAt', 'updatedAt'
+        ]) &&
         data.uid == uid &&
         data.email is string && data.email.size() <= 200 &&
-        data.displayName is string && data.displayName.size() <= 120 &&
-        data.role in ['customer', 'admin'];
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role in ['customer', 'admin'] &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+        (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 30)) &&
+        (!('whatsappConsent' in data) || data.whatsappConsent is bool) &&
+        (!('addresses' in data) || (data.addresses is list && data.addresses.size() <= 8)) &&
+        (!('wishlist' in data) || (data.wishlist is list && data.wishlist.size() <= 100)) &&
+        (!('createdAt' in data) || isValidTimestampStr(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidTimestampStr(data.updatedAt));
     }
 
     match /users/{userId} {
@@ -99,106 +160,209 @@ service cloud.firestore {
         isAdmin() || (
           request.auth.uid == userId &&
           incoming().role == existing().role &&
-          incoming().uid == existing().uid
+          incoming().uid == existing().uid &&
+          incoming().email == existing().email &&
+          (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'phone', 'whatsappNumber', 'whatsappConsent', 'addresses', 'wishlist', 'updatedAt'
+          ])
         )
       );
       allow delete: if isAdmin() && isValidId(userId);
     }
 
-    // Orders (strict ownership and no forged paid status on client create)
-    function isValidOrder(data) {
-      return data.keys().hasAll(['id', 'userId', 'customerName', 'email', 'phone', 'items', 'subtotal', 'shippingFee', 'total', 'paymentMethod', 'paymentStatus', 'orderStatus']) &&
-        data.id is string && data.id.size() <= 128 &&
-        data.userId is string && data.userId.size() <= 128 &&
+    // Orders (strict ownership, coupon/discount/arithmetic integrity, and no forged paid status on create)
+    function isValidOrderItem(item) {
+      return item is map &&
+        item.keys().hasAll(['productId', 'name', 'image', 'price', 'size', 'color', 'quantity']) &&
+        item.keys().hasOnly(['productId', 'name', 'image', 'price', 'size', 'color', 'quantity']) &&
+        isValidId(item.productId) &&
+        item.name is string && item.name.size() >= 1 && item.name.size() <= 140 &&
+        item.image is string && item.image.size() <= 500 &&
+        item.price is number && item.price > 0 && item.price <= 1000000 &&
+        item.size is string && item.size.size() >= 1 && item.size.size() <= 20 &&
+        item.color is string && item.color.size() >= 1 && item.color.size() <= 60 &&
+        item.quantity is int && item.quantity >= 1 && item.quantity <= 20;
+    }
+
+    function isValidOrderCoupon(data) {
+      return data.couponDiscount == 0 || (
+        'couponCode' in data &&
+        data.couponCode is string &&
+        isValidId(data.couponCode) && (
+          (exists(/databases/$(database)/documents/coupons/$(data.couponCode)) &&
+            get(/databases/$(database)/documents/coupons/$(data.couponCode)).data.active == true &&
+            data.subtotal >= get(/databases/$(database)/documents/coupons/$(data.couponCode)).data.minOrderAmount &&
+            data.couponDiscount <= (data.subtotal * (get(/databases/$(database)/documents/coupons/$(data.couponCode)).data.discountPercent / 100.0) + 1)) ||
+          (!exists(/databases/$(database)/documents/coupons/$(data.couponCode)) &&
+            data.couponCode == 'WELCOME10' &&
+            data.subtotal >= 1999 &&
+            data.couponDiscount <= (data.subtotal * 0.10 + 1))
+        )
+      );
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'customerName', 'email', 'phone', 'address', 'city', 'state', 'pinCode',
+          'items', 'subtotal', 'membershipDiscount', 'couponDiscount', 'shippingFee', 'total',
+          'paymentMethod', 'paymentStatus', 'orderStatus'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'customerName', 'email', 'phone', 'address', 'city', 'state', 'pinCode',
+          'deliveryInstructions', 'items', 'subtotal', 'membershipDiscount', 'couponCode',
+          'couponDiscount', 'shippingFee', 'total', 'paymentMethod', 'paymentStatus',
+          'paymentReference', 'orderStatus', 'courierName', 'trackingNumber', 'estimatedDelivery',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id == orderId &&
+        isValidId(data.userId) &&
         data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
-        data.email is string && data.email.size() <= 200 &&
-        data.phone is string && data.phone.size() <= 30 &&
+        isValidEmail(data.email) &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 30 &&
+        data.address is string && data.address.size() >= 1 && data.address.size() <= 500 &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+        data.state is string && data.state.size() >= 1 && data.state.size() <= 80 &&
+        data.pinCode is string && data.pinCode.size() >= 4 && data.pinCode.size() <= 20 &&
+        (!('deliveryInstructions' in data) || (data.deliveryInstructions is string && data.deliveryInstructions.size() <= 400)) &&
         data.items is list && data.items.size() >= 1 && data.items.size() <= 40 &&
-        data.subtotal is number && data.subtotal >= 0 &&
-        data.shippingFee is number && data.shippingFee >= 0 &&
+        isValidOrderItem(data.items[0]) &&
+        (data.items.size() < 2 || isValidOrderItem(data.items[1])) &&
+        (data.items.size() < 3 || isValidOrderItem(data.items[2])) &&
+        data.subtotal is number && data.subtotal > 0 && data.subtotal <= 5000000 &&
+        data.membershipDiscount is number && data.membershipDiscount >= 0 && data.membershipDiscount <= (data.subtotal * 0.90 + 1) &&
+        data.couponDiscount is number && data.couponDiscount >= 0 && data.couponDiscount <= (data.subtotal * 0.90 + 1) &&
+        (!('couponCode' in data) || (data.couponCode is string && data.couponCode.size() <= 40)) &&
+        data.shippingFee is number && data.shippingFee >= 0 && data.shippingFee <= 10000 &&
         data.total is number && data.total >= 0 &&
+        (
+          ((data.subtotal - data.membershipDiscount - data.couponDiscount + data.shippingFee) >= 0 &&
+           data.total == data.subtotal - data.membershipDiscount - data.couponDiscount + data.shippingFee) ||
+          ((data.subtotal - data.membershipDiscount - data.couponDiscount + data.shippingFee) < 0 &&
+           data.total == 0)
+        ) &&
         data.paymentMethod in ['upi', 'debit_card', 'credit_card', 'netbanking', 'wallets', 'razorpay', 'cod', 'card'] &&
         (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 120)) &&
         (!('courierName' in data) || (data.courierName is string && data.courierName.size() <= 80)) &&
         (!('trackingNumber' in data) || (data.trackingNumber is string && data.trackingNumber.size() <= 80)) &&
         (!('estimatedDelivery' in data) || (data.estimatedDelivery is string && data.estimatedDelivery.size() <= 60)) &&
         data.paymentStatus in ['pending', 'paid', 'failed', 'refunded'] &&
-        data.orderStatus in ['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
+        data.orderStatus in ['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'] &&
+        (!('createdAt' in data) || isValidTimestampStr(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidTimestampStr(data.updatedAt));
     }
 
     match /orders/{orderId} {
       allow get: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming()) &&
+      allow create: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming(), orderId) &&
         incoming().userId == request.auth.uid &&
         incoming().paymentStatus == 'pending' &&
-        incoming().orderStatus == 'placed';
-      allow update: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming()) && (
-        isAdmin() || (
-          existing().userId == request.auth.uid &&
+        incoming().orderStatus == 'placed' &&
+        isValidOrderCoupon(incoming()) &&
+        (incoming().membershipDiscount == 0 ||
+          !exists(/databases/$(database)/documents/settings/global) ||
+          incoming().membershipDiscount <= (incoming().subtotal * (get(/databases/$(database)/documents/settings/global).data.membershipDiscountPercent / 100.0) + 1)) &&
+        (incoming().shippingFee == 0 ||
+          !exists(/databases/$(database)/documents/settings/global) ||
+          incoming().shippingFee == get(/databases/$(database)/documents/settings/global).data.standardShippingFee) &&
+        (incoming().paymentMethod != 'cod' ||
+          !exists(/databases/$(database)/documents/settings/global) ||
+          get(/databases/$(database)/documents/settings/global).data.codEnabled == true);
+      allow update: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming(), orderId) && (
+        (isAdmin() &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'paymentStatus', 'orderStatus', 'courierName', 'trackingNumber', 'estimatedDelivery', 'updatedAt'
+          ])) ||
+        (existing().userId == request.auth.uid &&
+          incoming().id == existing().id &&
           incoming().userId == existing().userId &&
           incoming().paymentStatus == existing().paymentStatus &&
           incoming().total == existing().total &&
           incoming().orderStatus == 'cancelled' &&
           existing().orderStatus in ['placed', 'confirmed'] &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt'])
-        )
+          incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt']))
       );
       allow delete: if isAdmin() && isValidId(orderId);
     }
 
     // VALOREVITAE Privilege Memberships
-    function isValidMembership(data) {
-      return data.keys().hasAll(['id', 'membershipId', 'userId', 'customerName', 'email', 'phone', 'whatsappNumber', 'whatsappConsent', 'pricePaid', 'paymentStatus', 'status']) &&
-        data.id is string && data.id.size() <= 128 &&
-        data.membershipId is string && data.membershipId.size() <= 64 &&
-        data.userId is string && data.userId.size() <= 128 &&
-        data.customerName is string && data.customerName.size() <= 120 &&
-        data.email is string && data.email.size() <= 200 &&
-        data.phone is string && data.phone.size() <= 30 &&
-        data.whatsappNumber is string && data.whatsappNumber.size() <= 30 &&
+    function isValidMembership(data, docId) {
+      return data.keys().hasAll([
+          'id', 'membershipId', 'userId', 'customerName', 'email', 'phone',
+          'whatsappNumber', 'whatsappConsent', 'pricePaid', 'paymentStatus', 'status'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'membershipId', 'userId', 'customerName', 'email', 'phone',
+          'whatsappNumber', 'whatsappConsent', 'pricePaid', 'paymentMethod',
+          'paymentReference', 'paymentStatus', 'status', 'activatedAt', 'expiresAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id == docId &&
+        data.membershipId == docId &&
+        isValidId(data.userId) &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+        isValidEmail(data.email) &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 30 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 7 && data.whatsappNumber.size() <= 30 &&
         data.whatsappConsent is bool &&
-        data.pricePaid is number && data.pricePaid >= 0 &&
+        data.pricePaid is number && data.pricePaid > 0 && data.pricePaid <= 100000 &&
         (!('paymentMethod' in data) || data.paymentMethod in ['upi', 'debit_card', 'credit_card', 'netbanking', 'wallets', 'razorpay', 'card']) &&
         (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 120)) &&
         data.paymentStatus in ['pending', 'paid', 'refunded'] &&
-        data.status in ['active', 'expired', 'cancelled', 'pending'];
+        data.status in ['active', 'expired', 'cancelled', 'pending'] &&
+        (!('activatedAt' in data) || isValidTimestampStr(data.activatedAt)) &&
+        (!('expiresAt' in data) || isValidTimestampStr(data.expiresAt)) &&
+        (!('createdAt' in data) || isValidTimestampStr(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidTimestampStr(data.updatedAt));
     }
 
     match /memberships/{membershipDocId} {
-      // Allow single-doc verification lookup only by owner or admin
       allow get: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() && isValidId(membershipDocId) && isValidMembership(incoming()) &&
+      allow create: if isSignedIn() && isValidId(membershipDocId) && isValidMembership(incoming(), membershipDocId) &&
         incoming().userId == request.auth.uid &&
         incoming().paymentStatus == 'pending' &&
-        incoming().status == 'pending';
-      allow update: if isSignedIn() && isValidId(membershipDocId) && isValidMembership(incoming()) && (
-        isAdmin() || (
-          existing().userId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        (!exists(/databases/$(database)/documents/settings/global) ||
+          incoming().pricePaid == get(/databases/$(database)/documents/settings/global).data.membershipPrice);
+      allow update: if isSignedIn() && isValidId(membershipDocId) && isValidMembership(incoming(), membershipDocId) && (
+        (isAdmin() &&
+          incoming().id == existing().id &&
+          incoming().membershipId == existing().membershipId &&
+          incoming().userId == existing().userId &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'paymentStatus', 'activatedAt', 'expiresAt', 'updatedAt'
+          ])) ||
+        (existing().userId == request.auth.uid &&
+          existing().status in ['pending', 'active'] &&
           incoming().userId == existing().userId &&
           incoming().status == existing().status &&
           incoming().paymentStatus == existing().paymentStatus &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['whatsappConsent', 'whatsappNumber', 'updatedAt'])
-        )
+          incoming().diff(existing()).affectedKeys().hasOnly(['whatsappConsent', 'whatsappNumber', 'updatedAt']))
       );
       allow delete: if isAdmin() && isValidId(membershipDocId);
     }
 
     // Coupons (specific code lookup allowed for checkout; list/write admin only)
-    function isValidCoupon(data) {
+    function isValidCoupon(data, code) {
       return data.keys().hasAll(['code', 'discountPercent', 'minOrderAmount', 'active', 'stackableWithMembership']) &&
+        data.keys().hasOnly(['code', 'discountPercent', 'minOrderAmount', 'active', 'stackableWithMembership', 'createdAt']) &&
+        data.code == code &&
         data.code is string && data.code.size() >= 1 && data.code.size() <= 40 &&
         data.discountPercent is number && data.discountPercent > 0 && data.discountPercent <= 90 &&
-        data.minOrderAmount is number && data.minOrderAmount >= 0 &&
+        data.minOrderAmount is number && data.minOrderAmount >= 0 && data.minOrderAmount <= 1000000 &&
         data.active is bool &&
-        data.stackableWithMembership is bool;
+        data.stackableWithMembership is bool &&
+        (!('createdAt' in data) || isValidTimestampStr(data.createdAt));
     }
 
     match /coupons/{code} {
       allow get: if true;
       allow list: if isAdmin();
-      allow create, update: if isAdmin() && isValidId(code) && isValidCoupon(incoming());
+      allow create, update: if isAdmin() && isValidId(code) && isValidCoupon(incoming(), code);
       allow delete: if isAdmin() && isValidId(code);
     }
 
@@ -207,7 +371,9 @@ service cloud.firestore {
       allow get, list, delete: if isAdmin();
       allow create: if isValidId(subscriberId) &&
         incoming().keys().hasAll(['email']) &&
-        incoming().email is string && incoming().email.size() >= 5 && incoming().email.size() <= 200;
+        incoming().keys().hasOnly(['email', 'createdAt']) &&
+        isValidEmail(incoming().email) &&
+        (!('createdAt' in incoming()) || isValidTimestampStr(incoming().createdAt));
       allow update: if false;
     }
 
@@ -216,33 +382,41 @@ service cloud.firestore {
       allow get, list, delete: if isAdmin();
       allow create: if isValidId(inquiryId) &&
         incoming().keys().hasAll(['id', 'name', 'email', 'message']) &&
+        incoming().keys().hasOnly(['id', 'name', 'email', 'phone', 'message', 'createdAt']) &&
+        incoming().id == inquiryId &&
         incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 120 &&
-        incoming().email is string && incoming().email.size() >= 5 && incoming().email.size() <= 200 &&
-        incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 2000;
+        isValidEmail(incoming().email) &&
+        (!('phone' in incoming()) || (incoming().phone is string && incoming().phone.size() <= 30)) &&
+        incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 2000 &&
+        (!('createdAt' in incoming()) || isValidTimestampStr(incoming().createdAt));
       allow update: if false;
     }
 
     // Product reviews & fit notes
-    function isValidReview(data) {
+    function isValidReview(data, reviewId) {
       return data.keys().hasAll(['id', 'productId', 'userId', 'authorName', 'rating', 'fitRating', 'comment']) &&
-        data.id is string && data.id.size() <= 128 &&
-        data.productId is string && data.productId.size() <= 128 &&
-        data.userId is string && data.userId.size() <= 128 &&
+        data.keys().hasOnly(['id', 'productId', 'userId', 'authorName', 'rating', 'fitRating', 'comment', 'createdAt']) &&
+        data.id == reviewId &&
+        isValidId(data.productId) &&
+        isValidId(data.userId) &&
         data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
-        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
         data.fitRating in ['Runs Small', 'True to Size', 'Runs Large'] &&
-        data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 600;
+        data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 600 &&
+        (!('createdAt' in data) || isValidTimestampStr(data.createdAt));
     }
 
     match /reviews/{reviewId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && isValidId(reviewId) && isValidReview(incoming()) &&
+      allow create: if isSignedIn() && isValidId(reviewId) && isValidReview(incoming(), reviewId) &&
         incoming().userId == request.auth.uid;
-      allow update: if isSignedIn() && isValidId(reviewId) && isValidReview(incoming()) && (
+      allow update: if isSignedIn() && isValidId(reviewId) && isValidReview(incoming(), reviewId) && (
         isAdmin() || (
           existing().userId == request.auth.uid &&
+          incoming().id == existing().id &&
           incoming().userId == existing().userId &&
-          incoming().productId == existing().productId
+          incoming().productId == existing().productId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'fitRating', 'comment'])
         )
       );
       allow delete: if isSignedIn() && isValidId(reviewId) && (

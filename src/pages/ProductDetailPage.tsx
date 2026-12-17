@@ -72,6 +72,7 @@ export function ProductDetailPage({
   // Restock notify state
   const [restockEmail, setRestockEmail] = useState(user?.email || '');
   const [restockStatus, setRestockStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [restockError, setRestockError] = useState<string | null>(null);
 
   // Review submission state
   const [rating, setRating] = useState(5);
@@ -96,6 +97,7 @@ export function ProductDetailPage({
     setQuantity(1);
     setZoomed(false);
     setRestockStatus('idle');
+    setRestockError(null);
     setReviewError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [product.id]);
@@ -118,16 +120,24 @@ export function ProductDetailPage({
     const avail = getSizeStock(size);
     setQuantity((q) => (avail > 0 ? Math.min(q, avail) : 1));
     setRestockStatus('idle');
+    setRestockError(null);
   };
 
   const handleRestockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!restockEmail.trim()) return;
+    const cleanEmail = restockEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setRestockError('Please enter a valid email address.');
+      setRestockStatus('error');
+      return;
+    }
     setRestockStatus('loading');
+    setRestockError(null);
     try {
-      await onSubscribeRestock(restockEmail.trim());
+      await onSubscribeRestock(cleanEmail);
       setRestockStatus('success');
-    } catch {
+    } catch (err) {
+      setRestockError(err instanceof Error ? err.message : 'Unable to save alert right now.');
       setRestockStatus('error');
     }
   };
@@ -227,7 +237,7 @@ export function ProductDetailPage({
           {/* Main stage */}
           <div className="relative flex-1 aspect-[3/4] overflow-hidden bg-[#ECE6DA]">
             <img
-              src={activeGallery[activeImage] || activeGallery[0]}
+              src={activeGallery[activeImage] || activeGallery[0] || product.images[0]}
               alt={`${product.name} — ${selectedColor}`}
               referrerPolicy="no-referrer"
               onClick={() => setZoomed(!zoomed)}
@@ -486,7 +496,9 @@ export function ProductDetailPage({
                   </form>
                 )}
                 {restockStatus === 'error' && (
-                  <p className="text-xs text-red-700">Unable to save alert right now.</p>
+                  <p className="text-xs text-red-700">
+                    {restockError || 'Unable to save alert right now.'}
+                  </p>
                 )}
               </div>
             )}

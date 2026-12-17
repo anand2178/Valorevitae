@@ -15,6 +15,7 @@ import {
   formatPaymentMethod,
   generateSafeId,
 } from '../data/seed';
+import { isSafeHttpUrl } from '../lib/socialLinks';
 import {
   ContactInquiry,
   Coupon,
@@ -49,9 +50,11 @@ interface AdminDashboardPageProps {
 function AdminOrderRow({
   order,
   onUpdateOrder,
+  onError,
 }: {
   order: Order;
   onUpdateOrder: (order: Order, patch: Partial<Order>) => Promise<void>;
+  onError: (msg: string) => void;
 }) {
   const [courierName, setCourierName] = useState(order.courierName || '');
   const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber || '');
@@ -72,6 +75,8 @@ function AdminOrderRow({
         trackingNumber: trackingNumber.trim().slice(0, 80),
         estimatedDelivery: estimatedDelivery.trim().slice(0, 60),
       });
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Unable to save dispatch details.');
     } finally {
       setSaving(false);
     }
@@ -92,11 +97,15 @@ function AdminOrderRow({
         </div>
         <select
           value={order.paymentStatus}
-          onChange={(e) =>
-            onUpdateOrder(order, {
-              paymentStatus: e.target.value as PaymentStatus,
-            })
-          }
+          onChange={async (e) => {
+            try {
+              await onUpdateOrder(order, {
+                paymentStatus: e.target.value as PaymentStatus,
+              });
+            } catch (err) {
+              onError(err instanceof Error ? err.message : 'Unable to update payment status.');
+            }
+          }}
           className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
         >
           {['pending', 'paid', 'failed', 'refunded'].map((s) => (
@@ -109,11 +118,15 @@ function AdminOrderRow({
       <td className="p-4 align-top">
         <select
           value={order.orderStatus}
-          onChange={(e) =>
-            onUpdateOrder(order, {
-              orderStatus: e.target.value as OrderStatus,
-            })
-          }
+          onChange={async (e) => {
+            try {
+              await onUpdateOrder(order, {
+                orderStatus: e.target.value as OrderStatus,
+              });
+            } catch (err) {
+              onError(err instanceof Error ? err.message : 'Unable to update order status.');
+            }
+          }}
           className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
         >
           {['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'].map((s) => (
@@ -245,13 +258,17 @@ export function AdminDashboardPage({
     e.preventDefault();
     setAdminError(null);
     const cleanName = newName.trim().slice(0, 140);
-    const cleanImage = newImage.trim();
+    const cleanImage = newImage.trim().slice(0, 500);
     if (!cleanName || !cleanImage) {
       setAdminError('Product name and image path/URL are required.');
       return;
     }
-    const safePrice = Math.max(0, Number(newPrice) || 0);
-    const safeStock = Math.max(0, Math.round(Number(newStock) || 0));
+    if (!cleanImage.startsWith('/') && !isSafeHttpUrl(cleanImage)) {
+      setAdminError('Product image must be a relative path (/assets/...) or https:// URL.');
+      return;
+    }
+    const safePrice = Math.max(0, Math.min(1000000, Number(newPrice) || 0));
+    const safeStock = Math.max(0, Math.min(100000, Math.round(Number(newStock) || 0)));
     const id = generateSafeId('vv-prod').toLowerCase();
     const now = new Date().toISOString();
     try {
@@ -260,9 +277,9 @@ export function AdminDashboardPage({
         slug: id,
         name: cleanName,
         category: newCategory,
-        subcategory: newSubcategory.trim() || 'Casual Shirts',
+        subcategory: (newSubcategory.trim() || 'Casual Shirts').slice(0, 80),
         price: safePrice,
-        description: newDesc.trim() || 'Crafted by VALOREVITAE for refined presence.',
+        description: (newDesc.trim() || 'Crafted by VALOREVITAE for refined presence.').slice(0, 2000),
         fabric: 'Breathable Cotton-Linen Blend',
         fit: 'Tailored Regular Fit',
         care: 'Gentle cold wash. Dry in shade.',
@@ -569,7 +586,14 @@ export function AdminDashboardPage({
                     <td className="p-4">{p.stock}</td>
                     <td className="p-4 text-right">
                       <button
-                        onClick={() => onDeleteProduct(p.id)}
+                        onClick={async () => {
+                          setAdminError(null);
+                          try {
+                            await onDeleteProduct(p.id);
+                          } catch (err) {
+                            setAdminError(err instanceof Error ? err.message : 'Unable to delete product.');
+                          }
+                        }}
                         className="text-red-700 hover:opacity-70 cursor-pointer"
                         aria-label={`Delete ${p.name}`}
                       >
@@ -607,7 +631,12 @@ export function AdminDashboardPage({
                 </tr>
               ) : (
                 orders.map((o) => (
-                  <AdminOrderRow key={o.id} order={o} onUpdateOrder={onUpdateOrder} />
+                  <AdminOrderRow
+                    key={o.id}
+                    order={o}
+                    onUpdateOrder={onUpdateOrder}
+                    onError={setAdminError}
+                  />
                 ))
               )}
             </tbody>
@@ -675,12 +704,17 @@ export function AdminDashboardPage({
                         )}
                         {m.status === 'active' && (
                           <button
-                            onClick={() =>
-                              onUpdateMembership(m, {
-                                status: 'cancelled',
-                                updatedAt: new Date().toISOString(),
-                              })
-                            }
+                            onClick={async () => {
+                              setAdminError(null);
+                              try {
+                                await onUpdateMembership(m, {
+                                  status: 'cancelled',
+                                  updatedAt: new Date().toISOString(),
+                                });
+                              } catch (err) {
+                                setAdminError(err instanceof Error ? err.message : 'Unable to revoke membership.');
+                              }
+                            }}
                             className="text-xs text-red-700 hover:underline cursor-pointer"
                           >
                             Revoke
@@ -702,6 +736,7 @@ export function AdminDashboardPage({
           <form onSubmit={handleAddCoupon} className="flex flex-wrap gap-3">
             <input
               required
+              maxLength={40}
               placeholder="CODE (e.g. WELCOME10)"
               value={couponCode}
               onChange={(e) => setCouponCode(e.target.value)}
@@ -710,6 +745,8 @@ export function AdminDashboardPage({
             <input
               required
               type="number"
+              min={1}
+              max={90}
               placeholder="Discount %"
               value={couponPct}
               onChange={(e) => setCouponPct(e.target.value)}
@@ -718,6 +755,7 @@ export function AdminDashboardPage({
             <input
               required
               type="number"
+              min={0}
               placeholder="Min Order ₹"
               value={couponMin}
               onChange={(e) => setCouponMin(e.target.value)}
@@ -739,7 +777,14 @@ export function AdminDashboardPage({
                   {formatINR(c.minOrderAmount)})
                 </div>
                 <button
-                  onClick={() => onDeleteCoupon(c.code)}
+                  onClick={async () => {
+                    setAdminError(null);
+                    try {
+                      await onDeleteCoupon(c.code);
+                    } catch (err) {
+                      setAdminError(err instanceof Error ? err.message : 'Unable to delete coupon.');
+                    }
+                  }}
                   className="text-red-700 hover:underline text-xs cursor-pointer"
                 >
                   Delete
@@ -756,12 +801,25 @@ export function AdminDashboardPage({
           onSubmit={async (e) => {
             e.preventDefault();
             setAdminError(null);
+            const cleanInsta = draftSettings.instagramUrl.trim().slice(0, 300);
+            if (cleanInsta && !isSafeHttpUrl(cleanInsta)) {
+              setAdminError('Instagram URL must start with https:// or http://.');
+              return;
+            }
             setSavingSettings(true);
             try {
               await onSaveSettings({
                 ...draftSettings,
+                whatsappNumber: draftSettings.whatsappNumber.trim().slice(0, 40),
+                supportPhone: draftSettings.supportPhone.trim().slice(0, 40),
+                businessEmail: draftSettings.businessEmail.trim().slice(0, 200),
+                instagramUrl: cleanInsta,
+                serviceHours: draftSettings.serviceHours.trim().slice(0, 160),
                 announcementText: draftSettings.announcementText.trim().slice(0, 240),
+                heroHeadline: draftSettings.heroHeadline.trim().slice(0, 160),
+                heroSubheadline: draftSettings.heroSubheadline.trim().slice(0, 280),
                 standardShippingFee: Math.max(0, Number(draftSettings.standardShippingFee) || 0),
+                freeShippingThreshold: Math.max(0, Number(draftSettings.freeShippingThreshold) || 0),
                 membershipPrice: Math.max(0, Number(draftSettings.membershipPrice) || 0),
                 membershipDiscountPercent: Math.max(
                   0,
@@ -769,7 +827,7 @@ export function AdminDashboardPage({
                 ),
                 membershipDurationMonths: Math.max(
                   1,
-                  Math.round(Number(draftSettings.membershipDurationMonths) || 12)
+                  Math.min(120, Math.round(Number(draftSettings.membershipDurationMonths) || 12))
                 ),
                 updatedAt: new Date().toISOString(),
               });

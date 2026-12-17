@@ -118,11 +118,31 @@ export function CheckoutPage({
       setError('Your shopping bag is empty.');
       return;
     }
+    const cleanName = customerName.trim().slice(0, 120);
+    const cleanPhone = phone.trim().slice(0, 30);
     const cleanEmail = email.trim().slice(0, 200);
-    if (cleanEmail.length < 5 || !cleanEmail.includes('@')) {
+    const cleanAddress = address.trim().slice(0, 300);
+    const cleanCity = city.trim().slice(0, 80);
+    const cleanState = state.trim().slice(0, 80);
+    const cleanPin = pinCode.trim().slice(0, 20);
+
+    if (!cleanName) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (cleanPhone.replace(/[^\d]/g, '').length < 7) {
+      setError('Please enter a valid contact phone number.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setError('Please enter a valid email address.');
       return;
     }
+    if (!cleanAddress || !cleanCity || !cleanState || cleanPin.length < 4) {
+      setError('Please complete your full street address, city, state, and PIN code.');
+      return;
+    }
+
     const methodPart = paymentReference.split(' · UTR ')[0];
     if (paymentMethod === 'upi' && methodPart.includes('(')) {
       const match = methodPart.match(/\(([^)]+)\)/);
@@ -135,13 +155,13 @@ export function CheckoutPage({
     setSubmitting(true);
     try {
       const order = await onPlaceOrder({
-        customerName: customerName.trim().slice(0, 120),
-        phone: phone.trim().slice(0, 30),
-        email: email.trim().slice(0, 200),
-        address: address.trim().slice(0, 300),
-        city: city.trim().slice(0, 80),
-        state: state.trim().slice(0, 80),
-        pinCode: pinCode.trim().slice(0, 20),
+        customerName: cleanName,
+        phone: cleanPhone,
+        email: cleanEmail,
+        address: cleanAddress,
+        city: cleanCity,
+        state: cleanState,
+        pinCode: cleanPin,
         deliveryInstructions: deliveryInstructions.trim().slice(0, 240),
         paymentMethod,
         paymentReference,
@@ -295,8 +315,12 @@ export function CheckoutPage({
                   </label>
                   <input
                     required
+                    maxLength={120}
                     value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedAddressId(null);
+                      setCustomerName(e.target.value);
+                    }}
                     className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
                   />
                 </div>
@@ -307,8 +331,12 @@ export function CheckoutPage({
                   <input
                     required
                     type="tel"
+                    maxLength={30}
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedAddressId(null);
+                      setPhone(e.target.value);
+                    }}
                     className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
                   />
                 </div>
@@ -320,6 +348,7 @@ export function CheckoutPage({
                 <input
                   required
                   type="email"
+                  maxLength={200}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
@@ -332,8 +361,12 @@ export function CheckoutPage({
                 <textarea
                   required
                   rows={2}
+                  maxLength={300}
                   value={address}
-                  onChange={(e) => setAddress(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedAddressId(null);
+                    setAddress(e.target.value);
+                  }}
                   className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
                 />
               </div>
@@ -344,8 +377,12 @@ export function CheckoutPage({
                   </label>
                   <input
                     required
+                    maxLength={80}
                     value={city}
-                    onChange={(e) => setCity(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedAddressId(null);
+                      setCity(e.target.value);
+                    }}
                     className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
                   />
                 </div>
@@ -355,8 +392,12 @@ export function CheckoutPage({
                   </label>
                   <input
                     required
+                    maxLength={80}
                     value={state}
-                    onChange={(e) => setState(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedAddressId(null);
+                      setState(e.target.value);
+                    }}
                     className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
                   />
                 </div>
@@ -366,8 +407,12 @@ export function CheckoutPage({
                   </label>
                   <input
                     required
+                    maxLength={20}
                     value={pinCode}
-                    onChange={(e) => setPinCode(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedAddressId(null);
+                      setPinCode(e.target.value);
+                    }}
                     className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
                   />
                 </div>

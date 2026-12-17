@@ -65,33 +65,37 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const cleanWa = settings.whatsappNumber.replace(/[^\d]/g, '');
   const cleanPhone = settings.supportPhone.replace(/[^\d+]/g, '');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
     const cleanName = name.trim();
     const cleanEmail = email.trim();
     const cleanMessage = message.trim();
-    if (!cleanName || cleanEmail.length < 5 || !cleanEmail.includes('@') || !cleanMessage) {
+    if (!cleanName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || !cleanMessage) {
+      setErrorMsg('Please enter your name, a valid email address, and your message.');
       setStatus('error');
       return;
     }
     setStatus('sending');
     try {
       await onSubmitInquiry({
-        name: cleanName,
-        email: cleanEmail,
-        phone: phone.trim(),
-        message: cleanMessage,
+        name: cleanName.slice(0, 120),
+        email: cleanEmail.slice(0, 200),
+        phone: phone.trim().slice(0, 30),
+        message: cleanMessage.slice(0, 2000),
       });
       setName('');
       setEmail('');
       setPhone('');
       setMessage('');
       setStatus('sent');
-    } catch {
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to send message right now. Please try again.');
       setStatus('error');
     }
   };
@@ -227,7 +231,9 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
             <p className="text-xs text-[#292929]">Your message has been received. Our team will respond shortly.</p>
           )}
           {status === 'error' && (
-            <p className="text-xs text-red-700">Unable to send message right now. Please try again.</p>
+            <p className="text-xs text-red-700">
+              {errorMsg || 'Unable to send message right now. Please try again.'}
+            </p>
           )}
         </form>
       </div>
