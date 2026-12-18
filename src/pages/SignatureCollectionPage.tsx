@@ -248,6 +248,10 @@ export function SignatureCollectionPage({
               <img
                 src="/src/assets/images/woman_exclusive_indian_model_1797455675925.jpg"
                 alt="VALOREVITAE Woman Exclusive Collection Indian model wearing burgundy draped gown and ivory bolero"
+                width={896}
+                height={1200}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover object-top"
               />

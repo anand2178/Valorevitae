@@ -61,6 +61,7 @@ export function ProductCard({
             src={gallery[0]}
             alt={`${product.name} — ${activeColor?.name || ''}`}
             loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />
@@ -69,6 +70,7 @@ export function ProductCard({
               src={gallery[1]}
               alt={`${product.name} alternate view`}
               loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100"
             />

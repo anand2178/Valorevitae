@@ -7,10 +7,11 @@ import {
 } from '../data/seed';
 import { AppRoute, Product, SiteSettings } from '../types';
 import { getInstagramUrl } from '../lib/socialLinks';
+import heroSlide0 from '../assets/images/hero_couple_campaign_1797461442309.jpg';
 
 const HERO_SLIDES = [
   {
-    src: '/src/assets/images/hero_couple_campaign_1797461442309.jpg',
+    src: heroSlide0,
     alt: 'VALOREVITAE luxury fashion duo in golden-hour stone colonnade',
   },
   {
@@ -84,6 +85,7 @@ export function HomePage({
   const [subStatus, setSubStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [subErrorMsg, setSubErrorMsg] = useState<string | null>(null);
   const [heroIndex, setHeroIndex] = useState(0);
+  const [loadedSlides, setLoadedSlides] = useState<number[]>([0]);
   const [selectedUpcoming, setSelectedUpcoming] = useState<string | null>(null);
   const [waitlistEmail, setWaitlistEmail] = useState('');
   const [waitlistStatus, setWaitlistStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -91,10 +93,21 @@ export function HomePage({
   const [showMaterialDetails, setShowMaterialDetails] = useState(false);
 
   useEffect(() => {
+    const nextIdx = (heroIndex + 1) % HERO_SLIDES.length;
+    const preloadTimer = window.setTimeout(() => {
+      setLoadedSlides((prev) =>
+        prev.includes(nextIdx) && prev.includes(heroIndex)
+          ? prev
+          : Array.from(new Set([...prev, heroIndex, nextIdx]))
+      );
+    }, 1500);
     const timer = window.setInterval(() => {
       setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 3000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(preloadTimer);
+      window.clearInterval(timer);
+    };
   }, [heroIndex]);
 
   const handleSubscribe = async (e: React.FormEvent) => {
@@ -138,14 +151,21 @@ export function HomePage({
         <div
           className={`absolute inset-0 flex h-full w-full transition-transform duration-1000 ease-in-out ${SLIDE_TRANSLATE_CLASSES[heroIndex]}`}
         >
-          {HERO_SLIDES.map((slide) => (
+          {HERO_SLIDES.map((slide, idx) => (
             <div key={slide.src} className="relative h-full w-full shrink-0">
-              <img
-                src={slide.src}
-                alt={slide.alt}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover object-[66%_20%] lg:object-center"
-              />
+              {(idx === 0 || loadedSlides.includes(idx)) && (
+                <img
+                  src={slide.src}
+                  alt={slide.alt}
+                  width={1376}
+                  height={768}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding={idx === 0 ? 'sync' : 'async'}
+                  fetchPriority={idx === 0 ? 'high' : 'low'}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover object-[66%_20%] lg:object-center"
+                />
+              )}
             </div>
           ))}
         </div>
@@ -169,7 +189,10 @@ export function HomePage({
               <button
                 key={slide.src}
                 type="button"
-                onClick={() => setHeroIndex(idx)}
+                onClick={() => {
+                  setLoadedSlides((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
+                  setHeroIndex(idx);
+                }}
                 aria-label={`View hero campaign ${idx + 1}`}
                 className={`h-[2px] cursor-pointer luxury-transition ${
                   heroIndex === idx
@@ -207,6 +230,8 @@ export function HomePage({
             <img
               src="/assets/aistudio/IMG-20261216-WA0030_b019f252.jpg"
               alt="VALOREVITAE Men's Casualwear Collection"
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
             />
@@ -233,6 +258,8 @@ export function HomePage({
             <img
               src="/assets/aistudio/IMG-20261217-WA0001_b3b77868.jpg"
               alt="VALOREVITAE Signature Series luxury editorial campaign"
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="absolute inset-0 h-full w-full object-cover object-[56%_15%] transition-transform duration-700 group-hover:scale-[1.03]"
             />
@@ -259,6 +286,10 @@ export function HomePage({
             <img
               src="/src/assets/images/woman_monochrome_coord_1797457005997.jpg"
               alt="VALOREVITAE Woman tailored monochrome monogram co-ord set preview"
+              width={896}
+              height={1200}
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
             />
@@ -312,6 +343,10 @@ export function HomePage({
                   <img
                     src={item.image}
                     alt={item.alt}
+                    width={896}
+                    height={1200}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
                   />
@@ -405,6 +440,10 @@ export function HomePage({
             <img
               src="/src/assets/images/signature_white_collar_shirt_1797461798273.jpg"
               alt="VALOREVITAE pure white tailored shirt with woven obsidian-and-gold collar brand label"
+              width={1024}
+              height={1024}
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover"
             />
@@ -586,6 +625,7 @@ export function HomePage({
                   src={look.src}
                   alt={`VALOREVITAE ${look.label} editorial look ${idx + 1}`}
                   loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                 />

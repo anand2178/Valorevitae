@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getRedirectResult,
   onAuthStateChanged,
@@ -52,19 +52,61 @@ import {
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { FloatingSupport } from './components/FloatingSupport';
-import { CartDrawer } from './components/CartDrawer';
 import { HomePage } from './pages/HomePage';
-import { CatalogPage } from './pages/CatalogPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { MembershipPage } from './pages/MembershipPage';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { AccountPage } from './pages/AccountPage';
-import { AboutPage, ContactPage, PolicyPage } from './pages/InfoPages';
-import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { WomenComingSoonPage } from './pages/WomenComingSoonPage';
-import { SignatureCollectionPage } from './pages/SignatureCollectionPage';
-import { AuthModal } from './components/AuthPanel';
 import { OfflineIndicator } from './components/PWAInstallButton';
+
+const CartDrawer = lazy(() =>
+  import('./components/CartDrawer').then((m) => ({ default: m.CartDrawer }))
+);
+const AuthModal = lazy(() =>
+  import('./components/AuthPanel').then((m) => ({ default: m.AuthModal }))
+);
+const CatalogPage = lazy(() =>
+  import('./pages/CatalogPage').then((m) => ({ default: m.CatalogPage }))
+);
+const ProductDetailPage = lazy(() =>
+  import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage }))
+);
+const MembershipPage = lazy(() =>
+  import('./pages/MembershipPage').then((m) => ({ default: m.MembershipPage }))
+);
+const CheckoutPage = lazy(() =>
+  import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
+);
+const AccountPage = lazy(() =>
+  import('./pages/AccountPage').then((m) => ({ default: m.AccountPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/InfoPages').then((m) => ({ default: m.AboutPage }))
+);
+const ContactPage = lazy(() =>
+  import('./pages/InfoPages').then((m) => ({ default: m.ContactPage }))
+);
+const PolicyPage = lazy(() =>
+  import('./pages/InfoPages').then((m) => ({ default: m.PolicyPage }))
+);
+const AdminDashboardPage = lazy(() =>
+  import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+);
+const WomenComingSoonPage = lazy(() =>
+  import('./pages/WomenComingSoonPage').then((m) => ({ default: m.WomenComingSoonPage }))
+);
+const SignatureCollectionPage = lazy(() =>
+  import('./pages/SignatureCollectionPage').then((m) => ({ default: m.SignatureCollectionPage }))
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 py-24 text-center">
+      <p className="text-[11px] uppercase tracking-[0.28em] text-[#A6844B]">
+        VALOREVITAE
+      </p>
+      <div className="mt-4 h-[1px] w-24 bg-[#111111]/15 overflow-hidden">
+        <div className="h-full w-1/2 bg-[#C5A46D] animate-pulse" />
+      </div>
+    </div>
+  );
+}
 
 const CART_KEY = 'vv_cart_v1';
 const WISHLIST_KEY = 'vv_wishlist_v1';
@@ -1321,7 +1363,7 @@ export default function App() {
       />
 
       <main className="flex-1">
-        {route === 'home' && (
+        {route === 'home' ? (
           <HomePage
             products={products}
             settings={settings}
@@ -1333,7 +1375,8 @@ export default function App() {
             onNavigate={navigate}
             onSubscribeNewsletter={handleSubscribeNewsletter}
           />
-        )}
+        ) : (
+          <Suspense fallback={<RouteLoadingFallback />}>
 
         {route === 'shop' && (
           <CatalogPage
@@ -1674,13 +1717,17 @@ export default function App() {
             onSeedCatalog={handleSeedCatalog}
           />
         )}
+          </Suspense>
+        )}
       </main>
 
       <Footer settings={settings} onNavigate={navigate} />
 
       <FloatingSupport settings={settings} onNavigateContact={() => navigate('contact')} />
 
-      <CartDrawer
+      {cartOpen && (
+        <Suspense fallback={null}>
+          <CartDrawer
         isOpen={cartOpen}
         items={cart}
         isMember={isMember}
@@ -1754,26 +1801,32 @@ export default function App() {
         onRemoveItem={(idx) => setCart((prev) => prev.filter((_, i) => i !== idx))}
         onApplyCoupon={handleApplyCoupon}
         onClearCoupon={() => setAppliedCoupon(null)}
-        onProceedCheckout={() => {
-          setCartOpen(false);
-          navigate('checkout');
-        }}
-        onOpenMembership={() => navigate('membership')}
-      />
+            onProceedCheckout={() => {
+              setCartOpen(false);
+              navigate('checkout');
+            }}
+            onOpenMembership={() => navigate('membership')}
+          />
+        </Suspense>
+      )}
 
-      <AuthModal
-        open={authModalOpen}
-        initialError={authRedirectError}
-        onClose={() => {
-          setAuthModalOpen(false);
-          setAuthRedirectError(null);
-        }}
-        onSuccess={() => {
-          setAuthModalOpen(false);
-          setAuthRedirectError(null);
-          showToast('Signed in to VALOREVITAE');
-        }}
-      />
+      {authModalOpen && (
+        <Suspense fallback={null}>
+          <AuthModal
+            open={authModalOpen}
+            initialError={authRedirectError}
+            onClose={() => {
+              setAuthModalOpen(false);
+              setAuthRedirectError(null);
+            }}
+            onSuccess={() => {
+              setAuthModalOpen(false);
+              setAuthRedirectError(null);
+              showToast('Signed in to VALOREVITAE');
+            }}
+          />
+        </Suspense>
+      )}
 
       <OfflineIndicator />
 

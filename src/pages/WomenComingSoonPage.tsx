@@ -51,6 +51,9 @@ export function WomenComingSoonPage({
             <img
               src="/src/assets/images/woman_monochrome_coord_1797457005997.jpg"
               alt="VALOREVITAE Woman tailored monochrome monogram co-ord set preview"
+              width={896}
+              height={1200}
+              decoding="async"
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover object-top"
             />
