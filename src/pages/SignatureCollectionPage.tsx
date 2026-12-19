@@ -96,7 +96,7 @@ export function SignatureCollectionPage({
     <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8 min-h-[70vh]">
       {/* Page Header */}
       <div className="border-b border-[#111111]/15 pb-8">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
           VALOREVITAE Atelier
         </p>
         <h1 className="mt-2 font-editorial text-4xl sm:text-5xl font-medium">
@@ -147,7 +147,7 @@ export function SignatureCollectionPage({
             </span>
             <button
               onClick={onClearSearch}
-              className="underline text-[#A6844B] cursor-pointer"
+              className="underline text-[#7A5E2C] cursor-pointer"
             >
               Clear search
             </button>
@@ -162,12 +162,12 @@ export function SignatureCollectionPage({
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setShowFilters(!showFilters)}
-                className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#A6844B] cursor-pointer"
+                className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 Filters
               </button>
-              <span className="text-xs text-[#292929]/60 tabular-nums">
+              <span className="text-xs text-[#292929]/75 tabular-nums">
                 {mensSignatureProducts.length}{' '}
                 {mensSignatureProducts.length === 1 ? 'piece' : 'pieces'}
               </span>
@@ -211,7 +211,7 @@ export function SignatureCollectionPage({
 
           {mensSignatureProducts.length === 0 ? (
             <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/40 px-6">
-              <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B] mb-2">
+              <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C] mb-2">
                 Mens Exclusive Collection
               </p>
               <h2 className="font-editorial text-3xl font-medium">
@@ -246,10 +246,10 @@ export function SignatureCollectionPage({
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div className="lg:col-span-5 relative min-h-[420px] lg:min-h-[560px] bg-[#181818]">
               <img
-                src="/src/assets/images/woman_exclusive_indian_model_1797455675925.jpg"
+                src="/assets/optimized/woman_exclusive_indian_model_1797455675925.webp"
                 alt="VALOREVITAE Woman Exclusive Collection Indian model wearing burgundy draped gown and ivory bolero"
-                width={896}
-                height={1200}
+                width={720}
+                height={964}
                 loading="lazy"
                 decoding="async"
                 referrerPolicy="no-referrer"
@@ -316,7 +316,7 @@ export function SignatureCollectionPage({
                       value={waitlistEmail}
                       onChange={(e) => setWaitlistEmail(e.target.value)}
                       placeholder="Enter your email address"
-                      className="flex-1 border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] placeholder:text-[#F6F2EA]/40 focus:outline-none focus:border-[#C5A46D]"
+                      className="flex-1 border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] placeholder:text-[#F6F2EA]/70 focus:outline-none focus:border-[#C5A46D]"
                     />
                     <button
                       type="submit"

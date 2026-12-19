@@ -91,7 +91,7 @@ export function CatalogPage({
     <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8 min-h-[65vh]">
       {/* Page header */}
       <div className="border-b border-[#111111]/15 pb-8">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
           VALOREVITAE Collection
         </p>
         <h1 className="mt-2 font-editorial text-4xl sm:text-5xl font-medium">{title}</h1>
@@ -103,7 +103,7 @@ export function CatalogPage({
             </span>
             <button
               onClick={onClearSearch}
-              className="underline text-[#A6844B] cursor-pointer"
+              className="underline text-[#7A5E2C] cursor-pointer"
             >
               Clear search
             </button>
@@ -116,12 +116,12 @@ export function CatalogPage({
         <div className="flex items-center gap-4">
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#A6844B] cursor-pointer"
+            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             Filters
           </button>
-          <span className="text-xs text-[#292929]/60 tabular-nums">
+          <span className="text-xs text-[#292929]/75 tabular-nums">
             {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
           </span>
         </div>
@@ -199,7 +199,7 @@ export function CatalogPage({
       {/* Results grid */}
       {filtered.length === 0 ? (
         <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/40 px-6">
-          <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B] mb-2">
+          <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C] mb-2">
             Catalog Notice
           </p>
           <h2 className="font-editorial text-3xl font-medium">

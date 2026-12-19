@@ -178,8 +178,8 @@ export function CheckoutPage({
   if (confirmedOrder) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-20 text-center">
-        <CheckCircle2 className="mx-auto h-12 w-12 text-[#A6844B] mb-4" />
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+        <CheckCircle2 className="mx-auto h-12 w-12 text-[#7A5E2C] mb-4" />
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
           Order Recorded
         </p>
         <h1 className="mt-2 font-editorial text-4xl font-medium">
@@ -199,13 +199,13 @@ export function CheckoutPage({
             <span>{formatINR(confirmedOrder.subtotal)}</span>
           </div>
           {confirmedOrder.membershipDiscount > 0 && (
-            <div className="flex justify-between text-[#A6844B]">
+            <div className="flex justify-between text-[#7A5E2C]">
               <span>Privilege Discount</span>
               <span>−{formatINR(confirmedOrder.membershipDiscount)}</span>
             </div>
           )}
           {confirmedOrder.couponDiscount > 0 && (
-            <div className="flex justify-between text-[#A6844B]">
+            <div className="flex justify-between text-[#7A5E2C]">
               <span>Coupon ({confirmedOrder.couponCode})</span>
               <span>−{formatINR(confirmedOrder.couponDiscount)}</span>
             </div>
@@ -241,7 +241,7 @@ export function CheckoutPage({
   return (
     <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8">
       <div className="border-b border-[#111111]/15 pb-6 mb-10">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">Secure Checkout</p>
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">Secure Checkout</p>
         <h1 className="mt-1 font-editorial text-4xl font-medium">Complete Your Order</h1>
       </div>
 
@@ -277,7 +277,7 @@ export function CheckoutPage({
 
               {savedAddresses.length > 0 && (
                 <div className="space-y-2 pb-2">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#A6844B]">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#7A5E2C]">
                     Saved Addresses — Tap to Autofill
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -292,7 +292,7 @@ export function CheckoutPage({
                             : 'border-[#111111]/20 bg-white/55 hover:border-[#111111]'
                         }`}
                       >
-                        <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-[#A6844B] font-semibold">
+                        <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-[#7A5E2C] font-semibold">
                           <MapPin className="h-3 w-3" />
                           {saved.label}
                         </div>
@@ -452,8 +452,8 @@ export function CheckoutPage({
                 codEnabled={settings.codEnabled}
                 theme="light"
               />
-              <p className="text-xs text-[#292929]/65 flex items-center gap-1.5">
-                <Lock className="h-3.5 w-3.5 text-[#A6844B]" />
+              <p className="text-xs text-[#292929]/75 flex items-center gap-1.5">
+                <Lock className="h-3.5 w-3.5 text-[#7A5E2C]" />
                 Orders remain marked Pending until verified payment confirmation.
               </p>
             </div>
@@ -474,7 +474,7 @@ export function CheckoutPage({
                     />
                     <div className="flex-1 min-w-0 text-sm">
                       <p className="font-medium truncate">{item.name}</p>
-                      <p className="text-xs text-[#292929]/65">
+                      <p className="text-xs text-[#292929]/75">
                         Size {item.size} · Qty {item.quantity}
                       </p>
                     </div>
@@ -491,7 +491,7 @@ export function CheckoutPage({
                   <span>{formatINR(subtotal)}</span>
                 </div>
                 {membershipDiscount > 0 && (
-                  <div className="flex justify-between text-[#A6844B]">
+                  <div className="flex justify-between text-[#7A5E2C]">
                     <span className="inline-flex items-center gap-1">
                       <Crown className="h-3.5 w-3.5" />
                       Privilege ({settings.membershipDiscountPercent}%)
@@ -505,7 +505,7 @@ export function CheckoutPage({
                   </p>
                 )}
                 {couponDiscount > 0 && (
-                  <div className="flex justify-between text-[#A6844B]">
+                  <div className="flex justify-between text-[#7A5E2C]">
                     <span>Coupon ({appliedCoupon?.code})</span>
                     <span>−{formatINR(couponDiscount)}</span>
                   </div>

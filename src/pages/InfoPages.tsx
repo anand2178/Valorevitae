@@ -11,10 +11,13 @@ export function AboutPage() {
         <img
           src={BRAND_LOGO_URL}
           alt="VALOREVITAE Official Crest"
+          width={192}
+          height={164}
+          decoding="async"
           referrerPolicy="no-referrer"
           className="mx-auto h-24 w-auto object-contain bg-[#111111]"
         />
-        <p className="text-[11px] uppercase tracking-[0.26em] text-[#A6844B]">
+        <p className="text-[11px] uppercase tracking-[0.26em] text-[#7A5E2C]">
           The House of VALOREVITAE
         </p>
         <h1 className="font-editorial text-4xl sm:text-5xl font-medium">
@@ -35,7 +38,7 @@ export function AboutPage() {
       </div>
 
       <div className="border border-[#111111]/15 bg-[#ECE6DA]/60 p-8 space-y-3">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
           Our Expanding Philosophy · Coming Soon
         </p>
         <h2 className="font-editorial text-3xl font-medium text-[#111111]">
@@ -103,7 +106,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
   return (
     <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8">
       <div className="border-b border-[#111111]/15 pb-8 mb-12">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
           Customer Support
         </p>
         <h1 className="mt-2 font-editorial text-4xl sm:text-5xl font-medium">Contact Us</h1>
@@ -112,7 +115,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
         <div className="lg:col-span-5 space-y-6 text-sm">
           <div className="flex items-start gap-3">
-            <MessageCircle className="h-5 w-5 text-[#A6844B] shrink-0 mt-0.5" />
+            <MessageCircle className="h-5 w-5 text-[#7A5E2C] shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">WhatsApp Support</p>
               {cleanWa ? (
@@ -122,56 +125,56 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#292929]/75 hover:text-[#A6844B] underline"
+                  className="text-[#292929]/75 hover:text-[#7A5E2C] underline"
                 >
                   {settings.whatsappNumber}
                 </a>
               ) : (
-                <p className="text-[#292929]/60">Not configured yet — update in Admin Settings.</p>
+                <p className="text-[#292929]/75">Not configured yet — update in Admin Settings.</p>
               )}
             </div>
           </div>
 
           <div className="flex items-start gap-3">
-            <Phone className="h-5 w-5 text-[#A6844B] shrink-0 mt-0.5" />
+            <Phone className="h-5 w-5 text-[#7A5E2C] shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Phone Support</p>
               {cleanPhone ? (
-                <a href={`tel:${cleanPhone}`} className="text-[#292929]/75 hover:text-[#A6844B]">
+                <a href={`tel:${cleanPhone}`} className="text-[#292929]/75 hover:text-[#7A5E2C]">
                   {settings.supportPhone}
                 </a>
               ) : (
-                <p className="text-[#292929]/60">Not configured yet — update in Admin Settings.</p>
+                <p className="text-[#292929]/75">Not configured yet — update in Admin Settings.</p>
               )}
             </div>
           </div>
 
           <div className="flex items-start gap-3">
-            <Mail className="h-5 w-5 text-[#A6844B] shrink-0 mt-0.5" />
+            <Mail className="h-5 w-5 text-[#7A5E2C] shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Business Email</p>
               {settings.businessEmail ? (
                 <a
                   href={`mailto:${settings.businessEmail}`}
-                  className="text-[#292929]/75 hover:text-[#A6844B]"
+                  className="text-[#292929]/75 hover:text-[#7A5E2C]"
                 >
                   {settings.businessEmail}
                 </a>
               ) : (
-                <p className="text-[#292929]/60">Not configured yet — update in Admin Settings.</p>
+                <p className="text-[#292929]/75">Not configured yet — update in Admin Settings.</p>
               )}
             </div>
           </div>
 
           <div className="flex items-start gap-3">
-            <Instagram className="h-5 w-5 text-[#A6844B] shrink-0 mt-0.5" />
+            <Instagram className="h-5 w-5 text-[#7A5E2C] shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Instagram</p>
               <a
                 href={getInstagramUrl(settings.instagramUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#292929]/75 hover:text-[#A6844B] underline"
+                className="text-[#292929]/75 hover:text-[#7A5E2C] underline"
               >
                 Visit Official Profile
               </a>
@@ -179,7 +182,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
           </div>
 
           <div className="flex items-start gap-3">
-            <Clock className="h-5 w-5 text-[#A6844B] shrink-0 mt-0.5" />
+            <Clock className="h-5 w-5 text-[#7A5E2C] shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Customer Service Hours</p>
               <p className="text-[#292929]/75">{settings.serviceHours}</p>
@@ -253,7 +256,7 @@ export function PolicyPage({
   return (
     <div className="mx-auto max-w-4xl px-6 py-16 lg:px-8 space-y-8">
       <div className="border-b border-[#111111]/15 pb-6">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">{kicker}</p>
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">{kicker}</p>
         <h1 className="mt-2 font-editorial text-4xl font-medium">{title}</h1>
       </div>
       <div className="space-y-6">

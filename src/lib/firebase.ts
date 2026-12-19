@@ -1,42 +1,11 @@
-import { initializeApp } from 'firebase/app';
-import {
-  browserLocalPersistence,
-  browserPopupRedirectResolver,
-  browserSessionPersistence,
-  getAuth,
-  GoogleAuthProvider,
-  indexedDBLocalPersistence,
-  initializeAuth,
-  inMemoryPersistence,
-  type Auth,
-} from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import type { FirebaseApp } from 'firebase/app';
+import type { Auth, GoogleAuthProvider } from 'firebase/auth';
+import type { Firestore } from 'firebase/firestore/lite';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-
-let authInstance: Auth;
-try {
-  authInstance = initializeAuth(app, {
-    persistence: [
-      indexedDBLocalPersistence,
-      browserLocalPersistence,
-      browserSessionPersistence,
-      inMemoryPersistence,
-    ],
-    popupRedirectResolver: browserPopupRedirectResolver,
-  });
-} catch {
-  authInstance = getAuth(app);
-}
-
-export const auth = authInstance;
 export const googleOAuthClientId = firebaseConfig.oAuthClientId || '';
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
-
 export const ADMIN_EMAIL = 'rajput8866492056@gmail.com';
+export const SESSION_HINT_KEY = 'vv_has_session';
 
 export enum OperationType {
   CREATE = 'create',
@@ -64,21 +33,140 @@ export interface FirestoreErrorInfo {
   };
 }
 
+let cachedAppPromise: Promise<FirebaseApp> | null = null;
+let cachedAuthInstance: Auth | null = null;
+let cachedAuthPromise: Promise<{
+  auth: Auth;
+  googleProvider: GoogleAuthProvider;
+}> | null = null;
+let cachedDbPromise: Promise<FirestoreBundle> | null = null;
+
+export interface FirestoreBundle {
+  db: Firestore;
+  collection: typeof import('firebase/firestore/lite').collection;
+  deleteDoc: typeof import('firebase/firestore/lite').deleteDoc;
+  doc: typeof import('firebase/firestore/lite').doc;
+  getDoc: typeof import('firebase/firestore/lite').getDoc;
+  getDocs: typeof import('firebase/firestore/lite').getDocs;
+  limit: typeof import('firebase/firestore/lite').limit;
+  query: typeof import('firebase/firestore/lite').query;
+  setDoc: typeof import('firebase/firestore/lite').setDoc;
+  updateDoc: typeof import('firebase/firestore/lite').updateDoc;
+  where: typeof import('firebase/firestore/lite').where;
+}
+
+export function getFirebaseApp(): Promise<FirebaseApp> {
+  if (!cachedAppPromise) {
+    cachedAppPromise = import('firebase/app').then(({ initializeApp }) =>
+      initializeApp(firebaseConfig)
+    );
+  }
+  return cachedAppPromise;
+}
+
+export function getFirebaseDb(): Promise<FirestoreBundle> {
+  if (!cachedDbPromise) {
+    cachedDbPromise = Promise.all([
+      getFirebaseApp(),
+      import('firebase/firestore/lite'),
+    ]).then(([app, fs]) => ({
+      db: fs.getFirestore(app, firebaseConfig.firestoreDatabaseId),
+      collection: fs.collection,
+      deleteDoc: fs.deleteDoc,
+      doc: fs.doc,
+      getDoc: fs.getDoc,
+      getDocs: fs.getDocs,
+      limit: fs.limit,
+      query: fs.query,
+      setDoc: fs.setDoc,
+      updateDoc: fs.updateDoc,
+      where: fs.where,
+    }));
+  }
+  return cachedDbPromise;
+}
+
+export function getFirebaseAuth(): Promise<{
+  auth: Auth;
+  googleProvider: GoogleAuthProvider;
+}> {
+  if (!cachedAuthPromise) {
+    cachedAuthPromise = Promise.all([
+      getFirebaseApp(),
+      import('firebase/auth'),
+    ]).then(([app, authMod]) => {
+      let authInstance: Auth;
+      try {
+        authInstance = authMod.initializeAuth(app, {
+          persistence: [
+            authMod.indexedDBLocalPersistence,
+            authMod.browserLocalPersistence,
+            authMod.browserSessionPersistence,
+            authMod.inMemoryPersistence,
+          ],
+          popupRedirectResolver: authMod.browserPopupRedirectResolver,
+        });
+      } catch {
+        authInstance = authMod.getAuth(app);
+      }
+      cachedAuthInstance = authInstance;
+
+      const googleProvider = new authMod.GoogleAuthProvider();
+      googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+      return { auth: authInstance, googleProvider };
+    });
+  }
+  return cachedAuthPromise;
+}
+
+export function hasLikelyAuthSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (localStorage.getItem(SESSION_HINT_KEY) === '1') {
+      return true;
+    }
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('firebase:authUser:')) {
+        return true;
+      }
+    }
+  } catch {
+    // ignore storage access issues
+  }
+  const combined = `${window.location.search}${window.location.hash}`;
+  return /(?:[?&#](?:code|state|oobCode|mode|apiKey)=|__\/auth\/)/.test(combined);
+}
+
+export function setAuthSessionHint(signedIn: boolean): void {
+  try {
+    if (signedIn) {
+      localStorage.setItem(SESSION_HINT_KEY, '1');
+    } else {
+      localStorage.removeItem(SESSION_HINT_KEY);
+    }
+  } catch {
+    // ignore storage access issues
+  }
+}
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null
 ): never {
+  const currentUser = cachedAuthInstance?.currentUser;
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
+      userId: currentUser?.uid,
+      email: currentUser?.email,
+      emailVerified: currentUser?.emailVerified,
+      isAnonymous: currentUser?.isAnonymous,
+      tenantId: currentUser?.tenantId,
       providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
+        currentUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
           email: provider.email,
         })) || [],
@@ -88,17 +176,4 @@ export function handleFirestoreError(
   };
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
-}
-
-let connectionTested = false;
-export async function testFirestoreConnection(): Promise<void> {
-  if (connectionTested) return;
-  connectionTested = true;
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
 }

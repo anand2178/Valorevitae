@@ -11,7 +11,7 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { ExternalLink, Eye, EyeOff, Lock, Mail, X } from 'lucide-react';
-import { auth, googleOAuthClientId, googleProvider } from '../lib/firebase';
+import { getFirebaseAuth, googleOAuthClientId } from '../lib/firebase';
 
 interface AuthPanelProps {
   onSuccess?: () => void;
@@ -150,6 +150,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
             setNotice(null);
             setLoading('google');
             try {
+              const { auth } = await getFirebaseAuth();
               const credential = GoogleAuthProvider.credential(response.credential);
               await signInWithCredential(auth, credential);
               onSuccessRef.current?.();
@@ -191,6 +192,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
     setNotice(null);
     setLoading('google');
     try {
+      const { auth, googleProvider } = await getFirebaseAuth();
       await signInWithPopup(auth, googleProvider);
       onSuccess?.();
     } catch (err: unknown) {
@@ -258,6 +260,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
     setError(null);
     setLoading('google');
     try {
+      const { auth, googleProvider } = await getFirebaseAuth();
       await signInWithRedirect(auth, googleProvider);
     } catch (err: unknown) {
       console.error('Redirect sign-in error:', err);
@@ -290,6 +293,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
 
     setLoading('email');
     try {
+      const { auth } = await getFirebaseAuth();
       if (mode === 'signin') {
         await signInWithEmailAndPassword(auth, normalizedEmail, password);
       } else {
@@ -334,6 +338,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
     }
     setLoading('reset');
     try {
+      const { auth } = await getFirebaseAuth();
       await sendPasswordResetEmail(auth, normalizedEmail);
       setNotice('If an account exists for that email, a password reset link has been sent.');
     } catch (err: unknown) {
@@ -383,7 +388,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
 
         {googleFallbackVisible && (
           <div className="space-y-2 border border-[#C5A46D]/45 bg-[#ECE6DA]/60 p-3">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-[#A6844B] font-medium">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-[#7A5E2C] font-medium">
               Alternate Google Sign-In
             </p>
             {googleOAuthClientId && (
@@ -424,7 +429,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
       {/* Divider */}
       <div className="relative flex items-center py-0.5">
         <div className="flex-1 border-t border-[#111111]/15" />
-        <span className="px-3 text-[10px] uppercase tracking-[0.22em] text-[#292929]/55">
+        <span className="px-3 text-[10px] uppercase tracking-[0.22em] text-[#292929]/75">
           Or With Email &amp; Password
         </span>
         <div className="flex-1 border-t border-[#111111]/15" />
@@ -488,7 +493,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
             Email Address *
           </label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#292929]/45" />
+            <Mail className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#292929]/75" />
             <input
               type="email"
               required
@@ -512,14 +517,14 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
                 type="button"
                 disabled={loading !== 'idle'}
                 onClick={handlePasswordReset}
-                className="text-[11px] text-[#A6844B] hover:underline cursor-pointer"
+                className="text-[11px] text-[#7A5E2C] hover:underline cursor-pointer"
               >
                 {loading === 'reset' ? 'Sending...' : 'Forgot Password?'}
               </button>
             )}
           </div>
           <div className="relative">
-            <Lock className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#292929]/45" />
+            <Lock className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#292929]/75" />
             <input
               type={showPassword ? 'text' : 'password'}
               required
@@ -535,7 +540,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#292929]/55 hover:text-[#111111] cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#292929]/75 hover:text-[#111111] cursor-pointer"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -597,12 +602,12 @@ export function AuthModal({ open, onClose, onSuccess, initialError = null }: Aut
           type="button"
           onClick={onClose}
           aria-label="Close sign in dialog"
-          className="absolute right-4 top-4 p-1.5 text-[#111111]/60 hover:text-[#111111] cursor-pointer"
+          className="absolute right-4 top-4 p-1.5 text-[#111111]/75 hover:text-[#111111] cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
 
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
           VALOREVITAE Client Portal
         </p>
         <h2 className="mt-1.5 font-editorial text-3xl font-medium">

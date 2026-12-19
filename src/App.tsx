@@ -1,22 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  getRedirectResult,
-  onAuthStateChanged,
-  signOut,
-  User,
-} from 'firebase/auth';
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  query,
-  setDoc,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
+import type { User } from 'firebase/auth';
 import {
   DEFAULT_SETTINGS,
   formatMembershipDuration,
@@ -24,14 +7,16 @@ import {
   INITIAL_COUPONS,
   INITIAL_PRODUCTS,
   isMembershipActive,
+  optimizeLocalImageUrl,
 } from './data/seed';
 import {
   ADMIN_EMAIL,
-  auth,
-  db,
+  getFirebaseAuth,
+  getFirebaseDb,
   handleFirestoreError,
+  hasLikelyAuthSession,
   OperationType,
-  testFirestoreConnection,
+  setAuthSessionHint,
 } from './lib/firebase';
 import { isSafeHttpUrl } from './lib/socialLinks';
 import {
@@ -98,7 +83,7 @@ const SignatureCollectionPage = lazy(() =>
 function RouteLoadingFallback() {
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 py-24 text-center">
-      <p className="text-[11px] uppercase tracking-[0.28em] text-[#A6844B]">
+      <p className="text-[11px] uppercase tracking-[0.28em] text-[#7A5E2C]">
         VALOREVITAE
       </p>
       <div className="mt-4 h-[1px] w-24 bg-[#111111]/15 overflow-hidden">
@@ -219,6 +204,8 @@ export default function App() {
     }
   });
   const toastTimerRef = useRef<number | null>(null);
+  const authStartedRef = useRef(false);
+  const authUnsubRef = useRef<(() => void) | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -280,17 +267,21 @@ export default function App() {
     }
   }, [wishlist]);
 
-  // Initial connection check & public data load
+  // Deferred public catalog, reviews & settings load via Firestore Lite (keeps initial bundle tiny)
   useEffect(() => {
-    testFirestoreConnection();
+    let cancelled = false;
 
     async function loadPublic() {
       try {
+        const { db, collection, doc, getDoc, getDocs, limit, query } =
+          await getFirebaseDb();
+        if (cancelled) return;
         const removedIds = new Set([
           'vv-sandstone-linen-overshirt',
           'vv-obsidian-tailored-trousers',
         ]);
         const pSnap = await getDocs(query(collection(db, 'products'), limit(100)));
+        if (cancelled) return;
         if (!pSnap.empty) {
           const remoteProducts = pSnap.docs
             .map((d) => {
@@ -305,6 +296,19 @@ export default function App() {
               } else if (prod.id === 'vv-imperial-tusker-signature-shirt') {
                 normalized = { ...prod, subcategory: 'Signature Collection' };
               }
+              const optimizedImages = Array.isArray(normalized.images)
+                ? normalized.images.map(optimizeLocalImageUrl)
+                : normalized.images;
+              const optimizedColors = Array.isArray(normalized.colors)
+                ? normalized.colors.map((c) =>
+                    c.images ? { ...c, images: c.images.map(optimizeLocalImageUrl) } : c
+                  )
+                : normalized.colors;
+              normalized = {
+                ...normalized,
+                images: optimizedImages,
+                colors: optimizedColors,
+              };
               return seedMatch && !normalized.sizeStock
                 ? { ...normalized, sizeStock: seedMatch.sizeStock }
                 : normalized;
@@ -327,6 +331,8 @@ export default function App() {
       }
 
       try {
+        const { db, collection, getDocs, limit, query } = await getFirebaseDb();
+        if (cancelled) return;
         const rSnap = await getDocs(query(collection(db, 'reviews'), limit(100)));
         const list = rSnap.docs.map((d) => d.data() as ProductReview);
         list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -336,6 +342,8 @@ export default function App() {
       }
 
       try {
+        const { db, doc, getDoc } = await getFirebaseDb();
+        if (cancelled) return;
         const sSnap = await getDoc(doc(db, 'settings', 'global'));
         if (sSnap.exists()) {
           const remote = sSnap.data() as Partial<SiteSettings>;
@@ -367,7 +375,28 @@ export default function App() {
         console.warn('Using default settings until configured.', err);
       }
     }
-    loadPublic();
+
+    const scheduleLoad = () => {
+      if (!cancelled) {
+        loadPublic();
+      }
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const idleId = w.requestIdleCallback(scheduleLoad, { timeout: 2500 });
+      return () => {
+        cancelled = true;
+        w.cancelIdleCallback?.(idleId);
+      };
+    }
+    const timer = window.setTimeout(scheduleLoad, 600);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, []);
 
   // Reconcile cart item pricing & membership eligibility with live catalog
@@ -467,42 +496,79 @@ export default function App() {
     }
   }, [route, selectedProduct]);
 
-  // Auth listener & redirect sign-in completion
-  useEffect(() => {
-    getRedirectResult(auth)
-      .then((result) => {
-        if (result?.user) {
-          setAuthRedirectError(null);
-          showToast('Signed in to VALOREVITAE');
-        }
-      })
-      .catch((err: unknown) => {
-        console.error('Redirect auth completion error:', err);
-        const code = (err as { code?: string })?.code;
-        if (code === 'auth/no-auth-event' || code === 'auth/null-user') {
-          return;
-        }
-        const message =
-          code === 'auth/unauthorized-domain'
-            ? `Domain "${window.location.hostname}" is not authorized for Google Sign-In.`
-            : code === 'auth/account-exists-with-different-credential'
-            ? 'An account already exists with this email using Email & Password.'
-            : `Google redirect sign-in could not complete${code ? ` (${code})` : ''}. Try the alternate Google sign-in button or Email & Password below.`;
-        setAuthRedirectError(message);
-        setAuthModalOpen(true);
-        showToast('Google sign-in needs attention');
-      });
+  // Lazily load Firebase Auth only when needed (existing session, redirect callback, auth modal, or auth routes)
+  const ensureAuthInitialized = async () => {
+    if (authStartedRef.current) return;
+    authStartedRef.current = true;
+    try {
+      const [{ auth }, { getRedirectResult, onAuthStateChanged }] =
+        await Promise.all([getFirebaseAuth(), import('firebase/auth')]);
 
-    const unsub = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      if (currentUser) {
-        setAuthModalOpen(false);
-        setAuthRedirectError(null);
-      }
+      getRedirectResult(auth)
+        .then((result) => {
+          if (result?.user) {
+            setAuthSessionHint(true);
+            setAuthRedirectError(null);
+            showToast('Signed in to VALOREVITAE');
+          }
+        })
+        .catch((err: unknown) => {
+          console.error('Redirect auth completion error:', err);
+          const code = (err as { code?: string })?.code;
+          if (code === 'auth/no-auth-event' || code === 'auth/null-user') {
+            return;
+          }
+          const message =
+            code === 'auth/unauthorized-domain'
+              ? `Domain "${window.location.hostname}" is not authorized for Google Sign-In.`
+              : code === 'auth/account-exists-with-different-credential'
+              ? 'An account already exists with this email using Email & Password.'
+              : `Google redirect sign-in could not complete${code ? ` (${code})` : ''}. Try the alternate Google sign-in button or Email & Password below.`;
+          setAuthRedirectError(message);
+          setAuthModalOpen(true);
+          showToast('Google sign-in needs attention');
+        });
+
+      authUnsubRef.current = onAuthStateChanged(auth, (currentUser) => {
+        setUser(currentUser);
+        setAuthSessionHint(Boolean(currentUser));
+        if (currentUser) {
+          setAuthModalOpen(false);
+          setAuthRedirectError(null);
+        }
+        setAuthReady(true);
+      });
+    } catch (err) {
+      authStartedRef.current = false;
+      console.error('Failed to initialize authentication:', err);
       setAuthReady(true);
-    });
-    return unsub;
+    }
+  };
+
+  useEffect(() => {
+    if (hasLikelyAuthSession()) {
+      ensureAuthInitialized();
+    } else {
+      setAuthReady(true);
+    }
+    return () => {
+      authUnsubRef.current?.();
+      authUnsubRef.current = null;
+    };
   }, []);
+
+  useEffect(() => {
+    const authRoutes: AppRoute[] = [
+      'account',
+      'checkout',
+      'membership',
+      'membership-verify',
+      'admin',
+    ];
+    if (authModalOpen || authRoutes.includes(route)) {
+      ensureAuthInitialized();
+    }
+  }, [authModalOpen, route]);
 
   // Load user-scoped & admin-scoped Firestore data
   useEffect(() => {
@@ -515,6 +581,8 @@ export default function App() {
 
     async function loadAuthedData() {
       if (!user) return;
+      const { db, collection, doc, getDoc, getDocs, limit, query, setDoc, updateDoc, where } =
+        await getFirebaseDb();
       const adminFlag = Boolean(user.emailVerified && user.email === ADMIN_EMAIL);
 
       const logCollectionError = (err: unknown, op: OperationType, path: string) => {
@@ -632,10 +700,16 @@ export default function App() {
 
   const handleSignIn = async () => {
     setAuthModalOpen(true);
+    ensureAuthInitialized();
   };
 
   const handleSignOut = async () => {
+    const [{ auth }, { signOut }] = await Promise.all([
+      getFirebaseAuth(),
+      import('firebase/auth'),
+    ]);
     await signOut(auth);
+    setAuthSessionHint(false);
     showToast('Signed out');
     navigate('home');
   };
@@ -647,10 +721,14 @@ export default function App() {
       : [...wishlist, productId].slice(0, 100);
     setWishlist(next);
     if (user) {
-      updateDoc(doc(db, 'users', user.uid), {
-        wishlist: next,
-        updatedAt: new Date().toISOString(),
-      }).catch(() => {});
+      getFirebaseDb()
+        .then(({ db, doc, updateDoc }) =>
+          updateDoc(doc(db, 'users', user.uid), {
+            wishlist: next,
+            updatedAt: new Date().toISOString(),
+          })
+        )
+        .catch(() => {});
     }
     showToast(exists ? 'Removed from wishlist' : 'Saved to wishlist');
   };
@@ -756,6 +834,7 @@ export default function App() {
     // Check Firestore first, fallback to initial
     let coupon: Coupon | undefined;
     try {
+      const { db, doc, getDoc } = await getFirebaseDb();
       const snap = await getDoc(doc(db, 'coupons', normalizedCode));
       if (snap.exists()) {
         coupon = snap.data() as Coupon;
@@ -793,6 +872,7 @@ export default function App() {
     if (!user) return;
     const clamped = nextAddresses.slice(0, 8);
     try {
+      const { db, doc, updateDoc } = await getFirebaseDb();
       await updateDoc(doc(db, 'users', user.uid), {
         addresses: clamped,
         updatedAt: new Date().toISOString(),
@@ -902,6 +982,7 @@ export default function App() {
       createdAt: now,
     };
     try {
+      const { db, doc, setDoc } = await getFirebaseDb();
       await setDoc(doc(db, 'reviews', id), review);
       setReviews((prev) => [review, ...prev]);
       showToast('Thank you for sharing your fit review');
@@ -1046,6 +1127,7 @@ export default function App() {
     };
 
     try {
+      const { db, doc, setDoc, updateDoc } = await getFirebaseDb();
       await setDoc(doc(db, 'orders', id), order);
       setOrders((prev) => [order, ...prev]);
       setCart([]);
@@ -1084,6 +1166,7 @@ export default function App() {
 
   const handleCancelOrder = async (orderId: string) => {
     try {
+      const { db, doc, updateDoc } = await getFirebaseDb();
       const now = new Date().toISOString();
       await updateDoc(doc(db, 'orders', orderId), {
         orderStatus: 'cancelled',
@@ -1142,6 +1225,7 @@ export default function App() {
       updatedAt: now,
     };
     try {
+      const { db, doc, setDoc } = await getFirebaseDb();
       await setDoc(doc(db, 'memberships', id), record);
       setMemberships((prev) => [record, ...prev]);
       showToast('Membership request recorded — awaiting payment verification');
@@ -1155,6 +1239,7 @@ export default function App() {
     const next = !m.whatsappConsent;
     const now = new Date().toISOString();
     try {
+      const { db, doc, updateDoc } = await getFirebaseDb();
       await updateDoc(doc(db, 'memberships', m.id), {
         whatsappConsent: next,
         updatedAt: now,
@@ -1176,6 +1261,7 @@ export default function App() {
       throw new Error('Please enter a valid email address.');
     }
     const id = generateSafeId('sub');
+    const { db, doc, setDoc } = await getFirebaseDb();
     await setDoc(doc(db, 'newsletter', id), {
       email: cleanEmail,
       createdAt: new Date().toISOString(),
@@ -1196,6 +1282,7 @@ export default function App() {
       throw new Error('Please fill in your name, valid email, and message.');
     }
     const id = generateSafeId('inq');
+    const { db, doc, setDoc } = await getFirebaseDb();
     await setDoc(doc(db, 'inquiries', id), {
       id,
       name: cleanName,
@@ -1210,6 +1297,7 @@ export default function App() {
   // Admin handlers
   const handleSaveProduct = async (product: Product) => {
     try {
+      const { db, doc, setDoc } = await getFirebaseDb();
       await setDoc(doc(db, 'products', product.id), product);
       setProducts((prev) => {
         const exists = prev.some((p) => p.id === product.id);
@@ -1225,6 +1313,7 @@ export default function App() {
 
   const handleDeleteProduct = async (id: string) => {
     try {
+      const { db, doc, deleteDoc } = await getFirebaseDb();
       await deleteDoc(doc(db, 'products', id));
       try {
         const deletedIds = parseSafeStringArray(
@@ -1255,6 +1344,7 @@ export default function App() {
       cleanPatch.estimatedDelivery = patch.estimatedDelivery.slice(0, 60);
     }
     try {
+      const { db, doc, updateDoc } = await getFirebaseDb();
       await updateDoc(doc(db, 'orders', order.id), cleanPatch);
       const updated = { ...order, ...cleanPatch };
       setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
@@ -1275,6 +1365,7 @@ export default function App() {
     if (patch.activatedAt !== undefined) cleanPatch.activatedAt = patch.activatedAt;
     if (patch.expiresAt !== undefined) cleanPatch.expiresAt = patch.expiresAt;
     try {
+      const { db, doc, updateDoc } = await getFirebaseDb();
       await updateDoc(doc(db, 'memberships', membership.id), cleanPatch);
       const updated = { ...membership, ...cleanPatch };
       setMemberships((prev) =>
@@ -1288,6 +1379,7 @@ export default function App() {
 
   const handleSaveCoupon = async (coupon: Coupon) => {
     try {
+      const { db, doc, setDoc } = await getFirebaseDb();
       await setDoc(doc(db, 'coupons', coupon.code), coupon);
       setCoupons((prev) => [coupon, ...prev.filter((c) => c.code !== coupon.code)]);
       showToast(`Saved coupon ${coupon.code}`);
@@ -1298,6 +1390,7 @@ export default function App() {
 
   const handleDeleteCoupon = async (code: string) => {
     try {
+      const { db, doc, deleteDoc } = await getFirebaseDb();
       await deleteDoc(doc(db, 'coupons', code));
       setCoupons((prev) => prev.filter((c) => c.code !== code));
       showToast(`Deleted coupon ${code}`);
@@ -1308,6 +1401,7 @@ export default function App() {
 
   const handleSaveSettings = async (nextSettings: SiteSettings) => {
     try {
+      const { db, doc, setDoc } = await getFirebaseDb();
       await setDoc(doc(db, 'settings', 'global'), nextSettings);
       setSettings(nextSettings);
       showToast('Website settings updated live');
@@ -1318,6 +1412,7 @@ export default function App() {
 
   const handleSeedCatalog = async () => {
     try {
+      const { db, doc, setDoc } = await getFirebaseDb();
       for (const p of INITIAL_PRODUCTS) {
         await setDoc(doc(db, 'products', p.id), p);
       }
@@ -1510,7 +1605,7 @@ export default function App() {
 
         {route === 'membership-verify' && (
           <div className="mx-auto max-w-lg px-6 py-20 text-center space-y-5">
-            <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+            <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
               Privilege Verification
             </p>
             <h1 className="font-editorial text-4xl font-medium">

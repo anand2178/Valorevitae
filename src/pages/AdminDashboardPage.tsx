@@ -87,7 +87,7 @@ function AdminOrderRow({
       <td className="p-4 font-medium align-top">{order.id}</td>
       <td className="p-4 align-top">
         <div>{order.customerName}</div>
-        <div className="text-xs text-[#292929]/60">{order.phone}</div>
+        <div className="text-xs text-[#292929]/75">{order.phone}</div>
       </td>
       <td className="p-4 align-top">{formatINR(order.total)}</td>
       <td className="p-4 space-y-1 align-top">
@@ -347,7 +347,7 @@ export function AdminDashboardPage({
     <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8 min-h-[75vh]">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/15 pb-6">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+          <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
             Private House Console
           </p>
           <h1 className="mt-1 font-editorial text-4xl font-medium">
@@ -397,7 +397,7 @@ export function AdminDashboardPage({
               className={`inline-flex items-center gap-2 px-4 py-3 text-xs uppercase tracking-[0.15em] whitespace-nowrap cursor-pointer ${
                 tab === item.id
                   ? 'border-b-2 border-[#111111] text-[#111111] font-semibold'
-                  : 'text-[#292929]/65 hover:text-[#111111]'
+                  : 'text-[#292929]/75 hover:text-[#111111]'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -412,7 +412,7 @@ export function AdminDashboardPage({
         <div className="space-y-10">
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             <div className="border border-[#111111]/15 bg-white/60 p-6">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/65">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/75">
                 Verified Order Revenue
               </p>
               <p className="mt-2 font-editorial text-3xl tabular-nums">
@@ -420,7 +420,7 @@ export function AdminDashboardPage({
               </p>
             </div>
             <div className="border border-[#111111]/15 bg-white/60 p-6">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/65">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/75">
                 Total Orders
               </p>
               <p className="mt-2 font-editorial text-3xl tabular-nums">{orders.length}</p>
@@ -432,7 +432,7 @@ export function AdminDashboardPage({
               <p className="mt-2 font-editorial text-3xl tabular-nums">{activeMembersCount}</p>
             </div>
             <div className="border border-[#111111]/15 bg-white/60 p-6">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/65">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/75">
                 Membership Revenue
               </p>
               <p className="mt-2 font-editorial text-3xl tabular-nums">
@@ -448,12 +448,12 @@ export function AdminDashboardPage({
               </h2>
               <div className="max-h-60 overflow-y-auto divide-y divide-[#111111]/10 text-sm">
                 {subscribers.length === 0 ? (
-                  <p className="text-[#292929]/60 py-4">No subscribers yet.</p>
+                  <p className="text-[#292929]/75 py-4">No subscribers yet.</p>
                 ) : (
                   subscribers.map((s) => (
                     <div key={s.id} className="py-2 flex justify-between">
                       <span>{s.email}</span>
-                      <span className="text-xs text-[#292929]/55">
+                      <span className="text-xs text-[#292929]/75">
                         {new Date(s.createdAt).toLocaleDateString('en-IN')}
                       </span>
                     </div>
@@ -468,12 +468,12 @@ export function AdminDashboardPage({
               </h2>
               <div className="max-h-60 overflow-y-auto divide-y divide-[#111111]/10 text-sm space-y-2">
                 {inquiries.length === 0 ? (
-                  <p className="text-[#292929]/60 py-4">No inquiries yet.</p>
+                  <p className="text-[#292929]/75 py-4">No inquiries yet.</p>
                 ) : (
                   inquiries.map((inq) => (
                     <div key={inq.id} className="py-2">
                       <p className="font-medium">
-                        {inq.name} · <span className="text-xs text-[#292929]/65">{inq.email}</span>
+                        {inq.name} · <span className="text-xs text-[#292929]/75">{inq.email}</span>
                       </p>
                       <p className="text-xs text-[#292929]/80 mt-0.5">{inq.message}</p>
                     </div>
@@ -625,7 +625,7 @@ export function AdminDashboardPage({
             <tbody className="divide-y divide-[#111111]/10">
               {orders.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-[#292929]/60">
+                  <td colSpan={6} className="p-8 text-center text-[#292929]/75">
                     No customer orders yet.
                   </td>
                 </tr>
@@ -667,7 +667,7 @@ export function AdminDashboardPage({
               <tbody className="divide-y divide-[#111111]/10">
                 {filteredMembers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-[#292929]/60">
+                    <td colSpan={5} className="p-8 text-center text-[#292929]/75">
                       No membership records yet.
                     </td>
                   </tr>
@@ -677,17 +677,17 @@ export function AdminDashboardPage({
                       <td className="p-4 font-medium">{m.membershipId}</td>
                       <td className="p-4">
                         <div>{m.customerName}</div>
-                        <div className="text-xs text-[#292929]/60">{m.email}</div>
+                        <div className="text-xs text-[#292929]/75">{m.email}</div>
                       </td>
                       <td className="p-4 text-xs">
                         {m.whatsappConsent ? `Opted In (${m.whatsappNumber})` : 'Opted Out'}
                       </td>
-                      <td className="p-4 uppercase text-xs font-semibold text-[#A6844B]">
+                      <td className="p-4 uppercase text-xs font-semibold text-[#7A5E2C]">
                         <div>
                           {m.status} · {m.paymentStatus}
                         </div>
                         {m.paymentMethod && (
-                          <div className="mt-0.5 font-normal text-[#292929]/65 normal-case">
+                          <div className="mt-0.5 font-normal text-[#292929]/75 normal-case">
                             {formatPaymentMethod(m.paymentMethod)}
                             {m.paymentReference ? ` · ${m.paymentReference}` : ''}
                           </div>

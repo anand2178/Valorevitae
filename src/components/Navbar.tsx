@@ -117,7 +117,7 @@ export function Navbar({
             <button
               onClick={() => setSearchOpen(!searchOpen)}
               aria-label="Search collection"
-              className="p-2 text-[#111111] hover:text-[#A6844B] cursor-pointer luxury-transition"
+              className="p-2 text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition"
             >
               <Search className="h-[18px] w-[18px]" />
             </button>
@@ -126,7 +126,7 @@ export function Navbar({
               onClick={() => handleNav('membership')}
               aria-label="VALOREVITAE Privilege Membership"
               title="VALOREVITAE Privilege Membership"
-              className="p-2 text-[#A6844B] hover:text-[#111111] cursor-pointer luxury-transition relative"
+              className="p-2 text-[#7A5E2C] hover:text-[#111111] cursor-pointer luxury-transition relative"
             >
               <Crown className={`h-[19px] w-[19px] ${isMember ? 'fill-[#C5A46D]/30' : ''}`} />
             </button>
@@ -134,7 +134,7 @@ export function Navbar({
             <button
               onClick={() => handleNav('wishlist')}
               aria-label="Wishlist"
-              className="hidden sm:flex relative p-2 text-[#111111] hover:text-[#A6844B] cursor-pointer luxury-transition"
+              className="hidden sm:flex relative p-2 text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition"
             >
               <Heart className="h-[18px] w-[18px]" />
               {wishlistCount > 0 && (
@@ -147,7 +147,7 @@ export function Navbar({
             <button
               onClick={() => handleNav('account')}
               aria-label="Account"
-              className="hidden sm:flex p-2 text-[#111111] hover:text-[#A6844B] cursor-pointer luxury-transition"
+              className="hidden sm:flex p-2 text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition"
             >
               <User className="h-[18px] w-[18px]" />
             </button>
@@ -157,7 +157,7 @@ export function Navbar({
                 onClick={() => handleNav('admin')}
                 aria-label="Admin Dashboard"
                 title="Admin Dashboard"
-                className="hidden sm:flex p-2 text-[#A6844B] hover:text-[#111111] cursor-pointer luxury-transition"
+                className="hidden sm:flex p-2 text-[#7A5E2C] hover:text-[#111111] cursor-pointer luxury-transition"
               >
                 <ShieldCheck className="h-[18px] w-[18px]" />
               </button>
@@ -166,7 +166,7 @@ export function Navbar({
             <button
               onClick={onOpenCart}
               aria-label="Open shopping bag"
-              className="relative p-2 text-[#111111] hover:text-[#A6844B] cursor-pointer luxury-transition"
+              className="relative p-2 text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition"
             >
               <ShoppingBag className="h-[18px] w-[18px]" />
               {cartCount > 0 && (
@@ -189,18 +189,18 @@ export function Navbar({
               }}
               className="mx-auto flex max-w-2xl items-center gap-3"
             >
-              <Search className="h-4 w-4 text-[#292929]/60 shrink-0" />
+              <Search className="h-4 w-4 text-[#292929]/75 shrink-0" />
               <input
                 type="text"
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Search shirts, linen, heritage plaid..."
-                className="flex-1 bg-transparent py-1.5 text-sm text-[#111111] placeholder:text-[#292929]/50 focus:outline-none"
+                className="flex-1 bg-transparent py-1.5 text-sm text-[#111111] placeholder:text-[#292929]/75 focus:outline-none"
               />
               <button
                 type="submit"
-                className="text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#A6844B] cursor-pointer"
+                className="text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer"
               >
                 Search
               </button>
@@ -208,7 +208,7 @@ export function Navbar({
                 type="button"
                 onClick={() => setSearchOpen(false)}
                 aria-label="Close search"
-                className="p-1 text-[#292929]/60 hover:text-[#111111] cursor-pointer"
+                className="p-1 text-[#292929]/75 hover:text-[#111111] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -239,7 +239,7 @@ export function Navbar({
             <div className="h-px bg-[#111111]/10 my-1" />
             <button
               onClick={() => handleNav('membership')}
-              className="flex items-center gap-2 text-left text-xs uppercase tracking-[0.18em] text-[#A6844B] font-medium"
+              className="flex items-center gap-2 text-left text-xs uppercase tracking-[0.18em] text-[#7A5E2C] font-medium"
             >
               <Crown className="h-4 w-4" />
               Privilege Membership (₹{settings.membershipPrice})
@@ -261,7 +261,7 @@ export function Navbar({
             {isAdmin && (
               <button
                 onClick={() => handleNav('admin')}
-                className="flex items-center gap-2 text-left text-xs uppercase tracking-[0.18em] text-[#A6844B]"
+                className="flex items-center gap-2 text-left text-xs uppercase tracking-[0.18em] text-[#7A5E2C]"
               >
                 <ShieldCheck className="h-4 w-4" />
                 Admin Dashboard

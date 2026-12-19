@@ -1,6 +1,42 @@
 import { Coupon, Product, SiteSettings } from '../types';
 
-export const BRAND_LOGO_URL = '/assets/aistudio/IMG-20261216-WA0038_f09f81a5.jpg';
+export const BRAND_LOGO_URL = '/assets/optimized/brand_logo_192.webp';
+
+const OPTIMIZED_LOCAL_IMAGES = new Set([
+  'IMG-20261216-WA0011_517441b0',
+  'IMG-20261216-WA0012_d660a3b8',
+  'IMG-20261216-WA0014_8772320f',
+  'IMG-20261216-WA0015_8ed1afc8',
+  'IMG-20261216-WA0016_f4cea4b8',
+  'IMG-20261216-WA0017_4fdad844',
+  'IMG-20261216-WA0018_4097d32a',
+  'IMG-20261216-WA0020_eee57135',
+  'IMG-20261216-WA0021_d481cc73',
+  'IMG-20261216-WA0022_c54d569d',
+  'IMG-20261216-WA0023_e0ff92e5',
+  'IMG-20261216-WA0024_c029e1a1',
+  'IMG-20261216-WA0025_0795c991',
+  'IMG-20261216-WA0026_193804cf',
+  'IMG-20261216-WA0027_459d1358',
+  'IMG-20261216-WA0028_1a41daa1',
+  'IMG-20261216-WA0029_e266a6c2',
+  'IMG-20261216-WA0030_b019f252',
+  'IMG-20261216-WA0031_9bc94043',
+  'IMG-20261216-WA0033_baeafed6',
+  'IMG-20261216-WA0034_733a3525',
+  'IMG-20261216-WA0035_f2638ba4',
+  'IMG-20261216-WA0036_7559c616',
+  'IMG-20261216-WA0037_e2f09d47',
+  'IMG-20261217-WA0001_b3b77868',
+]);
+
+export function optimizeLocalImageUrl(url: string): string {
+  const match = url.match(/^\/assets\/aistudio\/([A-Za-z0-9_-]+)\.jpg$/);
+  if (match && OPTIMIZED_LOCAL_IMAGES.has(match[1])) {
+    return `/assets/optimized/${match[1]}.webp`;
+  }
+  return url;
+}
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   whatsappNumber: '+919429191715',
@@ -45,51 +81,51 @@ export const INITIAL_PRODUCTS: Product[] = [
     fit: 'Tailored Regular Fit — Designed for structured comfort',
     care: 'Gentle cold machine wash separately. Dry in shade. Steam or iron inside out on low heat.',
     images: [
-      '/assets/aistudio/IMG-20261216-WA0030_b019f252.jpg',
-      '/assets/aistudio/IMG-20261216-WA0033_baeafed6.jpg',
-      '/assets/aistudio/IMG-20261216-WA0031_9bc94043.jpg',
-      '/assets/aistudio/IMG-20261216-WA0034_733a3525.jpg',
-      '/assets/aistudio/IMG-20261216-WA0029_e266a6c2.jpg',
+      '/assets/optimized/IMG-20261216-WA0030_b019f252.webp',
+      '/assets/optimized/IMG-20261216-WA0033_baeafed6.webp',
+      '/assets/optimized/IMG-20261216-WA0031_9bc94043.webp',
+      '/assets/optimized/IMG-20261216-WA0034_733a3525.webp',
+      '/assets/optimized/IMG-20261216-WA0029_e266a6c2.webp',
     ],
     colors: [
       {
         name: 'Terracotta / Espresso',
         hex: '#8F3E28',
         images: [
-          '/assets/aistudio/IMG-20261216-WA0030_b019f252.jpg',
-          '/assets/aistudio/IMG-20261216-WA0033_baeafed6.jpg',
-          '/assets/aistudio/IMG-20261216-WA0031_9bc94043.jpg',
-          '/assets/aistudio/IMG-20261216-WA0034_733a3525.jpg',
-          '/assets/aistudio/IMG-20261216-WA0029_e266a6c2.jpg',
+          '/assets/optimized/IMG-20261216-WA0030_b019f252.webp',
+          '/assets/optimized/IMG-20261216-WA0033_baeafed6.webp',
+          '/assets/optimized/IMG-20261216-WA0031_9bc94043.webp',
+          '/assets/optimized/IMG-20261216-WA0034_733a3525.webp',
+          '/assets/optimized/IMG-20261216-WA0029_e266a6c2.webp',
         ],
       },
       {
         name: 'Forest Green / Olive',
         hex: '#375342',
         images: [
-          '/assets/aistudio/IMG-20261216-WA0028_1a41daa1.jpg',
-          '/assets/aistudio/IMG-20261216-WA0027_459d1358.jpg',
-          '/assets/aistudio/IMG-20261216-WA0026_193804cf.jpg',
-          '/assets/aistudio/IMG-20261216-WA0024_c029e1a1.jpg',
+          '/assets/optimized/IMG-20261216-WA0028_1a41daa1.webp',
+          '/assets/optimized/IMG-20261216-WA0027_459d1358.webp',
+          '/assets/optimized/IMG-20261216-WA0026_193804cf.webp',
+          '/assets/optimized/IMG-20261216-WA0024_c029e1a1.webp',
         ],
       },
       {
         name: 'Slate Blue / Cocoa',
         hex: '#43556B',
         images: [
-          '/assets/aistudio/IMG-20261216-WA0020_eee57135.jpg',
-          '/assets/aistudio/IMG-20261216-WA0021_d481cc73.jpg',
-          '/assets/aistudio/IMG-20261216-WA0017_4fdad844.jpg',
-          '/assets/aistudio/IMG-20261216-WA0018_4097d32a.jpg',
+          '/assets/optimized/IMG-20261216-WA0020_eee57135.webp',
+          '/assets/optimized/IMG-20261216-WA0021_d481cc73.webp',
+          '/assets/optimized/IMG-20261216-WA0017_4fdad844.webp',
+          '/assets/optimized/IMG-20261216-WA0018_4097d32a.webp',
         ],
       },
       {
         name: 'Olive / Russet',
         hex: '#6F5841',
         images: [
-          '/assets/aistudio/IMG-20261216-WA0022_c54d569d.jpg',
-          '/assets/aistudio/IMG-20261216-WA0023_e0ff92e5.jpg',
-          '/assets/aistudio/IMG-20261216-WA0025_0795c991.jpg',
+          '/assets/optimized/IMG-20261216-WA0022_c54d569d.webp',
+          '/assets/optimized/IMG-20261216-WA0023_e0ff92e5.webp',
+          '/assets/optimized/IMG-20261216-WA0025_0795c991.webp',
         ],
       },
     ],
@@ -117,9 +153,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     fit: 'Refined Tailored Fit — Clean drape worn open or buttoned',
     care: 'Dry clean recommended or cold gentle hand wash. Lay flat or hang to dry.',
     images: [
-      '/assets/aistudio/IMG-20261216-WA0037_e2f09d47.jpg',
-      '/assets/aistudio/IMG-20261216-WA0036_7559c616.jpg',
-      '/assets/aistudio/IMG-20261216-WA0035_f2638ba4.jpg',
+      '/assets/optimized/IMG-20261216-WA0037_e2f09d47.webp',
+      '/assets/optimized/IMG-20261216-WA0036_7559c616.webp',
+      '/assets/optimized/IMG-20261216-WA0035_f2638ba4.webp',
     ],
     colors: [{ name: 'Crimson / Ivory', hex: '#7C2930' }],
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
@@ -146,11 +182,11 @@ export const INITIAL_PRODUCTS: Product[] = [
     fit: 'Tailored Evening Fit — Crisp collar & contoured cuffs',
     care: 'Dry clean recommended or cold gentle inside-out hand wash. Steam lightly on reverse.',
     images: [
-      '/assets/aistudio/IMG-20261216-WA0015_8ed1afc8.jpg',
-      '/assets/aistudio/IMG-20261216-WA0016_f4cea4b8.jpg',
-      '/assets/aistudio/IMG-20261216-WA0014_8772320f.jpg',
-      '/assets/aistudio/IMG-20261216-WA0011_517441b0.jpg',
-      '/assets/aistudio/IMG-20261216-WA0012_d660a3b8.jpg',
+      '/assets/optimized/IMG-20261216-WA0015_8ed1afc8.webp',
+      '/assets/optimized/IMG-20261216-WA0016_f4cea4b8.webp',
+      '/assets/optimized/IMG-20261216-WA0014_8772320f.webp',
+      '/assets/optimized/IMG-20261216-WA0011_517441b0.webp',
+      '/assets/optimized/IMG-20261216-WA0012_d660a3b8.webp',
     ],
     colors: [{ name: 'Obsidian / Gold Motif', hex: '#111111' }],
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
@@ -184,37 +220,37 @@ export interface ShopTheLookItem {
 
 export const SHOP_THE_LOOK_GALLERY: ShopTheLookItem[] = [
   {
-    src: '/assets/aistudio/IMG-20261216-WA0037_e2f09d47.jpg',
+    src: '/assets/optimized/IMG-20261216-WA0037_e2f09d47-420.webp',
     productId: 'vv-crimson-heritage-plaid-shirt',
     colorName: 'Crimson / Ivory',
     label: 'Crimson Heritage Plaid Shirt',
   },
   {
-    src: '/assets/aistudio/IMG-20261216-WA0030_b019f252.jpg',
+    src: '/assets/optimized/IMG-20261216-WA0030_b019f252-420.webp',
     productId: 'vv-signature-check-linen-shirt',
     colorName: 'Terracotta / Espresso',
     label: 'Signature Check · Terracotta',
   },
   {
-    src: '/assets/aistudio/IMG-20261216-WA0020_eee57135.jpg',
+    src: '/assets/optimized/IMG-20261216-WA0020_eee57135-420.webp',
     productId: 'vv-signature-check-linen-shirt',
     colorName: 'Slate Blue / Cocoa',
     label: 'Signature Check · Slate Blue',
   },
   {
-    src: '/assets/aistudio/IMG-20261216-WA0028_1a41daa1.jpg',
+    src: '/assets/optimized/IMG-20261216-WA0028_1a41daa1-420.webp',
     productId: 'vv-signature-check-linen-shirt',
     colorName: 'Forest Green / Olive',
     label: 'Signature Check · Forest Green',
   },
   {
-    src: '/assets/aistudio/IMG-20261216-WA0022_c54d569d.jpg',
+    src: '/assets/optimized/IMG-20261216-WA0022_c54d569d-420.webp',
     productId: 'vv-signature-check-linen-shirt',
     colorName: 'Olive / Russet',
     label: 'Signature Check · Olive',
   },
   {
-    src: '/assets/aistudio/IMG-20261216-WA0015_8ed1afc8.jpg',
+    src: '/assets/optimized/IMG-20261216-WA0015_8ed1afc8-420.webp',
     productId: 'vv-imperial-tusker-signature-shirt',
     colorName: 'Obsidian / Gold Motif',
     label: 'Imperial Tusker Signature Shirt',

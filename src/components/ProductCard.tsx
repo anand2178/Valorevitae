@@ -23,6 +23,7 @@ export function ProductCard({
   onViewProduct,
 }: ProductCardProps) {
   const [activeColorIdx, setActiveColorIdx] = useState(0);
+  const [showAlt, setShowAlt] = useState(false);
   const activeColor = product.colors[activeColorIdx] || product.colors[0];
   const gallery =
     activeColor?.images && activeColor.images.length > 0
@@ -51,7 +52,11 @@ export function ProductCard({
 
   return (
     <article className="group flex flex-col">
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#ECE6DA]">
+      <div
+        className="relative aspect-[3/4] w-full overflow-hidden bg-[#ECE6DA]"
+        onMouseEnter={() => setShowAlt(true)}
+        onFocus={() => setShowAlt(true)}
+      >
         <button
           onClick={() => onViewProduct(product)}
           className="block h-full w-full cursor-pointer text-left"
@@ -60,16 +65,19 @@ export function ProductCard({
           <img
             src={gallery[0]}
             alt={`${product.name} — ${activeColor?.name || ''}`}
+            width={720}
+            height={960}
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />
-          {gallery[1] && (
+          {showAlt && gallery[1] && (
             <img
               src={gallery[1]}
               alt={`${product.name} alternate view`}
-              loading="lazy"
+              width={720}
+              height={960}
               decoding="async"
               referrerPolicy="no-referrer"
               className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100"
@@ -129,7 +137,7 @@ export function ProductCard({
 
       {/* Clean editorial metadata */}
       <div className="pt-3.5 flex flex-col flex-1">
-        <div className="flex items-center justify-between gap-2 text-[11px] text-[#292929]/65 tracking-[0.12em] uppercase">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-[#292929]/75 tracking-[0.12em] uppercase">
           <span className="truncate">{product.subcategory}</span>
           <span className="shrink-0">
             {product.colors.length > 1
@@ -142,7 +150,7 @@ export function ProductCard({
 
         <button
           onClick={() => onViewProduct(product)}
-          className="mt-1 text-left font-editorial text-xl font-medium text-[#111111] hover:text-[#A6844B] cursor-pointer luxury-transition line-clamp-1"
+          className="mt-1 text-left font-editorial text-xl font-medium text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition line-clamp-1"
         >
           {product.name}
         </button>
@@ -154,10 +162,10 @@ export function ProductCard({
                 <span className="text-sm font-semibold text-[#111111]">
                   {formatINR(memberPrice)}
                 </span>
-                <span className="text-xs text-[#292929]/50 line-through">
+                <span className="text-xs text-[#292929]/75 line-through">
                   {formatINR(effectivePrice)}
                 </span>
-                <span className="text-[10px] uppercase tracking-[0.12em] text-[#A6844B]">
+                <span className="text-[10px] uppercase tracking-[0.12em] text-[#7A5E2C]">
                   Member
                 </span>
               </>
@@ -167,7 +175,7 @@ export function ProductCard({
                   {formatINR(effectivePrice)}
                 </span>
                 {product.discountPrice && product.discountPrice < product.price && (
-                  <span className="text-xs text-[#292929]/50 line-through">
+                  <span className="text-xs text-[#292929]/75 line-through">
                     {formatINR(product.price)}
                   </span>
                 )}

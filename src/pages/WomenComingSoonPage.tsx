@@ -49,10 +49,10 @@ export function WomenComingSoonPage({
           {/* Left: Editorial Portrait */}
           <div className="lg:col-span-5 relative min-h-[440px] lg:min-h-[620px] overflow-hidden bg-[#181818] border border-[#C5A46D]/25">
             <img
-              src="/src/assets/images/woman_monochrome_coord_1797457005997.jpg"
+              src="/assets/optimized/woman_monochrome_coord_1797457005997.webp"
               alt="VALOREVITAE Woman tailored monochrome monogram co-ord set preview"
-              width={896}
-              height={1200}
+              width={720}
+              height={964}
               decoding="async"
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover object-top"
@@ -134,7 +134,7 @@ export function WomenComingSoonPage({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email address"
-                    className="flex-1 border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] placeholder:text-[#F6F2EA]/40 focus:outline-none focus:border-[#C5A46D]"
+                    className="flex-1 border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] placeholder:text-[#F6F2EA]/70 focus:outline-none focus:border-[#C5A46D]"
                   />
                   <button
                     type="submit"

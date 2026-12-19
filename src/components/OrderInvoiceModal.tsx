@@ -38,7 +38,7 @@ export function OrderInvoiceModal({
     >
       <div className="relative w-full max-w-2xl bg-[#F6F2EA] border border-[#111111]/20 shadow-2xl my-8">
         <div className="no-print flex items-center justify-between border-b border-[#111111]/15 px-6 py-4 bg-[#ECE6DA]/70">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#A6844B]">
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#7A5E2C]">
             Tax Invoice &amp; Order Summary
           </p>
           <div className="flex items-center gap-3">
@@ -68,7 +68,7 @@ export function OrderInvoiceModal({
                 <BrandMark variant="monogram" className="h-8 w-8" />
                 <BrandMark variant="wordmark" className="text-xl text-[#111111]" />
               </div>
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#A6844B]">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#7A5E2C]">
                 Elevate Your Presence. Define Your Value.
               </p>
               <p className="text-xs text-[#292929]/70">
@@ -77,7 +77,7 @@ export function OrderInvoiceModal({
             </div>
 
             <div className="text-left sm:text-right text-xs space-y-1">
-              <p className="text-[11px] uppercase tracking-[0.18em] text-[#292929]/60">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-[#292929]/75">
                 Invoice / Receipt
               </p>
               <p className="font-semibold text-sm tabular-nums">{order.id}</p>
@@ -89,7 +89,7 @@ export function OrderInvoiceModal({
                   year: 'numeric',
                 })}
               </p>
-              <p className="uppercase tracking-[0.12em] text-[#A6844B] font-semibold">
+              <p className="uppercase tracking-[0.12em] text-[#7A5E2C] font-semibold">
                 Order: {order.orderStatus}
               </p>
             </div>
@@ -97,7 +97,7 @@ export function OrderInvoiceModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
             <div className="space-y-1">
-              <p className="text-[10px] uppercase tracking-[0.18em] text-[#292929]/60">
+              <p className="text-[10px] uppercase tracking-[0.18em] text-[#292929]/75">
                 Billed &amp; Shipped To
               </p>
               <p className="font-semibold text-sm">{order.customerName}</p>
@@ -111,7 +111,7 @@ export function OrderInvoiceModal({
             </div>
 
             <div className="space-y-1 sm:text-right">
-              <p className="text-[10px] uppercase tracking-[0.18em] text-[#292929]/60">
+              <p className="text-[10px] uppercase tracking-[0.18em] text-[#292929]/75">
                 Payment &amp; Dispatch Details
               </p>
               <p className="font-medium">
@@ -168,13 +168,13 @@ export function OrderInvoiceModal({
               <span>{formatINR(order.subtotal)}</span>
             </div>
             {order.membershipDiscount > 0 && (
-              <div className="flex justify-between text-[#A6844B]">
+              <div className="flex justify-between text-[#7A5E2C]">
                 <span>Privilege Discount</span>
                 <span>−{formatINR(order.membershipDiscount)}</span>
               </div>
             )}
             {order.couponDiscount > 0 && (
-              <div className="flex justify-between text-[#A6844B]">
+              <div className="flex justify-between text-[#7A5E2C]">
                 <span>Coupon ({order.couponCode || 'Applied'})</span>
                 <span>−{formatINR(order.couponDiscount)}</span>
               </div>
@@ -189,7 +189,7 @@ export function OrderInvoiceModal({
             </div>
           </div>
 
-          <p className="border-t border-[#111111]/10 pt-4 text-center text-[11px] text-[#292929]/60">
+          <p className="border-t border-[#111111]/10 pt-4 text-center text-[11px] text-[#292929]/75">
             Thank you for choosing VALOREVITAE. This is an official order summary generated from your client account.
           </p>
         </div>

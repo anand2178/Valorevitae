@@ -39,9 +39,9 @@ export function Footer({ settings, onNavigate }: FooterProps) {
 
           {/* Collections */}
           <div>
-            <h4 className="text-[11px] uppercase tracking-[0.2em] text-[#C5A46D] mb-4">
+            <h2 className="text-[11px] uppercase tracking-[0.2em] text-[#C5A46D] mb-4">
               Collections
-            </h4>
+            </h2>
             <ul className="space-y-2.5 text-sm text-[#F6F2EA]/75">
               <li>
                 <button
@@ -103,9 +103,9 @@ export function Footer({ settings, onNavigate }: FooterProps) {
 
           {/* House */}
           <div>
-            <h4 className="text-[11px] uppercase tracking-[0.2em] text-[#C5A46D] mb-4">
+            <h2 className="text-[11px] uppercase tracking-[0.2em] text-[#C5A46D] mb-4">
               The House
-            </h4>
+            </h2>
             <ul className="space-y-2.5 text-sm text-[#F6F2EA]/75">
               <li>
                 <button
@@ -144,9 +144,9 @@ export function Footer({ settings, onNavigate }: FooterProps) {
 
           {/* Policies */}
           <div>
-            <h4 className="text-[11px] uppercase tracking-[0.2em] text-[#C5A46D] mb-4">
+            <h2 className="text-[11px] uppercase tracking-[0.2em] text-[#C5A46D] mb-4">
               Client Care &amp; Policies
-            </h4>
+            </h2>
             <ul className="space-y-2.5 text-sm text-[#F6F2EA]/75">
               <li>
                 <button
@@ -184,9 +184,9 @@ export function Footer({ settings, onNavigate }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-[#F6F2EA]/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#F6F2EA]/50 text-center">
+        <div className="mt-12 pt-8 border-t border-[#F6F2EA]/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#F6F2EA]/75 text-center">
           <p>© {new Date().getFullYear()} VALOREVITAE. All rights reserved.</p>
-          <p className="tracking-[0.1em] text-[#F6F2EA]/65">
+          <p className="tracking-[0.1em] text-[#F6F2EA]/80">
             Accepted Payments: UPI · Debit Card · Credit Card · Net Banking · Wallets · COD
           </p>
           <p className="tracking-[0.14em] uppercase">

@@ -103,14 +103,14 @@ export function CartDrawer({
         <div className="flex items-center justify-between border-b border-[#111111]/15 px-6 py-5">
           <div>
             <h2 className="font-editorial text-2xl font-medium">Shopping Bag</h2>
-            <p className="text-xs text-[#292929]/65 mt-0.5">
+            <p className="text-xs text-[#292929]/75 mt-0.5">
               {items.reduce((s, i) => s + i.quantity, 0)} item(s)
             </p>
           </div>
           <button
             onClick={onClose}
             aria-label="Close shopping bag"
-            className="p-2 text-[#111111] hover:text-[#A6844B] cursor-pointer luxury-transition"
+            className="p-2 text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition"
           >
             <X className="h-5 w-5" />
           </button>
@@ -123,7 +123,7 @@ export function CartDrawer({
               <p className="font-editorial text-2xl text-[#111111]/80 mb-2">
                 Your bag is currently empty
               </p>
-              <p className="text-sm text-[#292929]/65">
+              <p className="text-sm text-[#292929]/75">
                 Explore the signature collection to curate your wardrobe.
               </p>
             </div>
@@ -166,12 +166,12 @@ export function CartDrawer({
                         <button
                           onClick={() => onRemoveItem(idx)}
                           aria-label={`Remove ${item.name}`}
-                          className="text-[#292929]/50 hover:text-red-700 cursor-pointer shrink-0"
+                          className="text-[#292929]/75 hover:text-red-700 cursor-pointer shrink-0"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
-                      <p className="text-xs text-[#292929]/65 mt-0.5">{item.color}</p>
+                      <p className="text-xs text-[#292929]/75 mt-0.5">{item.color}</p>
 
                       <div className="mt-2.5 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -245,7 +245,7 @@ export function CartDrawer({
                       </span>
                       <button
                         onClick={onClearCoupon}
-                        className="underline text-[#A6844B] cursor-pointer"
+                        className="underline text-[#7A5E2C] cursor-pointer"
                       >
                         Remove
                       </button>
@@ -271,14 +271,14 @@ export function CartDrawer({
             </div>
 
             {membershipDiscount > 0 && (
-              <div className="flex justify-between text-sm text-[#A6844B]">
+              <div className="flex justify-between text-sm text-[#7A5E2C]">
                 <span>Privilege Discount ({settings.membershipDiscountPercent}%)</span>
                 <span className="tabular-nums">−{formatINR(membershipDiscount)}</span>
               </div>
             )}
 
             {couponDiscount > 0 && (
-              <div className="flex justify-between text-sm text-[#A6844B]">
+              <div className="flex justify-between text-sm text-[#7A5E2C]">
                 <span>Coupon ({appliedCoupon?.code})</span>
                 <span className="tabular-nums">−{formatINR(couponDiscount)}</span>
               </div>

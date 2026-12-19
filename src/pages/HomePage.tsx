@@ -7,23 +7,29 @@ import {
 } from '../data/seed';
 import { AppRoute, Product, SiteSettings } from '../types';
 import { getInstagramUrl } from '../lib/socialLinks';
-import heroSlide0 from '../assets/images/hero_couple_campaign_1797461442309.jpg';
-
 const HERO_SLIDES = [
   {
-    src: heroSlide0,
+    src: '/assets/optimized/hero_couple_campaign_1797461442309-960.webp',
+    srcSet:
+      '/assets/optimized/hero_couple_campaign_1797461442309-640.webp 640w, /assets/optimized/hero_couple_campaign_1797461442309-960.webp 960w, /assets/optimized/hero_couple_campaign_1797461442309-1376.webp 1376w',
     alt: 'VALOREVITAE luxury fashion duo in golden-hour stone colonnade',
   },
   {
-    src: '/src/assets/images/hero_couple_terrace_1797461644854.jpg',
+    src: '/assets/optimized/hero_couple_terrace_1797461644854-960.webp',
+    srcSet:
+      '/assets/optimized/hero_couple_terrace_1797461644854-640.webp 640w, /assets/optimized/hero_couple_terrace_1797461644854-960.webp 960w, /assets/optimized/hero_couple_terrace_1797461644854-1376.webp 1376w',
     alt: 'VALOREVITAE sandstone terrace luxury couple campaign',
   },
   {
-    src: '/src/assets/images/hero_couple_atelier_1797461643105.jpg',
+    src: '/assets/optimized/hero_couple_atelier_1797461643105-960.webp',
+    srcSet:
+      '/assets/optimized/hero_couple_atelier_1797461643105-640.webp 640w, /assets/optimized/hero_couple_atelier_1797461643105-960.webp 960w, /assets/optimized/hero_couple_atelier_1797461643105-1376.webp 1376w',
     alt: 'VALOREVITAE minimalist travertine gallery luxury duo',
   },
   {
-    src: '/src/assets/images/hero_couple_courtyard_1797461646191.jpg',
+    src: '/assets/optimized/hero_couple_courtyard_1797461646191-960.webp',
+    srcSet:
+      '/assets/optimized/hero_couple_courtyard_1797461646191-640.webp 640w, /assets/optimized/hero_couple_courtyard_1797461646191-960.webp 960w, /assets/optimized/hero_couple_courtyard_1797461646191-1376.webp 1376w',
     alt: 'VALOREVITAE dusk limestone courtyard luxury fashion editorial',
   },
 ];
@@ -53,7 +59,7 @@ const UPCOMING_MAISON_LINES = [
     title: 'Perfumes',
     kicker: 'Fine Fragrance · Coming Soon',
     subtitle: 'Architectural glass flacons housing smoky oud, neroli, and warm amber extracts.',
-    image: '/src/assets/images/valorevitae_perfumes_editorial_1797463757592.jpg',
+    image: '/assets/optimized/valorevitae_perfumes_editorial_1797463757592.webp',
     alt: 'VALOREVITAE faceted crystal perfume flacon with matte obsidian cap on travertine stone',
   },
   {
@@ -61,7 +67,7 @@ const UPCOMING_MAISON_LINES = [
     title: 'Handbags',
     kicker: 'Leather Goods · Coming Soon',
     subtitle: 'Structured full-grain calfskin silhouettes finished with brushed champagne hardware.',
-    image: '/src/assets/images/valorevitae_handbags_editorial_1797463758377.jpg',
+    image: '/assets/optimized/valorevitae_handbags_editorial_1797463758377.webp',
     alt: 'VALOREVITAE structured black leather top-handle handbag on warm travertine plinth',
   },
   {
@@ -69,7 +75,7 @@ const UPCOMING_MAISON_LINES = [
     title: 'Accessories',
     kicker: 'Atelier Accents · Coming Soon',
     subtitle: 'Printed silk-twill scarves, obsidian leather belts, and sculpted acetate eyewear.',
-    image: '/src/assets/images/valorevitae_accessories_editorial_1797463759673.jpg',
+    image: '/assets/optimized/valorevitae_accessories_editorial_1797463759673.webp',
     alt: 'VALOREVITAE silk scarf, obsidian leather belt with brass buckle, and tortoiseshell sunglasses',
   },
 ] as const;
@@ -156,6 +162,8 @@ export function HomePage({
               {(idx === 0 || loadedSlides.includes(idx)) && (
                 <img
                   src={slide.src}
+                  srcSet={slide.srcSet}
+                  sizes="100vw"
                   alt={slide.alt}
                   width={1376}
                   height={768}
@@ -209,7 +217,7 @@ export function HomePage({
       <section className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
         <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/12 pb-6">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#A6844B]">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
               Curated Wardrobe
             </p>
             <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium">
@@ -218,7 +226,7 @@ export function HomePage({
           </div>
           <button
             onClick={() => onNavigate('shop')}
-            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#111111] hover:text-[#A6844B] cursor-pointer luxury-transition"
+            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition"
           >
             View All <ArrowRight className="h-3.5 w-3.5" />
           </button>
@@ -228,8 +236,12 @@ export function HomePage({
           {/* Men's Casual Shirts */}
           <div className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[420px]">
             <img
-              src="/assets/aistudio/IMG-20261216-WA0030_b019f252.jpg"
+              src="/assets/optimized/IMG-20261216-WA0030_b019f252.webp"
+              srcSet="/assets/optimized/IMG-20261216-WA0030_b019f252-420.webp 420w, /assets/optimized/IMG-20261216-WA0030_b019f252.webp 720w"
+              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
               alt="VALOREVITAE Men's Casualwear Collection"
+              width={720}
+              height={959}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
@@ -256,8 +268,10 @@ export function HomePage({
           {/* Heritage Signature Shirts */}
           <div className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[420px]">
             <img
-              src="/assets/aistudio/IMG-20261217-WA0001_b3b77868.jpg"
+              src="/assets/optimized/IMG-20261217-WA0001_b3b77868.webp"
               alt="VALOREVITAE Signature Series luxury editorial campaign"
+              width={800}
+              height={450}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
@@ -284,10 +298,10 @@ export function HomePage({
           {/* Woman Exclusive Collection — Coming Soon */}
           <div className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[420px] md:col-span-2 lg:col-span-1">
             <img
-              src="/src/assets/images/woman_monochrome_coord_1797457005997.jpg"
+              src="/assets/optimized/woman_monochrome_coord_1797457005997.webp"
               alt="VALOREVITAE Woman tailored monochrome monogram co-ord set preview"
-              width={896}
-              height={1200}
+              width={720}
+              height={964}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
@@ -319,14 +333,14 @@ export function HomePage({
       <section id="upcoming-collections" className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
         <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/12 pb-6">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#A6844B]">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
               Maison Expansion · Arriving Soon
             </p>
             <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium text-balance">
               Perfumes, Handbags &amp; Accessories
             </h2>
           </div>
-          <p className="text-xs uppercase tracking-[0.18em] text-[#292929]/65 whitespace-nowrap shrink-0">
+          <p className="text-xs uppercase tracking-[0.18em] text-[#292929]/75 whitespace-nowrap shrink-0">
             Private Preview
           </p>
         </div>
@@ -343,8 +357,8 @@ export function HomePage({
                   <img
                     src={item.image}
                     alt={item.alt}
-                    width={896}
-                    height={1200}
+                    width={720}
+                    height={964}
                     loading="lazy"
                     decoding="async"
                     referrerPolicy="no-referrer"
@@ -386,7 +400,7 @@ export function HomePage({
         {selectedUpcoming && (
           <div className="mt-8 border border-[#111111]/15 bg-[#ECE6DA]/65 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-vv-fade">
             <div className="max-w-lg">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-[#A6844B]">
+              <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
                 {selectedUpcoming} · Coming Soon
               </p>
               <h3 className="mt-1 font-editorial text-2xl sm:text-3xl font-medium text-[#111111]">
@@ -438,10 +452,10 @@ export function HomePage({
         <div className="mx-auto grid max-w-7xl grid-cols-1 lg:grid-cols-2 items-stretch">
           <div className="relative min-h-[380px] lg:min-h-[520px] overflow-hidden">
             <img
-              src="/src/assets/images/signature_white_collar_shirt_1797461798273.jpg"
+              src="/assets/optimized/signature_white_collar_shirt_1797461798273.webp"
               alt="VALOREVITAE pure white tailored shirt with woven obsidian-and-gold collar brand label"
-              width={1024}
-              height={1024}
+              width={720}
+              height={720}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
@@ -498,7 +512,7 @@ export function HomePage({
       {/* 5. Brand Philosophy & Why VALOREVITAE */}
       <section className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-[11px] uppercase tracking-[0.26em] text-[#A6844B]">
+          <p className="text-[11px] uppercase tracking-[0.26em] text-[#7A5E2C]">
             Brand Philosophy
           </p>
           <h2 className="mt-3 font-editorial text-4xl sm:text-5xl font-medium text-balance">
@@ -519,7 +533,7 @@ export function HomePage({
             { num: '06', title: 'Complete Lifestyle Vision', desc: 'Soon expanding beyond apparel into fine Perfumes, structured calfskin Handbags, and curated Accessories.' },
           ].map((item) => (
             <div key={item.num} className="space-y-2">
-              <span className="font-editorial text-xl text-[#A6844B] tabular-nums">{item.num}.</span>
+              <span className="font-editorial text-xl text-[#7A5E2C] tabular-nums">{item.num}.</span>
               <h3 className="font-editorial text-2xl font-medium text-[#111111]">{item.title}</h3>
               <p className="text-sm text-[#292929]/75 leading-relaxed">{item.desc}</p>
             </div>
@@ -528,7 +542,7 @@ export function HomePage({
 
         <div className="mt-12 border border-[#111111]/15 bg-[#ECE6DA]/65 px-6 py-6 sm:px-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#A6844B]">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
               Next Chapter · Coming Soon
             </p>
             <p className="mt-1 font-editorial text-2xl font-medium text-[#111111]">
@@ -587,7 +601,7 @@ export function HomePage({
       <section className="mx-auto max-w-7xl px-6 pb-20 lg:px-8">
         <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#A6844B]">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
               Editorial Journal · Shop The Look
             </p>
             <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium">
@@ -598,7 +612,7 @@ export function HomePage({
             href={getInstagramUrl(settings.instagramUrl)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#111111] hover:text-[#A6844B] luxury-transition"
+            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#111111] hover:text-[#7A5E2C] luxury-transition"
           >
             <Instagram className="h-4 w-4" />
             Follow on Instagram
@@ -624,6 +638,8 @@ export function HomePage({
                 <img
                   src={look.src}
                   alt={`VALOREVITAE ${look.label} editorial look ${idx + 1}`}
+                  width={420}
+                  height={560}
                   loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
@@ -646,7 +662,7 @@ export function HomePage({
       {/* 8. Newsletter */}
       <section className="border-t border-[#111111]/12 bg-[#ECE6DA]/60 px-6 py-20 lg:px-8">
         <div className="mx-auto max-w-xl text-center">
-          <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+          <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
             Private Dispatches
           </p>
           <h2 className="mt-2 font-editorial text-3xl sm:text-4xl font-medium">

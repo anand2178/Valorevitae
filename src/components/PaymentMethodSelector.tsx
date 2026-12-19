@@ -180,7 +180,7 @@ export function PaymentMethodSelector({
               />
               <Icon
                 className={`h-4 w-4 shrink-0 mt-0.5 ${
-                  isDark ? 'text-[#C5A46D]' : 'text-[#A6844B]'
+                  isDark ? 'text-[#C5A46D]' : 'text-[#7A5E2C]'
                 }`}
               />
               <div className="flex-1 min-w-0">
@@ -193,7 +193,7 @@ export function PaymentMethodSelector({
                 </p>
                 <p
                   className={`text-xs mt-0.5 ${
-                    isDark ? 'text-[#F6F2EA]/60' : 'text-[#292929]/65'
+                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
                   }`}
                 >
                   {opt.subtitle}
@@ -210,7 +210,7 @@ export function PaymentMethodSelector({
                 <div>
                   <p
                     className={`text-[10px] uppercase tracking-[0.16em] mb-2 ${
-                      isDark ? 'text-[#F6F2EA]/65' : 'text-[#292929]/70'
+                      isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
                     }`}
                   >
                     Select UPI App
@@ -231,7 +231,7 @@ export function PaymentMethodSelector({
                 <div>
                   <label
                     className={`block text-[10px] uppercase tracking-[0.16em] mb-1.5 ${
-                      isDark ? 'text-[#F6F2EA]/65' : 'text-[#292929]/70'
+                      isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
                     }`}
                   >
                     UPI ID / VPA (Optional)
@@ -249,7 +249,7 @@ export function PaymentMethodSelector({
                     }`}
                   />
                   {upiId.trim() && !UPI_ID_REGEX.test(upiId.trim()) && (
-                    <p className="mt-1 text-[11px] text-[#A6844B]">
+                    <p className={`mt-1 text-[11px] ${isDark ? 'text-[#C5A46D]' : 'text-[#7A5E2C]'}`}>
                       Enter a valid UPI ID format such as name@bank.
                     </p>
                   )}
@@ -265,7 +265,7 @@ export function PaymentMethodSelector({
               >
                 <p
                   className={`text-[10px] uppercase tracking-[0.16em] ${
-                    isDark ? 'text-[#F6F2EA]/65' : 'text-[#292929]/70'
+                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
                   }`}
                 >
                   Debit Card Network
@@ -284,10 +284,10 @@ export function PaymentMethodSelector({
                 </div>
                 <p
                   className={`text-[11px] flex items-start gap-1.5 leading-relaxed ${
-                    isDark ? 'text-[#F6F2EA]/60' : 'text-[#292929]/70'
+                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
                   }`}
                 >
-                  <Lock className="h-3 w-3 shrink-0 mt-0.5 text-[#A6844B]" />
+                  <Lock className={`h-3 w-3 shrink-0 mt-0.5 ${isDark ? 'text-[#C5A46D]' : 'text-[#7A5E2C]'}`} />
                   Card numbers and CVV are entered only during encrypted gateway authorization and are never stored on our servers.
                 </p>
               </div>
@@ -301,7 +301,7 @@ export function PaymentMethodSelector({
               >
                 <p
                   className={`text-[10px] uppercase tracking-[0.16em] ${
-                    isDark ? 'text-[#F6F2EA]/65' : 'text-[#292929]/70'
+                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
                   }`}
                 >
                   Credit Card Network
@@ -320,10 +320,10 @@ export function PaymentMethodSelector({
                 </div>
                 <p
                   className={`text-[11px] flex items-start gap-1.5 leading-relaxed ${
-                    isDark ? 'text-[#F6F2EA]/60' : 'text-[#292929]/70'
+                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
                   }`}
                 >
-                  <Lock className="h-3 w-3 shrink-0 mt-0.5 text-[#A6844B]" />
+                  <Lock className={`h-3 w-3 shrink-0 mt-0.5 ${isDark ? 'text-[#C5A46D]' : 'text-[#7A5E2C]'}`} />
                   Card numbers, expiry, and CVV are handled exclusively via encrypted 3D Secure gateway authorization and never stored.
                 </p>
               </div>
@@ -337,7 +337,7 @@ export function PaymentMethodSelector({
               >
                 <label
                   className={`block text-[10px] uppercase tracking-[0.16em] ${
-                    isDark ? 'text-[#F6F2EA]/65' : 'text-[#292929]/70'
+                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
                   }`}
                 >
                   Select Bank
@@ -368,7 +368,7 @@ export function PaymentMethodSelector({
               >
                 <p
                   className={`text-[10px] uppercase tracking-[0.16em] ${
-                    isDark ? 'text-[#F6F2EA]/65' : 'text-[#292929]/70'
+                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
                   }`}
                 >
                   Select Wallet

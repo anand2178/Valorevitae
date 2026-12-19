@@ -258,7 +258,7 @@ export function ProductDetailPage({
         {/* Right: Contiguous Purchase Module */}
         <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#A6844B]">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
               Men&apos;s Collection · {product.subcategory}
             </p>
             <h1 className="mt-2 font-editorial text-3xl sm:text-4xl font-medium leading-tight">
@@ -271,10 +271,10 @@ export function ProductDetailPage({
                   <span className="text-2xl font-medium text-[#111111]">
                     {formatINR(memberPrice)}
                   </span>
-                  <span className="text-base text-[#292929]/50 line-through">
+                  <span className="text-base text-[#292929]/75 line-through">
                     {formatINR(effectivePrice)}
                   </span>
-                  <span className="text-[11px] uppercase tracking-[0.16em] text-[#A6844B]">
+                  <span className="text-[11px] uppercase tracking-[0.16em] text-[#7A5E2C]">
                     Privilege Price (−{settings.membershipDiscountPercent}%)
                   </span>
                 </>
@@ -284,19 +284,19 @@ export function ProductDetailPage({
                     {formatINR(effectivePrice)}
                   </span>
                   {product.discountPrice && product.discountPrice < product.price && (
-                    <span className="text-base text-[#292929]/50 line-through">
+                    <span className="text-base text-[#292929]/75 line-through">
                       {formatINR(product.price)}
                     </span>
                   )}
                 </>
               )}
             </div>
-            <p className="mt-1 text-xs text-[#292929]/60">Inclusive of all taxes.</p>
+            <p className="mt-1 text-xs text-[#292929]/75">Inclusive of all taxes.</p>
 
             {!isMember && product.membershipEligible && (
               <button
                 onClick={onOpenMembership}
-                className="mt-3 inline-flex items-center gap-2 text-xs text-[#A6844B] hover:text-[#111111] cursor-pointer luxury-transition"
+                className="mt-3 inline-flex items-center gap-2 text-xs text-[#7A5E2C] hover:text-[#111111] cursor-pointer luxury-transition"
               >
                 <Crown className="h-3.5 w-3.5" />
                 <span>
@@ -350,7 +350,7 @@ export function ProductDetailPage({
               </p>
               <button
                 onClick={() => setSizeGuideOpen(true)}
-                className="inline-flex items-center gap-1.5 text-xs underline text-[#111111] hover:text-[#A6844B] cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs underline text-[#111111] hover:text-[#7A5E2C] cursor-pointer"
               >
                 <Ruler className="h-3.5 w-3.5" />
                 Size Guide
@@ -368,7 +368,7 @@ export function ProductDetailPage({
                       selectedSize === size
                         ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
                         : avail <= 0
-                        ? 'border-[#111111]/15 text-[#292929]/45 line-through hover:border-[#111111]/50'
+                        ? 'border-[#111111]/15 text-[#292929]/75 line-through hover:border-[#111111]/50'
                         : 'border-[#111111]/25 text-[#111111] hover:border-[#111111]'
                     }`}
                   >
@@ -410,7 +410,7 @@ export function ProductDetailPage({
                 selectedSizeStock <= 0
                   ? 'text-red-700 font-medium'
                   : selectedSizeStock <= 5 || product.isLimitedStock
-                  ? 'text-[#A6844B] font-medium'
+                  ? 'text-[#7A5E2C] font-medium'
                   : 'text-[#292929]/70'
               }`}
             >
@@ -458,7 +458,7 @@ export function ProductDetailPage({
               <div className="border border-[#111111]/20 bg-[#ECE6DA]/60 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#111111] font-medium">
-                    <Bell className="h-3.5 w-3.5 text-[#A6844B]" />
+                    <Bell className="h-3.5 w-3.5 text-[#7A5E2C]" />
                     Notify Me When Size {selectedSize} Restocks
                   </p>
                   <button
@@ -506,7 +506,7 @@ export function ProductDetailPage({
 
           {/* Delivery Info */}
           <div className="flex items-start gap-3 border-t border-[#111111]/12 pt-5 text-xs text-[#292929]/80">
-            <Truck className="h-4 w-4 text-[#A6844B] shrink-0 mt-0.5" />
+            <Truck className="h-4 w-4 text-[#7A5E2C] shrink-0 mt-0.5" />
             <div>
               <p className="font-medium text-[#111111]">Estimated Delivery: 4–6 Business Days</p>
               <p className="mt-0.5">
@@ -555,7 +555,7 @@ export function ProductDetailPage({
           {/* Summary + Submission Form */}
           <div className="lg:col-span-5 space-y-6">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.22em] text-[#A6844B]">
+              <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
                 Client Perspective
               </p>
               <h2 className="mt-1 font-editorial text-3xl font-medium">
@@ -579,7 +579,7 @@ export function ProductDetailPage({
                 </div>
                 {topFit && (
                   <div className="text-right">
-                    <p className="text-[10px] uppercase tracking-[0.16em] text-[#A6844B]">
+                    <p className="text-[10px] uppercase tracking-[0.16em] text-[#7A5E2C]">
                       Fit Consensus
                     </p>
                     <p className="text-sm font-medium mt-0.5">{topFit}</p>
@@ -724,11 +724,11 @@ export function ProductDetailPage({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-3">
                       <span className="font-medium text-sm">{rev.authorName}</span>
-                      <span className="text-[10px] uppercase tracking-[0.14em] text-[#A6844B]">
+                      <span className="text-[10px] uppercase tracking-[0.14em] text-[#7A5E2C]">
                         Fit: {rev.fitRating}
                       </span>
                     </div>
-                    <span className="text-xs text-[#292929]/55">
+                    <span className="text-xs text-[#292929]/75">
                       {new Date(rev.createdAt).toLocaleDateString('en-IN', {
                         day: '2-digit',
                         month: 'short',
@@ -759,7 +759,7 @@ export function ProductDetailPage({
       {/* Related Products */}
       {relatedProducts.length > 0 && (
         <section className="mt-24 border-t border-[#111111]/12 pt-14">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-[#A6844B]">
+          <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
             Complementary Pieces
           </p>
           <h2 className="mt-1 font-editorial text-3xl font-medium mb-8">

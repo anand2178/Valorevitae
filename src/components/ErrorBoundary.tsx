@@ -24,7 +24,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#111111] flex items-center justify-center px-6">
           <div className="max-w-md border border-[#111111]/20 bg-white/80 p-8 text-center space-y-4">
-            <p className="text-[11px] uppercase tracking-[0.24em] text-[#A6844B]">
+            <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
               VALOREVITAE Atelier
             </p>
             <h1 className="font-editorial text-3xl font-medium">

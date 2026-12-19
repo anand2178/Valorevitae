@@ -12,6 +12,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: 'script-defer',
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'og-preview.jpg'],
         manifest: {
           id: '/',
@@ -115,6 +116,35 @@ export default defineConfig(() => {
           }
         },
       },
+      // Inlines the single small compiled stylesheet (~9 KB gzipped) into index.html
+      // during production builds so no render-blocking CSS request delays LCP.
+      {
+        name: 'inline-compiled-css',
+        apply: 'build',
+        enforce: 'post',
+        transformIndexHtml(html, ctx) {
+          if (!ctx.bundle) return html;
+          let updated = html;
+          for (const [fileName, chunk] of Object.entries(ctx.bundle)) {
+            if (chunk.type === 'asset' && fileName.endsWith('.css')) {
+              const escaped = fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              const linkRe = new RegExp(
+                `<link\\b[^>]*rel=["']stylesheet["'][^>]*href=["']\\/${escaped}["'][^>]*>\\s*`,
+                'i'
+              );
+              if (linkRe.test(updated)) {
+                const css =
+                  typeof chunk.source === 'string'
+                    ? chunk.source
+                    : Buffer.from(chunk.source).toString('utf8');
+                updated = updated.replace(linkRe, () => `<style>${css}</style>\n    `);
+                delete ctx.bundle[fileName];
+              }
+            }
+          }
+          return updated;
+        },
+      },
     ],
     build: {
       chunkSizeWarningLimit: 600,
@@ -134,7 +164,7 @@ export default defineConfig(() => {
               },
               {
                 name: 'vendor-firebase-firestore',
-                test: /[\\/]node_modules[\\/](?:@firebase[\\/]firestore|firebase[\\/]firestore|@grpc)[\\/]/,
+                test: /[\\/]node_modules[\\/](?:@firebase[\\/]firestore(?:-lite)?|firebase[\\/]firestore(?:[\\/]lite)?|@grpc)[\\/]/,
                 priority: 20,
               },
               {

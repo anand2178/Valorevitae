@@ -80,6 +80,9 @@ export function MembershipCard({
             <img
               src={BRAND_LOGO_URL}
               alt="VALOREVITAE Crest"
+              width={192}
+              height={164}
+              decoding="async"
               referrerPolicy="no-referrer"
               className="h-10 w-10 object-contain rounded-sm bg-black"
             />
@@ -107,7 +110,7 @@ export function MembershipCard({
         {/* Bottom row */}
         <div className="relative z-10 flex items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#F6F2EA]/50">
+            <p className="text-[10px] uppercase tracking-[0.18em] text-[#F6F2EA]/75">
               Member
             </p>
             <p className="font-editorial text-lg sm:text-2xl text-[#F6F2EA] tracking-wide truncate max-w-[230px]">
@@ -155,14 +158,14 @@ export function MembershipCard({
         <div className="mt-3 flex items-center gap-4 text-xs">
           <button
             onClick={handleDownloadJson}
-            className="inline-flex items-center gap-1.5 text-[#111111] hover:text-[#A6844B] uppercase tracking-[0.14em] cursor-pointer luxury-transition"
+            className="inline-flex items-center gap-1.5 text-[#111111] hover:text-[#7A5E2C] uppercase tracking-[0.14em] cursor-pointer luxury-transition"
           >
             <Download className="h-3.5 w-3.5" />
             Save Card Details
           </button>
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 text-[#111111] hover:text-[#A6844B] uppercase tracking-[0.14em] cursor-pointer luxury-transition"
+            className="inline-flex items-center gap-1.5 text-[#111111] hover:text-[#7A5E2C] uppercase tracking-[0.14em] cursor-pointer luxury-transition"
           >
             <Printer className="h-3.5 w-3.5" />
             Print Card

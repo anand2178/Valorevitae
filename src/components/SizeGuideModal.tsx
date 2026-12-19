@@ -46,12 +46,12 @@ export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
           <X className="h-5 w-5" />
         </button>
 
-        <p className="text-xs tracking-[0.2em] uppercase text-[#A6844B] mb-1">
+        <p className="text-xs tracking-[0.2em] uppercase text-[#7A5E2C] mb-1">
           Atelier Measurements
         </p>
-        <h3 className="font-editorial text-3xl font-medium mb-4">
+        <h2 className="font-editorial text-3xl font-medium mb-4">
           Men&apos;s Casualwear Size Guide
-        </h3>
+        </h2>
 
         <p className="text-xs text-[#292929]/80 mb-5">
           All measurements are listed in inches. If you fall between two sizes, we recommend selecting the larger size for a relaxed tailored drape.

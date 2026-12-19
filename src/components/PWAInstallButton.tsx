@@ -54,17 +54,17 @@ export function PWAInstallButton({ variant = 'dark' }: { variant?: 'dark' | 'lig
               type="button"
               onClick={() => setShowGuide(false)}
               aria-label="Close install instructions"
-              className="absolute right-4 top-4 p-1 text-[#111111]/60 hover:text-[#111111] cursor-pointer"
+              className="absolute right-4 top-4 p-1 text-[#111111]/75 hover:text-[#111111] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
-            <Smartphone className="h-6 w-6 text-[#A6844B] mb-3" />
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#A6844B]">
+            <Smartphone className="h-6 w-6 text-[#7A5E2C] mb-3" />
+            <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
               Install VALOREVITAE
             </p>
-            <h3 className="mt-1 font-editorial text-2xl font-medium">
+            <h2 className="mt-1 font-editorial text-2xl font-medium">
               Add to Your Home Screen
-            </h3>
+            </h2>
             {isIOS ? (
               <ol className="mt-3 space-y-2 text-xs text-[#292929]/80 leading-relaxed list-decimal list-inside">
                 <li>Tap the <strong>Share</strong> icon in your Safari toolbar.</li>
