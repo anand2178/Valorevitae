@@ -207,7 +207,7 @@ export function AdminDashboardPage({
 
   // Product editor state
   const [newName, setNewName] = useState('');
-  const [newCategory, setNewCategory] = useState<'men'>('men');
+  const [newCategory, setNewCategory] = useState<'men' | 'women'>('men');
   const [newSubcategory, setNewSubcategory] = useState('Casual Shirts');
   const [newPrice, setNewPrice] = useState('1500');
   const [newStock, setNewStock] = useState('20');
@@ -502,10 +502,11 @@ export function AdminDashboardPage({
               />
               <select
                 value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value as 'men')}
+                onChange={(e) => setNewCategory(e.target.value as 'men' | 'women')}
                 className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
               >
                 <option value="men">Men</option>
+                <option value="women">Women</option>
               </select>
               <input
                 placeholder="Subcategory (e.g. Casual Shirts)"

@@ -272,16 +272,29 @@ export default function App() {
     let cancelled = false;
 
     async function loadPublic() {
+      let dbBundle: Awaited<ReturnType<typeof getFirebaseDb>>;
       try {
-        const { db, collection, doc, getDoc, getDocs, limit, query } =
-          await getFirebaseDb();
-        if (cancelled) return;
-        const removedIds = new Set([
-          'vv-sandstone-linen-overshirt',
-          'vv-obsidian-tailored-trousers',
-        ]);
-        const pSnap = await getDocs(query(collection(db, 'products'), limit(100)));
-        if (cancelled) return;
+        dbBundle = await getFirebaseDb();
+      } catch (err) {
+        console.warn('Using bundled catalog until Firestore initializes.', err);
+        return;
+      }
+      if (cancelled) return;
+      const { db, collection, doc, getDoc, getDocs, limit, query } = dbBundle;
+      const removedIds = new Set([
+        'vv-sandstone-linen-overshirt',
+        'vv-obsidian-tailored-trousers',
+      ]);
+
+      const [productsRes, reviewsRes, settingsRes] = await Promise.allSettled([
+        getDocs(query(collection(db, 'products'), limit(100))),
+        getDocs(query(collection(db, 'reviews'), limit(100))),
+        getDoc(doc(db, 'settings', 'global')),
+      ]);
+      if (cancelled) return;
+
+      if (productsRes.status === 'fulfilled') {
+        const pSnap = productsRes.value;
         if (!pSnap.empty) {
           const remoteProducts = pSnap.docs
             .map((d) => {
@@ -326,25 +339,20 @@ export default function App() {
           );
           setProducts([...missingSeeds, ...remoteProducts]);
         }
-      } catch (err) {
-        console.warn('Using bundled catalog until Firestore products are synced.', err);
+      } else {
+        console.warn('Using bundled catalog until Firestore products are synced.', productsRes.reason);
       }
 
-      try {
-        const { db, collection, getDocs, limit, query } = await getFirebaseDb();
-        if (cancelled) return;
-        const rSnap = await getDocs(query(collection(db, 'reviews'), limit(100)));
-        const list = rSnap.docs.map((d) => d.data() as ProductReview);
+      if (reviewsRes.status === 'fulfilled') {
+        const list = reviewsRes.value.docs.map((d) => d.data() as ProductReview);
         list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         setReviews(list);
-      } catch (err) {
-        console.warn('Unable to fetch reviews right now.', err);
+      } else {
+        console.warn('Unable to fetch reviews right now.', reviewsRes.reason);
       }
 
-      try {
-        const { db, doc, getDoc } = await getFirebaseDb();
-        if (cancelled) return;
-        const sSnap = await getDoc(doc(db, 'settings', 'global'));
+      if (settingsRes.status === 'fulfilled') {
+        const sSnap = settingsRes.value;
         if (sSnap.exists()) {
           const remote = sSnap.data() as Partial<SiteSettings>;
           const legacyAnnouncement =
@@ -371,8 +379,8 @@ export default function App() {
                 : remote.membershipDurationMonths,
           });
         }
-      } catch (err) {
-        console.warn('Using default settings until configured.', err);
+      } else {
+        console.warn('Using default settings until configured.', settingsRes.reason);
       }
     }
 
@@ -593,99 +601,109 @@ export default function App() {
         }
       };
 
-      // Ensure user profile exists
-      try {
-        const uRef = doc(db, 'users', user.uid);
-        const uSnap = await getDoc(uRef);
-        if (!uSnap.exists()) {
-          const now = new Date().toISOString();
-          await setDoc(uRef, {
-            uid: user.uid,
-            email: (user.email || '').slice(0, 200),
-            displayName: (user.displayName || 'Customer').slice(0, 120),
-            phone: '',
-            whatsappNumber: '',
-            whatsappConsent: false,
-            addresses: [],
-            wishlist,
-            role: 'customer',
-            createdAt: now,
-            updatedAt: now,
-          });
-        } else {
-          const data = uSnap.data();
-          const remoteWishlist = Array.isArray(data.wishlist) ? (data.wishlist as string[]) : [];
-          if (remoteWishlist.length > 0 || wishlist.length > 0) {
-            const mergedWishlist = Array.from(new Set([...wishlist, ...remoteWishlist])).slice(0, 100);
-            setWishlist(mergedWishlist);
-            if (mergedWishlist.length > remoteWishlist.length) {
-              updateDoc(uRef, {
-                wishlist: mergedWishlist,
-                updatedAt: new Date().toISOString(),
-              }).catch(() => {});
+      const profileTask = (async () => {
+        try {
+          const uRef = doc(db, 'users', user.uid);
+          const uSnap = await getDoc(uRef);
+          if (!uSnap.exists()) {
+            const now = new Date().toISOString();
+            await setDoc(uRef, {
+              uid: user.uid,
+              email: (user.email || '').slice(0, 200),
+              displayName: (user.displayName || 'Customer').slice(0, 120),
+              phone: '',
+              whatsappNumber: '',
+              whatsappConsent: false,
+              addresses: [],
+              wishlist,
+              role: 'customer',
+              createdAt: now,
+              updatedAt: now,
+            });
+          } else {
+            const data = uSnap.data();
+            const remoteWishlist = Array.isArray(data.wishlist) ? (data.wishlist as string[]) : [];
+            if (remoteWishlist.length > 0 || wishlist.length > 0) {
+              const mergedWishlist = Array.from(new Set([...wishlist, ...remoteWishlist])).slice(0, 100);
+              setWishlist(mergedWishlist);
+              if (mergedWishlist.length > remoteWishlist.length) {
+                updateDoc(uRef, {
+                  wishlist: mergedWishlist,
+                  updatedAt: new Date().toISOString(),
+                }).catch(() => {});
+              }
+            }
+            if (Array.isArray(data.addresses)) {
+              setSavedAddresses((data.addresses as SavedAddress[]).slice(0, 8));
             }
           }
-          if (Array.isArray(data.addresses)) {
-            setSavedAddresses((data.addresses as SavedAddress[]).slice(0, 8));
-          }
-        }
-      } catch (err) {
-        logCollectionError(err, OperationType.WRITE, `users/${user.uid}`);
-      }
-
-      // Load orders
-      try {
-        const oQuery = adminFlag
-          ? query(collection(db, 'orders'), limit(100))
-          : query(collection(db, 'orders'), where('userId', '==', user.uid), limit(50));
-        const oSnap = await getDocs(oQuery);
-        const list = oSnap.docs.map((d) => d.data() as Order);
-        list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-        setOrders(list);
-      } catch (err) {
-        logCollectionError(err, OperationType.LIST, 'orders');
-      }
-
-      // Load memberships
-      try {
-        const mQuery = adminFlag
-          ? query(collection(db, 'memberships'), limit(100))
-          : query(collection(db, 'memberships'), where('userId', '==', user.uid), limit(20));
-        const mSnap = await getDocs(mQuery);
-        const list = mSnap.docs.map((d) => d.data() as Membership);
-        list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-        setMemberships(list);
-      } catch (err) {
-        logCollectionError(err, OperationType.LIST, 'memberships');
-      }
-
-      // Admin-only collections
-      if (adminFlag) {
-        try {
-          const cSnap = await getDocs(query(collection(db, 'coupons'), limit(50)));
-          if (!cSnap.empty) {
-            setCoupons(cSnap.docs.map((d) => d.data() as Coupon));
-          }
         } catch (err) {
-          logCollectionError(err, OperationType.LIST, 'coupons');
+          logCollectionError(err, OperationType.WRITE, `users/${user.uid}`);
         }
+      })();
 
+      const ordersTask = (async () => {
         try {
-          const nSnap = await getDocs(query(collection(db, 'newsletter'), limit(100)));
-          setSubscribers(
-            nSnap.docs.map((d) => ({ id: d.id, ...(d.data() as { email: string; createdAt: string }) }))
-          );
+          const oQuery = adminFlag
+            ? query(collection(db, 'orders'), limit(100))
+            : query(collection(db, 'orders'), where('userId', '==', user.uid), limit(50));
+          const oSnap = await getDocs(oQuery);
+          const list = oSnap.docs.map((d) => d.data() as Order);
+          list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          setOrders(list);
         } catch (err) {
-          logCollectionError(err, OperationType.LIST, 'newsletter');
+          logCollectionError(err, OperationType.LIST, 'orders');
         }
+      })();
 
+      const membershipsTask = (async () => {
         try {
-          const iSnap = await getDocs(query(collection(db, 'inquiries'), limit(100)));
-          setInquiries(iSnap.docs.map((d) => d.data() as ContactInquiry));
+          const mQuery = adminFlag
+            ? query(collection(db, 'memberships'), limit(100))
+            : query(collection(db, 'memberships'), where('userId', '==', user.uid), limit(20));
+          const mSnap = await getDocs(mQuery);
+          const list = mSnap.docs.map((d) => d.data() as Membership);
+          list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          setMemberships(list);
         } catch (err) {
-          logCollectionError(err, OperationType.LIST, 'inquiries');
+          logCollectionError(err, OperationType.LIST, 'memberships');
         }
-      }
+      })();
+
+      const adminTasks: Promise<void>[] = adminFlag
+        ? [
+            (async () => {
+              try {
+                const cSnap = await getDocs(query(collection(db, 'coupons'), limit(50)));
+                if (!cSnap.empty) {
+                  setCoupons(cSnap.docs.map((d) => d.data() as Coupon));
+                }
+              } catch (err) {
+                logCollectionError(err, OperationType.LIST, 'coupons');
+              }
+            })(),
+            (async () => {
+              try {
+                const nSnap = await getDocs(query(collection(db, 'newsletter'), limit(100)));
+                setSubscribers(
+                  nSnap.docs.map((d) => ({ id: d.id, ...(d.data() as { email: string; createdAt: string }) }))
+                );
+              } catch (err) {
+                logCollectionError(err, OperationType.LIST, 'newsletter');
+              }
+            })(),
+            (async () => {
+              try {
+                const iSnap = await getDocs(query(collection(db, 'inquiries'), limit(100)));
+                setInquiries(iSnap.docs.map((d) => d.data() as ContactInquiry));
+              } catch (err) {
+                logCollectionError(err, OperationType.LIST, 'inquiries');
+              }
+            })(),
+          ]
+        : [];
+
+      await Promise.allSettled([profileTask, ordersTask, membershipsTask, ...adminTasks]);
     }
 
     loadAuthedData().catch((err) => {

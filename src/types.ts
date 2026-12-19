@@ -1,4 +1,4 @@
-export type ProductCategory = 'men';
+export type ProductCategory = 'men' | 'women';
 
 export interface ProductColor {
   name: string;

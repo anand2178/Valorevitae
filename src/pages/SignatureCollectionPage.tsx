@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Check, Crown, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { AppRoute, Product, SiteSettings } from '../types';
 import { ProductCard } from '../components/ProductCard';
 
@@ -13,19 +13,11 @@ interface SignatureCollectionPageProps {
   onToggleWishlist: (id: string) => void;
   onQuickAdd: (product: Product, size: string, color?: string) => void;
   onViewProduct: (product: Product) => void;
-  onSubscribeWaitlist: (email: string) => Promise<void>;
-  onNavigate: (route: AppRoute) => void;
+  onSubscribeWaitlist?: (email: string) => Promise<void>;
+  onNavigate?: (route: AppRoute) => void;
 }
 
 type SignatureTab = 'mens-exclusive' | 'woman-exclusive';
-
-const WOMAN_SIGNATURE_SILHOUETTES = [
-  'Structured Atelier Blazers',
-  'Silk-Linen Evening Shirts',
-  'High-Waist Tailored Trousers',
-  'Architectural Draped Gowns',
-  'Monochrome Monogram Co-ord Sets',
-];
 
 export function SignatureCollectionPage({
   products,
@@ -37,21 +29,19 @@ export function SignatureCollectionPage({
   onToggleWishlist,
   onQuickAdd,
   onViewProduct,
-  onSubscribeWaitlist,
-  onNavigate,
 }: SignatureCollectionPageProps) {
   const [activeTab, setActiveTab] = useState<SignatureTab>('mens-exclusive');
   const [selectedSize, setSelectedSize] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'newest'>('featured');
   const [showFilters, setShowFilters] = useState(false);
 
-  const [waitlistEmail, setWaitlistEmail] = useState('');
-  const [waitlistStatus, setWaitlistStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [waitlistError, setWaitlistError] = useState<string | null>(null);
+  const activeCategoryFilter = activeTab === 'mens-exclusive' ? 'men' : 'women';
 
-  const mensSignatureProducts = useMemo(() => {
+  const visibleSignatureProducts = useMemo(() => {
     let list = products.filter(
-      (p) => p.subcategory === 'Signature Collection' && p.category === 'men'
+      (p) =>
+        p.subcategory === 'Signature Collection' &&
+        p.category === activeCategoryFilter
     );
 
     if (searchQuery.trim()) {
@@ -73,24 +63,7 @@ export function SignatureCollectionPage({
     if (sortBy === 'newest') list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
     return list;
-  }, [products, searchQuery, selectedSize, sortBy]);
-
-  const handleWaitlistSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!waitlistEmail.trim()) return;
-    setWaitlistStatus('loading');
-    setWaitlistError(null);
-    try {
-      await onSubscribeWaitlist(waitlistEmail.trim());
-      setWaitlistEmail('');
-      setWaitlistStatus('success');
-    } catch (err) {
-      setWaitlistError(
-        err instanceof Error ? err.message : 'Unable to register right now. Please try again.'
-      );
-      setWaitlistStatus('error');
-    }
-  };
+  }, [products, activeCategoryFilter, searchQuery, selectedSize, sortBy]);
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8 min-h-[70vh]">
@@ -116,7 +89,10 @@ export function SignatureCollectionPage({
             type="button"
             role="tab"
             aria-selected={activeTab === 'mens-exclusive'}
-            onClick={() => setActiveTab('mens-exclusive')}
+            onClick={() => {
+              setActiveTab('mens-exclusive');
+              setSelectedSize('ALL');
+            }}
             className={`border px-6 py-3 text-xs uppercase tracking-[0.18em] font-medium cursor-pointer luxury-transition ${
               activeTab === 'mens-exclusive'
                 ? 'border-[#111111] bg-[#111111] text-[#C5A46D]'
@@ -129,7 +105,10 @@ export function SignatureCollectionPage({
             type="button"
             role="tab"
             aria-selected={activeTab === 'woman-exclusive'}
-            onClick={() => setActiveTab('woman-exclusive')}
+            onClick={() => {
+              setActiveTab('woman-exclusive');
+              setSelectedSize('ALL');
+            }}
             className={`border px-6 py-3 text-xs uppercase tracking-[0.18em] font-medium cursor-pointer luxury-transition ${
               activeTab === 'woman-exclusive'
                 ? 'border-[#111111] bg-[#111111] text-[#C5A46D]'
@@ -140,7 +119,7 @@ export function SignatureCollectionPage({
           </button>
         </div>
 
-        {searchQuery && activeTab === 'mens-exclusive' && (
+        {searchQuery && (
           <div className="mt-5 flex items-center gap-3 text-xs">
             <span className="text-[#292929]/70">
               Showing results for &ldquo;{searchQuery}&rdquo;
@@ -155,23 +134,22 @@ export function SignatureCollectionPage({
         )}
       </div>
 
-      {/* Tab 1: Mens Exclusive Collection */}
-      {activeTab === 'mens-exclusive' && (
-        <div>
-          <div className="flex flex-wrap items-center justify-between gap-4 py-6 border-b border-[#111111]/10">
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => setShowFilters(!showFilters)}
-                className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                Filters
-              </button>
-              <span className="text-xs text-[#292929]/75 tabular-nums">
-                {mensSignatureProducts.length}{' '}
-                {mensSignatureProducts.length === 1 ? 'piece' : 'pieces'}
-              </span>
-            </div>
+      {/* Active Signature Division Products */}
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-4 py-6 border-b border-[#111111]/10">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Filters
+            </button>
+            <span className="text-xs text-[#292929]/75 tabular-nums">
+              {visibleSignatureProducts.length}{' '}
+              {visibleSignatureProducts.length === 1 ? 'piece' : 'pieces'}
+            </span>
+          </div>
 
             <select
               aria-label="Sort signature products"
@@ -192,7 +170,10 @@ export function SignatureCollectionPage({
                 Size
               </p>
               <div className="flex flex-wrap gap-2">
-                {['ALL', 'S', 'M', 'L', 'XL', 'XXL'].map((s) => (
+                {(activeTab === 'mens-exclusive'
+                  ? ['ALL', 'S', 'M', 'L', 'XL', 'XXL']
+                  : ['ALL', '26', '28', '30', '32', '34', '36']
+                ).map((s) => (
                   <button
                     key={s}
                     onClick={() => setSelectedSize(s)}
@@ -209,10 +190,12 @@ export function SignatureCollectionPage({
             </div>
           )}
 
-          {mensSignatureProducts.length === 0 ? (
+          {visibleSignatureProducts.length === 0 ? (
             <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/40 px-6">
               <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C] mb-2">
-                Mens Exclusive Collection
+                {activeTab === 'mens-exclusive'
+                  ? 'Mens Exclusive Collection'
+                  : 'Woman Exclusive Collection'}
               </p>
               <h2 className="font-editorial text-3xl font-medium">
                 No pieces match your current filter
@@ -223,7 +206,7 @@ export function SignatureCollectionPage({
             </div>
           ) : (
             <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-              {mensSignatureProducts.map((product) => (
+              {visibleSignatureProducts.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
@@ -237,123 +220,7 @@ export function SignatureCollectionPage({
               ))}
             </div>
           )}
-        </div>
-      )}
-
-      {/* Tab 2: Woman Exclusive Collection */}
-      {activeTab === 'woman-exclusive' && (
-        <div className="mt-10 bg-[#111111] text-[#F6F2EA] border border-[#C5A46D]/30 overflow-hidden">
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-            <div className="lg:col-span-5 relative min-h-[420px] lg:min-h-[560px] bg-[#181818]">
-              <img
-                src="/assets/optimized/woman_exclusive_indian_model_1797455675925.webp"
-                alt="VALOREVITAE Woman Exclusive Collection Indian model wearing burgundy draped gown and ivory bolero"
-                width={720}
-                height={964}
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover object-top"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-              <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between gap-4">
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.24em] text-[#C5A46D]">
-                    Signature Womenswear
-                  </p>
-                  <p className="font-editorial text-2xl text-[#F6F2EA]">
-                    Woman Exclusive Collection
-                  </p>
-                </div>
-                <span className="text-[10px] uppercase tracking-[0.2em] text-[#C5A46D]">
-                  Coming Soon
-                </span>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-center space-y-6">
-              <p className="text-[11px] uppercase tracking-[0.26em] text-[#C5A46D]">
-                Coming Soon · Private Atelier Release
-              </p>
-              <h2 className="font-editorial text-3xl sm:text-5xl font-medium leading-[1.08]">
-                Woman Exclusive Collection
-              </h2>
-              <p className="text-sm sm:text-base text-[#F6F2EA]/75 leading-relaxed max-w-xl">
-                Designed in limited runs with refined monochrome tailoring, draped evening silks, and structured blazers crafted to make every customer feel truly elevated.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs tracking-[0.16em] uppercase text-[#C5A46D]/90 border-t border-b border-[#F6F2EA]/12 py-4">
-                {WOMAN_SIGNATURE_SILHOUETTES.map((item, idx) => (
-                  <span key={item} className="inline-flex items-center gap-4">
-                    <span>{item}</span>
-                    {idx < WOMAN_SIGNATURE_SILHOUETTES.length - 1 && (
-                      <span aria-hidden="true" className="text-[#F6F2EA]/25">
-                        ·
-                      </span>
-                    )}
-                  </span>
-                ))}
-              </div>
-
-              <div className="border border-[#C5A46D]/35 bg-[#181818] p-6">
-                <p className="text-[11px] uppercase tracking-[0.22em] text-[#C5A46D]">
-                  Private Launch List
-                </p>
-                <p className="mt-1 text-xs sm:text-sm text-[#F6F2EA]/70">
-                  Register your email for first-hour notification when the Woman Exclusive Collection opens.
-                </p>
-
-                {waitlistStatus === 'success' ? (
-                  <div className="mt-4 flex items-center gap-2 text-sm text-[#C5A46D]">
-                    <Check className="h-4 w-4" />
-                    <span>You are registered on the Woman Exclusive launch list.</span>
-                  </div>
-                ) : (
-                  <form onSubmit={handleWaitlistSubmit} className="mt-4 flex flex-col sm:flex-row gap-3">
-                    <input
-                      type="email"
-                      required
-                      value={waitlistEmail}
-                      onChange={(e) => setWaitlistEmail(e.target.value)}
-                      placeholder="Enter your email address"
-                      className="flex-1 border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] placeholder:text-[#F6F2EA]/70 focus:outline-none focus:border-[#C5A46D]"
-                    />
-                    <button
-                      type="submit"
-                      disabled={waitlistStatus === 'loading'}
-                      className="bg-[#C5A46D] px-7 py-3 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#F6F2EA] disabled:opacity-60 cursor-pointer luxury-transition whitespace-nowrap"
-                    >
-                      {waitlistStatus === 'loading' ? 'Saving...' : 'Notify Me'}
-                    </button>
-                  </form>
-                )}
-                {waitlistStatus === 'error' && (
-                  <p className="mt-2 text-xs text-red-400">
-                    {waitlistError || 'Unable to register right now. Please try again.'}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4">
-                <button
-                  onClick={() => onNavigate('membership')}
-                  className="inline-flex items-center gap-2 border border-[#C5A46D] px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#C5A46D] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
-                >
-                  <Crown className="h-4 w-4" />
-                  Early Access via Privilege Club (₹{settings.membershipPrice})
-                </button>
-                <button
-                  onClick={() => setActiveTab('mens-exclusive')}
-                  className="inline-flex items-center gap-2 border border-[#F6F2EA]/30 px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:border-[#F6F2EA] cursor-pointer luxury-transition"
-                >
-                  View Mens Exclusive
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -146,7 +146,7 @@ export function CatalogPage({
               Size
             </p>
             <div className="flex flex-wrap gap-2">
-              {['ALL', 'S', 'M', 'L', 'XL', 'XXL'].map((s) => (
+              {['ALL', 'S', 'M', 'L', 'XL', 'XXL', '26', '28', '30', '32', '34', '36'].map((s) => (
                 <button
                   key={s}
                   onClick={() => setSelectedSize(s)}

@@ -28,6 +28,9 @@ const OPTIMIZED_LOCAL_IMAGES = new Set([
   'IMG-20261216-WA0036_7559c616',
   'IMG-20261216-WA0037_e2f09d47',
   'IMG-20261217-WA0001_b3b77868',
+  'IMG-20261219-WA0001_4ba06d22',
+  'IMG-20261219-WA0005_7baf087b',
+  'IMG-20261219-WA0006_040e3c91',
 ]);
 
 export function optimizeLocalImageUrl(url: string): string {
@@ -201,6 +204,85 @@ export const INITIAL_PRODUCTS: Product[] = [
     createdAt: '2026-12-16T13:45:00.000Z',
     updatedAt: '2026-12-16T13:45:00.000Z',
   },
+  {
+    id: 'vv-phoenix-embroidered-signature-jeans',
+    slug: 'phoenix-embroidered-signature-jeans',
+    name: 'Imperial Phoenix Signature Denim',
+    category: 'women',
+    subcategory: 'Signature Collection',
+    price: 4100,
+    description:
+      'A limited-edition VALOREVITAE Woman Signature Collection statement jean showcasing our hand-detailed embroidered rising phoenix, baroque floral scrollwork, and draped antique-brass chains across the left hip and thigh. Finished with curved antique-gold beaded stitching on the right pocket, artisan vintage fading, and the stitched saddle-tan VALORE VITAE Signature Series (Established in 2026) leather waistband label. Tailored in a high-waisted relaxed straight-leg silhouette across four archival denim washes.',
+    fabric: 'Heavyweight 14 oz Washed Cotton Denim with Metallic-Thread Embroidery & Antique-Brass Chain Detailing',
+    fit: 'Women’s Tailored Straight-Leg Fit — High-rise contoured waist with elongated vertical drape',
+    care: 'Turn inside out and remove or secure chains before cold gentle hand wash. Do not bleach. Dry flat in shade.',
+    images: [
+      '/assets/optimized/phoenix_top_espresso_main_1797643505215.webp',
+      '/assets/optimized/phoenix_top_espresso_closeup_1797643510405.webp',
+      '/assets/optimized/phoenix_top_espresso_front_1797643507324.webp',
+      '/assets/optimized/phoenix_w_lbl_espresso_1797642727405.webp',
+      '/assets/optimized/IMG-20261219-WA0006_040e3c91.webp',
+      '/assets/optimized/IMG-20261219-WA0001_4ba06d22.webp',
+    ],
+    colors: [
+      {
+        name: 'Espresso Bronze',
+        hex: '#523F32',
+        images: [
+          '/assets/optimized/phoenix_top_espresso_main_1797643505215.webp',
+          '/assets/optimized/phoenix_top_espresso_closeup_1797643510405.webp',
+          '/assets/optimized/phoenix_top_espresso_front_1797643507324.webp',
+          '/assets/optimized/phoenix_w_lbl_espresso_1797642727405.webp',
+          '/assets/optimized/IMG-20261219-WA0006_040e3c91.webp',
+          '/assets/optimized/IMG-20261219-WA0001_4ba06d22.webp',
+        ],
+      },
+      {
+        name: 'Obsidian Charcoal',
+        hex: '#232325',
+        images: [
+          '/assets/optimized/phoenix_top_obsidian_main_1797643946942.webp',
+          '/assets/optimized/phoenix_w_obsidian_closeup_1797641552541.webp',
+          '/assets/optimized/phoenix_top_obsidian_front_1797643946834.webp',
+          '/assets/optimized/IMG-20261219-WA0005_7baf087b.webp',
+          '/assets/optimized/phoenix_emb_obsidian_1797643503899.webp',
+        ],
+      },
+      {
+        name: 'Vintage Indigo',
+        hex: '#2C4B70',
+        images: [
+          '/assets/optimized/phoenix_top_indigo_main_1797643950548.webp',
+          '/assets/optimized/phoenix_w_indigo_closeup_1797641552943.webp',
+          '/assets/optimized/phoenix_top_indigo_front_1797643947778.webp',
+          '/assets/optimized/phoenix_w_lbl_indigo_1797642733461.webp',
+          '/assets/optimized/phoenix_emb_indigo_1797643502479.webp',
+        ],
+      },
+      {
+        name: 'Light Blue',
+        hex: '#9BB7CE',
+        images: [
+          '/assets/optimized/phoenix_top_lightblue_main_1797643952335.webp',
+          '/assets/optimized/phoenix_w_lightblue_closeup_1797641552524.webp',
+          '/assets/optimized/phoenix_top_lightblue_front_1797643948118.webp',
+          '/assets/optimized/phoenix_w_lbl_lightblue_1797642730790.webp',
+          '/assets/optimized/phoenix_emb_lightblue_1797643503749.webp',
+        ],
+      },
+    ],
+    sizes: ['26', '28', '30', '32', '34', '36'],
+    stock: 28,
+    sizeStock: { '26': 3, '28': 5, '30': 7, '32': 6, '34': 4, '36': 3 },
+    isNewArrival: true,
+    isFeatured: true,
+    isEarlyAccess: false,
+    isLimitedStock: true,
+    isDemo: false,
+    membershipEligible: true,
+    createdAt: '2026-12-19T12:00:00.000Z',
+    updatedAt: '2026-12-19T16:00:00.000Z',
+  },
 ];
 
 export const MEN_CATEGORIES = [
@@ -254,6 +336,12 @@ export const SHOP_THE_LOOK_GALLERY: ShopTheLookItem[] = [
     productId: 'vv-imperial-tusker-signature-shirt',
     colorName: 'Obsidian / Gold Motif',
     label: 'Imperial Tusker Signature Shirt',
+  },
+  {
+    src: '/assets/optimized/phoenix_top_espresso_main_1797643505215-420.webp',
+    productId: 'vv-phoenix-embroidered-signature-jeans',
+    colorName: 'Espresso Bronze',
+    label: "Imperial Phoenix Women's Denim",
   },
 ];
 

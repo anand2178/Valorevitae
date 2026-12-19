@@ -5,15 +5,22 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
   return {
+    ...(command === 'build'
+      ? {
+          define: {
+            'process.env.NODE_ENV': JSON.stringify('production'),
+          },
+        }
+      : {}),
     plugins: [
       react(),
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'script-defer',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'og-preview.jpg'],
+        includeAssets: [],
         manifest: {
           id: '/',
           name: 'VALOREVITAE Luxury Storefront',
@@ -46,17 +53,61 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          skipWaiting: true,
+          clientsClaim: true,
+          cleanupOutdatedCaches: true,
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          // Precache only the lightweight app shell so first visit never stalls
+          // downloading Firebase SDKs or lazy routes in the background.
+          globPatterns: [
+            'index.html',
+            'manifest.webmanifest',
+            'registerSW.js',
+            'icon.svg',
+            'apple-touch-icon.png',
+            'pwa-192x192.png',
+            'pwa-512x512.png',
+          ],
+          navigateFallback: null,
           navigateFallbackDenylist: [/^\/__/, /^\/api/],
           runtimeCaching: [
+            {
+              urlPattern: ({request}) => request.mode === 'navigate',
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'valorevitae-pages-cache',
+                networkTimeoutSeconds: 4,
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/assets\/.*\.js$/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'valorevitae-js-cache',
+                networkTimeoutSeconds: 4,
+                expiration: {
+                  maxEntries: 40,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /\/(?:assets|src\/assets)\/.*\.(?:jpg|jpeg|png|webp|svg)$/i,
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'valorevitae-media-cache',
                 expiration: {
-                  maxEntries: 80,
+                  maxEntries: 60,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {
@@ -177,13 +228,24 @@ export default defineConfig(() => {
         },
       },
     },
-    // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
+    // Pre-bundle all client runtime and lazy-route deps at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
     optimizeDeps: {
-      include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'lucide-react',
+        'qrcode.react',
+        'firebase/app',
+        'firebase/auth',
+        'firebase/firestore/lite',
+      ],
     },
     resolve: {
-      dedupe: ['react', 'react-dom'],
+      dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
       },
