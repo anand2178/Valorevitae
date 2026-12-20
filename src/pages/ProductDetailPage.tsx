@@ -256,6 +256,7 @@ export function ProductDetailPage({
     isMember && product.membershipEligible
       ? Math.round(effectivePrice * (1 - settings.membershipDiscountPercent / 100))
       : null;
+  const isLockedForNonMember = Boolean(product.memberOnly && !isMember);
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
@@ -325,11 +326,17 @@ export function ProductDetailPage({
               <Maximize2 className="h-3.5 w-3.5" />
               Full Screen
             </button>
-            {(product.isEarlyAccess ||
+            {(product.memberOnly ||
+              product.isEarlyAccess ||
               product.isLimitedStock ||
               (product.stock > 0 && product.stock <= 10)) && (
-              <span className="absolute left-4 top-4 bg-[#111111]/90 px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-[#C5A46D]">
-                {product.isEarlyAccess ? 'Early Access' : 'Limited Stock'}
+              <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 bg-[#111111]/95 px-3 py-1 text-xs uppercase tracking-[0.18em] text-[#D4B77E]">
+                {product.memberOnly && <Crown className="h-3.5 w-3.5 shrink-0" />}
+                {product.memberOnly
+                  ? 'Members only'
+                  : product.isEarlyAccess
+                  ? 'Early Access'
+                  : 'Limited Stock'}
               </span>
             )}
           </div>
@@ -504,9 +511,38 @@ export function ProductDetailPage({
             </span>
           </div>
 
-          {/* Primary CTAs or Restock Alert */}
+          {/* Primary CTAs, Member Gate, or Restock Alert */}
           <div className="space-y-3 pt-1">
-            {selectedSizeStock > 0 ? (
+            {isLockedForNonMember ? (
+              <div className="border border-[#C5A46D]/60 bg-[#111111] p-5 text-[#F6F2EA] space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#D4B77E] font-medium">
+                    <Crown className="h-4 w-4 shrink-0" />
+                    Members only
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onToggleWishlist(product.id)}
+                    aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                    className="flex h-9 w-9 items-center justify-center border border-[#F6F2EA]/25 hover:border-[#D4B77E] cursor-pointer luxury-transition"
+                  >
+                    <Heart
+                      className={`h-4 w-4 ${isWishlisted ? 'fill-[#C5A46D] text-[#C5A46D]' : ''}`}
+                    />
+                  </button>
+                </div>
+                <p className="text-sm text-[#F6F2EA]/80 leading-relaxed">
+                  This limited piece is reserved exclusively for active VALOREVITAE Privilege Club members.
+                </p>
+                <button
+                  type="button"
+                  onClick={onOpenMembership}
+                  className="w-full bg-[#C5A46D] py-3.5 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
+                >
+                  Join to unlock
+                </button>
+              </div>
+            ) : selectedSizeStock > 0 ? (
               <>
                 <div className="flex gap-3">
                   <button
@@ -854,6 +890,7 @@ export function ProductDetailPage({
                 onToggleWishlist={onToggleWishlist}
                 onQuickAdd={(p, s, c) => onAddToCart(p, s, c || p.colors[0]?.name || 'Default', 1)}
                 onViewProduct={onViewProduct}
+                onOpenMembership={onOpenMembership}
               />
             ))}
           </div>
@@ -996,7 +1033,7 @@ export function ProductDetailPage({
                   >
                     <img
                       src={img}
-                      alt=""
+                      alt={`${product.name} ${selectedColor} thumbnail ${idx + 1}`}
                       referrerPolicy="no-referrer"
                       className="h-full w-full object-cover object-top"
                     />

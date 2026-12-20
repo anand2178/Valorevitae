@@ -4,6 +4,7 @@ import {
   Copy,
   Crown,
   FileText,
+  Gift,
   Heart,
   LogOut,
   MapPin,
@@ -20,10 +21,13 @@ import {
   daysRemaining,
   formatDisplayDate,
   formatINR,
+  formatMemberNumber,
   formatMembershipDuration,
   formatPaymentMethod,
   generateSafeId,
+  getDaysInMonth,
   INDIAN_STATES,
+  MONTH_NAMES,
 } from '../data/seed';
 import {
   AppRoute,
@@ -33,6 +37,7 @@ import {
   Product,
   SavedAddress,
   SiteSettings,
+  UserBirthday,
 } from '../types';
 import { MembershipCard } from '../components/MembershipCard';
 import { AuthPanel } from '../components/AuthPanel';
@@ -46,6 +51,7 @@ interface AccountPageProps {
   products: Product[];
   wishlist: string[];
   savedAddresses: SavedAddress[];
+  userBirthday: UserBirthday | null;
   settings: SiteSettings;
   isAdmin: boolean;
   initialTab?: 'membership' | 'orders' | 'addresses' | 'wishlist';
@@ -54,6 +60,7 @@ interface AccountPageProps {
   onCancelOrder: (orderId: string) => Promise<void>;
   onReorder: (order: Order) => void;
   onSaveAddresses: (addresses: SavedAddress[]) => Promise<void>;
+  onSaveBirthday: (birthday: { birthMonth: number; birthDay: number }) => Promise<void>;
   onToggleWhatsappConsent: (membership: Membership) => Promise<void>;
   onViewProduct: (product: Product) => void;
   onNavigate: (route: AppRoute) => void;
@@ -74,6 +81,7 @@ export function AccountPage({
   products,
   wishlist,
   savedAddresses,
+  userBirthday,
   settings,
   isAdmin,
   initialTab = 'membership',
@@ -81,6 +89,7 @@ export function AccountPage({
   onCancelOrder,
   onReorder,
   onSaveAddresses,
+  onSaveBirthday,
   onToggleWhatsappConsent,
   onViewProduct,
   onNavigate,
@@ -103,6 +112,18 @@ export function AccountPage({
   const [addrPin, setAddrPin] = useState('');
   const [savingAddress, setSavingAddress] = useState(false);
   const [accountError, setAccountError] = useState<string | null>(null);
+  const [bdayMonth, setBdayMonth] = useState(
+    userBirthday?.birthMonth ? String(userBirthday.birthMonth) : ''
+  );
+  const [bdayDay, setBdayDay] = useState(
+    userBirthday?.birthDay ? String(userBirthday.birthDay) : ''
+  );
+  const [savingBirthday, setSavingBirthday] = useState(false);
+
+  useEffect(() => {
+    setBdayMonth(userBirthday?.birthMonth ? String(userBirthday.birthMonth) : '');
+    setBdayDay(userBirthday?.birthDay ? String(userBirthday.birthDay) : '');
+  }, [userBirthday?.birthMonth, userBirthday?.birthDay]);
 
   useEffect(() => {
     if (user?.displayName) {
@@ -114,7 +135,7 @@ export function AccountPage({
     return (
       <div className="mx-auto max-w-lg px-6 py-16 lg:py-20 text-center">
         <UserIcon className="mx-auto h-10 w-10 text-[#7A5E2C] mb-4" />
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
+        <p className="text-xs uppercase tracking-[0.24em] text-[#6E5221]">
           Client Portal
         </p>
         <h1 className="mt-2 font-editorial text-4xl font-medium">
@@ -191,7 +212,7 @@ export function AccountPage({
     <div className="mx-auto max-w-6xl px-6 py-12 lg:px-8 min-h-[70vh]">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/15 pb-6">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
+          <p className="text-xs uppercase tracking-[0.24em] text-[#6E5221]">
             Welcome Back
           </p>
           <h1 className="mt-1 font-editorial text-4xl font-medium">
@@ -266,7 +287,7 @@ export function AccountPage({
           {!latestMembership ? (
             <div className="border border-[#C5A46D]/40 bg-[#111111] text-[#F6F2EA] p-8 sm:p-10 flex flex-col lg:flex-row items-center justify-between gap-8">
               <div className="max-w-lg space-y-3">
-                <p className="text-[11px] uppercase tracking-[0.22em] text-[#C5A46D]">
+                <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E]">
                   Private Club Invitation
                 </p>
                 <h3 className="font-editorial text-3xl font-medium">
@@ -296,6 +317,14 @@ export function AccountPage({
                 <MembershipCard membership={latestMembership} showActions />
               </div>
               <div className="lg:col-span-6 border border-[#111111]/15 bg-[#ECE6DA]/50 p-6 sm:p-8 space-y-4 text-sm">
+                {latestMembership.memberNumber && (
+                  <div className="flex justify-between border-b border-[#111111]/10 pb-3">
+                    <span className="text-[#292929]/70">Member Number</span>
+                    <span className="font-semibold tabular-nums text-[#6E5221]">
+                      {formatMemberNumber(latestMembership.memberNumber)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between border-b border-[#111111]/10 pb-3">
                   <span className="text-[#292929]/70">Membership ID</span>
                   <span className="font-semibold tabular-nums">{latestMembership.membershipId}</span>
@@ -323,7 +352,109 @@ export function AccountPage({
                       : '—'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between pt-2">
+
+                {/* Birthday Voucher Box / Private Birthday Editor */}
+                {(() => {
+                  const currentMonth = new Date().getMonth() + 1;
+                  const isBirthdayMonth =
+                    latestMembership.status === 'active' &&
+                    userBirthday?.birthMonth === currentMonth;
+                  const voucherAmount = settings.membershipBirthdayVoucherAmount ?? 300;
+                  const maxDays = bdayMonth ? getDaysInMonth(Number(bdayMonth)) : 31;
+
+                  return (
+                    <div className="border-t border-[#111111]/10 pt-4 space-y-3">
+                      {isBirthdayMonth ? (
+                        <div className="border border-[#C5A46D] bg-[#111111] p-4 text-[#F6F2EA] space-y-1.5">
+                          <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#D4B77E] font-semibold">
+                            <Gift className="h-4 w-4 shrink-0" />
+                            Your birthday voucher
+                          </p>
+                          <p className="font-editorial text-2xl">
+                            Rs {voucherAmount} Birthday Gift Voucher
+                          </p>
+                          <p className="text-xs text-[#F6F2EA]/80 leading-relaxed">
+                            Happy birthday month! Message us on WhatsApp with your Member ID ({latestMembership.membershipId}) to redeem your Rs {voucherAmount} birthday voucher this month.
+                          </p>
+                        </div>
+                      ) : userBirthday ? (
+                        <div className="text-xs text-[#292929]/80">
+                          <span className="inline-flex items-center gap-1.5 font-medium text-[#111111]">
+                            <Gift className="h-3.5 w-3.5 text-[#6E5221]" />
+                            Birthday saved privately:
+                          </span>{' '}
+                          {userBirthday.birthDay} {MONTH_NAMES[userBirthday.birthMonth - 1]} (Your Rs {voucherAmount} birthday voucher unlocks here during {MONTH_NAMES[userBirthday.birthMonth - 1]}.)
+                        </div>
+                      ) : null}
+
+                      <div className="space-y-2">
+                        <p className="text-xs uppercase tracking-[0.14em] text-[#292929]/75">
+                          {userBirthday ? 'Update Birthday (Private · Day & Month)' : 'Save Birthday for Voucher (Day & Month)'}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <select
+                            aria-label="Birth month"
+                            value={bdayMonth}
+                            onChange={(e) => {
+                              const nextM = e.target.value;
+                              setBdayMonth(nextM);
+                              if (nextM && bdayDay) {
+                                const max = getDaysInMonth(Number(nextM));
+                                if (Number(bdayDay) > max) setBdayDay(String(max));
+                              }
+                            }}
+                            className="flex-1 min-w-[120px] border border-[#111111]/25 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#111111]"
+                          >
+                            <option value="">Month</option>
+                            {MONTH_NAMES.map((label, idx) => (
+                              <option key={label} value={String(idx + 1)}>
+                                {label}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            aria-label="Birth day"
+                            value={bdayDay}
+                            onChange={(e) => setBdayDay(e.target.value)}
+                            className="w-20 border border-[#111111]/25 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#111111]"
+                          >
+                            <option value="">Day</option>
+                            {Array.from({ length: maxDays }, (_, i) => i + 1).map((d) => (
+                              <option key={d} value={String(d)}>
+                                {d}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            disabled={savingBirthday || !bdayMonth || !bdayDay}
+                            onClick={async () => {
+                              setAccountError(null);
+                              setSavingBirthday(true);
+                              try {
+                                await onSaveBirthday({
+                                  birthMonth: Number(bdayMonth),
+                                  birthDay: Number(bdayDay),
+                                });
+                              } catch (err) {
+                                setAccountError(
+                                  err instanceof Error ? err.message : 'Unable to save birthday right now.'
+                                );
+                              } finally {
+                                setSavingBirthday(false);
+                              }
+                            }}
+                            className="border border-[#111111] px-4 py-1.5 text-xs uppercase tracking-[0.14em] hover:bg-[#111111] hover:text-[#F6F2EA] disabled:opacity-50 cursor-pointer luxury-transition"
+                          >
+                            {savingBirthday ? 'Saving...' : 'Save'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <div className="flex items-center justify-between pt-2 border-t border-[#111111]/10">
                   <div>
                     <p className="font-medium">WhatsApp Updates</p>
                     <p className="text-xs text-[#292929]/75">{latestMembership.whatsappNumber}</p>
@@ -337,7 +468,7 @@ export function AccountPage({
                         setAccountError(err instanceof Error ? err.message : 'Unable to update WhatsApp preference.');
                       }
                     }}
-                    className="border border-[#111111] px-4 py-1.5 text-[11px] uppercase tracking-[0.14em] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+                    className="border border-[#111111] px-4 py-1.5 text-xs uppercase tracking-[0.14em] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
                   >
                     {latestMembership.whatsappConsent ? 'Opt Out' : 'Opt In'}
                   </button>
@@ -348,7 +479,7 @@ export function AccountPage({
                     onClick={() => onNavigate('membership')}
                     className="w-full mt-3 bg-[#111111] py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] cursor-pointer"
                   >
-                    Renew Membership · ₹{settings.membershipPrice}
+                    Renew Membership · Rs {settings.membershipPrice}
                   </button>
                 )}
               </div>
@@ -449,7 +580,7 @@ export function AccountPage({
                         <button
                           type="button"
                           onClick={() => handleCopyTracking(order.trackingNumber || '', order.id)}
-                          className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:text-[#6E5221] cursor-pointer"
                         >
                           {copiedTrackingId === order.id ? (
                             <>
@@ -545,7 +676,7 @@ export function AccountPage({
                     className="border border-[#111111]/15 bg-white/60 p-5 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-1 text-xs">
-                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#7A5E2C] font-semibold">
+                      <p className="text-xs uppercase tracking-[0.18em] text-[#6E5221] font-semibold">
                         {addr.label}
                       </p>
                       <p className="text-sm font-medium text-[#111111]">{addr.fullName}</p>

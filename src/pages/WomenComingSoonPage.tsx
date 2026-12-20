@@ -60,14 +60,14 @@ export function WomenComingSoonPage({
             <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
             <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between gap-4">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.24em] text-[#C5A46D]">
+                <p className="text-xs uppercase tracking-[0.24em] text-[#D4B77E]">
                   Preview Campaign
                 </p>
                 <p className="font-editorial text-2xl text-[#F6F2EA]">
                   Woman
                 </p>
               </div>
-              <span className="text-[10px] uppercase tracking-[0.2em] text-[#C5A46D]">
+              <span className="text-xs uppercase tracking-[0.2em] text-[#D4B77E]">
                 Coming Soon
               </span>
             </div>
@@ -82,7 +82,7 @@ export function WomenComingSoonPage({
                 referrerPolicy="no-referrer"
                 className="h-12 w-auto object-contain"
               />
-              <span className="text-[11px] uppercase tracking-[0.26em] text-[#C5A46D]">
+              <span className="text-xs uppercase tracking-[0.26em] text-[#D4B77E]">
                 Coming Soon · Inaugural Womenswear Chapter
               </span>
             </div>
@@ -111,7 +111,7 @@ export function WomenComingSoonPage({
 
             {/* Private Waitlist Form */}
             <div className="border border-[#C5A46D]/40 bg-[#181818] p-6 sm:p-8">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-[#C5A46D]">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E]">
                 Private Launch List
               </p>
               <h2 className="mt-1.5 font-editorial text-2xl sm:text-3xl font-medium">

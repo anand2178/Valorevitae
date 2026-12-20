@@ -27,6 +27,7 @@
         "isLimitedStock": { "type": "boolean" },
         "isDemo": { "type": "boolean" },
         "membershipEligible": { "type": "boolean" },
+        "memberOnly": { "type": "boolean" },
         "videoUrl": { "type": "string", "maxLength": 500 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -74,7 +75,7 @@
         "couponDiscount": { "type": "number" },
         "shippingFee": { "type": "number" },
         "total": { "type": "number" },
-        "paymentMethod": { "type": "string", "enum": ["upi", "debit_card", "credit_card", "netbanking", "wallets", "razorpay", "cod", "card"] },
+        "paymentMethod": { "type": "string", "enum": ["upi", "debit_card", "credit_card", "netbanking", "wallets", "cod", "card"] },
         "paymentStatus": { "type": "string", "enum": ["pending", "paid", "failed", "refunded"] },
         "orderStatus": { "type": "string", "enum": ["placed", "confirmed", "packed", "shipped", "delivered", "cancelled"] },
         "paymentReference": { "type": "string", "maxLength": 120 },
@@ -84,7 +85,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "userId", "customerName", "email", "phone", "items", "subtotal", "shippingFee", "total", "paymentMethod", "paymentStatus", "orderStatus"]
+      "required": ["id", "userId", "customerName", "email", "phone", "address", "city", "state", "pinCode", "items", "subtotal", "membershipDiscount", "couponDiscount", "shippingFee", "total", "paymentMethod", "paymentStatus", "orderStatus", "createdAt", "updatedAt"]
     },
     "Membership": {
       "title": "Membership",
@@ -93,6 +94,7 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "membershipId": { "type": "string", "maxLength": 64 },
+        "memberNumber": { "type": "number" },
         "userId": { "type": "string", "maxLength": 128 },
         "customerName": { "type": "string", "maxLength": 120 },
         "email": { "type": "string", "maxLength": 200 },
@@ -100,7 +102,7 @@
         "whatsappNumber": { "type": "string", "maxLength": 30 },
         "whatsappConsent": { "type": "boolean" },
         "pricePaid": { "type": "number" },
-        "paymentMethod": { "type": "string", "enum": ["upi", "debit_card", "credit_card", "netbanking", "wallets", "razorpay", "card"] },
+        "paymentMethod": { "type": "string", "enum": ["upi", "debit_card", "credit_card", "netbanking", "wallets", "card"] },
         "paymentStatus": { "type": "string", "enum": ["pending", "paid", "refunded"] },
         "paymentReference": { "type": "string", "maxLength": 120 },
         "status": { "type": "string", "enum": ["active", "expired", "cancelled", "pending"] },
@@ -168,6 +170,8 @@
         "membershipPrice": { "type": "number" },
         "membershipDiscountPercent": { "type": "number" },
         "membershipDurationMonths": { "type": "number" },
+        "membershipBirthdayVoucherAmount": { "type": "number" },
+        "membershipGuaranteeDays": { "type": "number" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["announcementText", "standardShippingFee", "membershipPrice", "membershipDiscountPercent"]
@@ -187,6 +191,65 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "productId", "userId", "authorName", "rating", "fitRating", "comment"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized admin UID registry managed solely in Firebase Console or Admin SDK.",
+      "type": "object",
+      "properties": {
+        "addedAt": { "type": "string", "format": "date-time" },
+        "label": { "type": "string", "maxLength": 120 }
+      }
+    },
+    "ActiveMembership": {
+      "title": "ActiveMembership",
+      "description": "Admin-maintained active membership lookup keyed by user UID for secure discount verification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "membershipId": { "type": "string", "maxLength": 128 },
+        "memberNumber": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "expired", "cancelled"] },
+        "activatedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "expiresAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "membershipId", "status", "expiresAtMs"]
+    },
+    "CouponRedemption": {
+      "title": "CouponRedemption",
+      "description": "Immutable per-customer coupon redemption record enforcing single use per customer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "couponCode": { "type": "string", "maxLength": 40 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "redeemedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "couponCode", "orderId", "redeemedAt"]
+    },
+    "UserBirthday": {
+      "title": "UserBirthday",
+      "description": "Private customer birth day and month for Privilege Club birthday vouchers. Readable and writable strictly by the owning user.",
+      "type": "object",
+      "properties": {
+        "birthDay": { "type": "number" },
+        "birthMonth": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["birthDay", "birthMonth"]
+    },
+    "MembershipCounter": {
+      "title": "MembershipCounter",
+      "description": "Admin-managed atomic counter for sequential Privilege Member numbers.",
+      "type": "object",
+      "properties": {
+        "nextNumber": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nextNumber"]
     }
   },
   "firestore": {
@@ -225,6 +288,26 @@
     "/reviews/{reviewId}": {
       "schema": { "$ref": "#/entities/ProductReview" },
       "description": "Publicly readable garment reviews and fit feedback; authenticated users create own reviews."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin UID registry; readable by matching user or admin, writable only via Firebase Console/Admin SDK."
+    },
+    "/activeMemberships/{userId}": {
+      "schema": { "$ref": "#/entities/ActiveMembership" },
+      "description": "Active membership status keyed by user UID; writable only by admins."
+    },
+    "/couponRedemptions/{redemptionId}": {
+      "schema": { "$ref": "#/entities/CouponRedemption" },
+      "description": "Per-user single-use coupon redemption records created atomically with orders."
+    },
+    "/userBirthdays/{userId}": {
+      "schema": { "$ref": "#/entities/UserBirthday" },
+      "description": "Private birth day and month isolated strictly to the owning user UID."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/MembershipCounter" },
+      "description": "Atomic sequential counter documents accessible strictly to admins."
     }
   }
 }

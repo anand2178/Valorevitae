@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Crown, Lock, MapPin } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { formatINR, formatPaymentMethod, INDIAN_STATES } from '../data/seed';
+import {
+  calculateCartPrivilegeSavings,
+  formatINR,
+  formatPaymentMethod,
+  INDIAN_STATES,
+  MAX_ORDER_DISTINCT_ITEMS,
+} from '../data/seed';
 import {
   CartItem,
   Coupon,
@@ -14,6 +20,17 @@ import { PaymentMethodSelector, UPI_ID_REGEX } from '../components/PaymentMethod
 
 const ORDER_FAILURE_MESSAGE =
   "We couldn't place your order. Please try again or message us on WhatsApp.";
+
+interface CheckoutFieldErrors {
+  customerName?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  pinCode?: string;
+  upi?: string;
+}
 
 interface CheckoutPageProps {
   user: User | null;
@@ -38,6 +55,7 @@ interface CheckoutPageProps {
   }) => Promise<Order>;
   onContinueShopping: () => void;
   onViewOrders: () => void;
+  onOpenMembership: () => void;
 }
 
 export function CheckoutPage({
@@ -51,6 +69,7 @@ export function CheckoutPage({
   onPlaceOrder,
   onContinueShopping,
   onViewOrders,
+  onOpenMembership,
 }: CheckoutPageProps) {
   const [customerName, setCustomerName] = useState(user?.displayName || '');
   const [phone, setPhone] = useState('');
@@ -67,6 +86,7 @@ export function CheckoutPage({
   const handleReferenceChange = useCallback((ref: string) => setPaymentReference(ref), []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<CheckoutFieldErrors>({});
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
 
   useEffect(() => {
@@ -80,6 +100,15 @@ export function CheckoutPage({
       setPaymentMethod('upi');
     }
   }, [settings.codEnabled, paymentMethod]);
+
+  const clearFieldError = (key: keyof CheckoutFieldErrors) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   const applySavedAddress = (saved: SavedAddress) => {
     const rawDigits = saved.phone.replace(/\D/g, '');
@@ -97,6 +126,8 @@ export function CheckoutPage({
     setState(matchedState);
     setPinCode(saved.pinCode.replace(/\D/g, '').slice(0, 6));
     setSaveAddress(false);
+    setFieldErrors({});
+    setError(null);
   };
 
   const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
@@ -123,10 +154,16 @@ export function CheckoutPage({
       ? 0
       : settings.standardShippingFee;
   const total = Math.max(0, subtotal - membershipDiscount - couponDiscount + shippingFee);
+  const exceedsItemLimit = items.length > MAX_ORDER_DISTINCT_ITEMS;
+  const potentialPrivilegeSavings =
+    !isMember && items.length > 0
+      ? calculateCartPrivilegeSavings(items, settings).totalSavings
+      : 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
     if (!user) {
       setError('Please sign in to place your order.');
       return;
@@ -135,6 +172,11 @@ export function CheckoutPage({
       setError('Your shopping bag is empty.');
       return;
     }
+    if (exceedsItemLimit) {
+      setError(`Please keep up to ${MAX_ORDER_DISTINCT_ITEMS} distinct items per order.`);
+      return;
+    }
+
     const cleanName = customerName.trim().slice(0, 120);
     const cleanPhone = phone.replace(/\D/g, '').slice(0, 10);
     const cleanEmail = email.trim().slice(0, 200);
@@ -143,25 +185,27 @@ export function CheckoutPage({
     const cleanState = state.trim().slice(0, 80);
     const cleanPin = pinCode.replace(/\D/g, '').slice(0, 6);
 
+    const nextErrors: CheckoutFieldErrors = {};
     if (!cleanName) {
-      setError('Please enter your full name.');
-      return;
+      nextErrors.customerName = 'Please enter your full name.';
     }
-    if (!/^\d{10}$/.test(cleanPhone)) {
-      setError('Please enter a valid 10-digit phone number.');
-      return;
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      nextErrors.phone = 'Enter a valid 10-digit Indian mobile number (starting with 6–9).';
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError('Please enter a valid email address.');
-      return;
+      nextErrors.email = 'Enter a valid email address.';
     }
-    if (!cleanAddress || !cleanCity || !cleanState) {
-      setError('Please complete your full street address, city, and state.');
-      return;
+    if (!cleanAddress) {
+      nextErrors.address = 'Please enter your street address.';
     }
-    if (!/^\d{6}$/.test(cleanPin)) {
-      setError('Please enter a valid 6-digit PIN code.');
-      return;
+    if (!cleanCity) {
+      nextErrors.city = 'Please enter your city.';
+    }
+    if (!cleanState) {
+      nextErrors.state = 'Please select your state or union territory.';
+    }
+    if (!/^[1-9]\d{5}$/.test(cleanPin)) {
+      nextErrors.pinCode = 'Enter a valid 6-digit Indian PIN code.';
     }
 
     const methodPart = paymentReference.split(' · UTR ')[0];
@@ -169,10 +213,17 @@ export function CheckoutPage({
       const match = methodPart.match(/\(([^)]+)\)/);
       const upiHandle = match ? match[1] : '';
       if (!UPI_ID_REGEX.test(upiHandle)) {
-        setError('Please enter a valid UPI ID (such as name@bank) or leave it blank.');
-        return;
+        nextErrors.upi = 'Enter a valid UPI ID (such as name@bank) or leave it blank.';
       }
     }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setError('Please fix the highlighted fields above before placing your order.');
+      return;
+    }
+
+    setFieldErrors({});
     setSubmitting(true);
     try {
       const order = await onPlaceOrder({
@@ -198,9 +249,11 @@ export function CheckoutPage({
         msg.includes('no longer available') ||
         msg.includes('no longer offered') ||
         msg.includes('unit(s) available') ||
+        msg.includes('distinct items per order') ||
         msg.includes('Cash on Delivery is currently unavailable') ||
         msg.includes('shopping bag is empty') ||
-        msg.includes('check all delivery');
+        msg.includes('check all delivery') ||
+        msg.includes('coupon');
       setError(isFriendlyBusinessError ? msg : ORDER_FAILURE_MESSAGE);
     } finally {
       setSubmitting(false);
@@ -209,20 +262,23 @@ export function CheckoutPage({
 
   if (confirmedOrder) {
     return (
-      <div className="mx-auto max-w-2xl px-6 py-20 text-center">
-        <CheckCircle2 className="mx-auto h-12 w-12 text-[#7A5E2C] mb-4" />
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
+      <div className="mx-auto max-w-2xl px-6 py-20 pb-28 text-center">
+        <CheckCircle2 className="mx-auto h-12 w-12 text-[#6E5221] mb-4" />
+        <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
           Order Recorded
         </p>
         <h1 className="mt-2 font-editorial text-4xl font-medium">
           Thank You, {confirmedOrder.customerName}
         </h1>
-        <p className="mt-3 text-sm text-[#292929]/80">
+        <p className="mt-3 text-sm text-[#292929]/85">
           Order ID: <strong className="tabular-nums">{confirmedOrder.id}</strong>
         </p>
-        <p className="mt-2 text-xs text-[#292929]/70 max-w-md mx-auto leading-relaxed">
-          Payment status is currently <strong>{confirmedOrder.paymentStatus.toUpperCase()}</strong> ({formatPaymentMethod(confirmedOrder.paymentMethod)}
-          {confirmedOrder.paymentReference ? ` · ${confirmedOrder.paymentReference}` : ''}). Orders are never marked paid until payment is confirmed.
+        <p className="mt-3 text-sm text-[#111111] max-w-lg mx-auto leading-relaxed font-medium">
+          Order placed. Your payment will be confirmed after we verify it. We will message you on WhatsApp.
+        </p>
+        <p className="mt-2 text-xs text-[#292929]/75 max-w-md mx-auto leading-relaxed">
+          Payment status: <strong>{confirmedOrder.paymentStatus.toUpperCase()}</strong> ({formatPaymentMethod(confirmedOrder.paymentMethod)}
+          {confirmedOrder.paymentReference ? ` · ${confirmedOrder.paymentReference}` : ''}). Orders remain Pending until verified.
         </p>
 
         <div className="mt-8 border border-[#111111]/15 bg-[#ECE6DA]/50 p-6 text-left text-sm space-y-2 tabular-nums">
@@ -231,13 +287,13 @@ export function CheckoutPage({
             <span>{formatINR(confirmedOrder.subtotal)}</span>
           </div>
           {confirmedOrder.membershipDiscount > 0 && (
-            <div className="flex justify-between text-[#7A5E2C]">
+            <div className="flex justify-between text-[#6E5221]">
               <span>Privilege Discount</span>
               <span>−{formatINR(confirmedOrder.membershipDiscount)}</span>
             </div>
           )}
           {confirmedOrder.couponDiscount > 0 && (
-            <div className="flex justify-between text-[#7A5E2C]">
+            <div className="flex justify-between text-[#6E5221]">
               <span>Coupon ({confirmedOrder.couponCode})</span>
               <span>−{formatINR(confirmedOrder.couponDiscount)}</span>
             </div>
@@ -270,10 +326,19 @@ export function CheckoutPage({
     );
   }
 
+  const inputBase = (hasError?: boolean) =>
+    `w-full box-border min-w-0 border px-3.5 py-2.5 text-sm bg-white/75 focus:outline-none ${
+      hasError
+        ? 'border-red-700 focus:border-red-800'
+        : 'border-[#111111]/25 focus:border-[#111111]'
+    }`;
+
   return (
-    <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-12 pb-28 lg:px-8 overflow-x-clip">
       <div className="border-b border-[#111111]/15 pb-6 mb-10">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">Secure Checkout</p>
+        <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
+          Secure Checkout
+        </p>
         <h1 className="mt-1 font-editorial text-4xl font-medium">Complete Your Order</h1>
       </div>
 
@@ -301,15 +366,19 @@ export function CheckoutPage({
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="grid grid-cols-1 gap-10 lg:gap-12 lg:grid-cols-12 w-full min-w-0"
+        >
           {/* Left: Shipping & Payment */}
-          <div className="lg:col-span-7 space-y-8">
-            <div className="space-y-4">
+          <div className="lg:col-span-7 space-y-8 min-w-0">
+            <div className="space-y-4 min-w-0">
               <h2 className="font-editorial text-2xl font-medium">Delivery Details</h2>
 
               {savedAddresses.length > 0 && (
                 <div className="space-y-2 pb-2">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#7A5E2C]">
+                  <p className="text-xs uppercase tracking-[0.16em] text-[#6E5221] font-medium">
                     Saved Addresses — Tap to Autofill
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -318,14 +387,14 @@ export function CheckoutPage({
                         key={saved.id}
                         type="button"
                         onClick={() => applySavedAddress(saved)}
-                        className={`text-left border p-3.5 cursor-pointer luxury-transition ${
+                        className={`w-full box-border text-left border p-3.5 cursor-pointer luxury-transition ${
                           selectedAddressId === saved.id
                             ? 'border-[#111111] bg-[#ECE6DA]'
                             : 'border-[#111111]/20 bg-white/55 hover:border-[#111111]'
                         }`}
                       >
-                        <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-[#7A5E2C] font-semibold">
-                          <MapPin className="h-3 w-3" />
+                        <div className="flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#6E5221] font-semibold">
+                          <MapPin className="h-3.5 w-3.5" />
                           {saved.label}
                         </div>
                         <p className="mt-1 text-xs font-medium text-[#111111]">
@@ -341,8 +410,8 @@ export function CheckoutPage({
               )}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                <div className="min-w-0">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                     Full Name *
                   </label>
                   <input
@@ -352,12 +421,18 @@ export function CheckoutPage({
                     onChange={(e) => {
                       setSelectedAddressId(null);
                       setCustomerName(e.target.value);
+                      clearFieldError('customerName');
                     }}
-                    className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
+                    className={inputBase(Boolean(fieldErrors.customerName))}
                   />
+                  {fieldErrors.customerName && (
+                    <p className="mt-1 text-xs text-red-700" role="alert">
+                      {fieldErrors.customerName}
+                    </p>
+                  )}
                 </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                <div className="min-w-0">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                     Phone Number *
                   </label>
                   <input
@@ -365,20 +440,24 @@ export function CheckoutPage({
                     type="tel"
                     inputMode="numeric"
                     maxLength={10}
-                    pattern="[0-9]{10}"
-                    placeholder="10-digit mobile number"
-                    title="Enter a valid 10-digit mobile number"
+                    placeholder="10-digit Indian mobile"
                     value={phone}
                     onChange={(e) => {
                       setSelectedAddressId(null);
                       setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+                      clearFieldError('phone');
                     }}
-                    className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
+                    className={inputBase(Boolean(fieldErrors.phone))}
                   />
+                  {fieldErrors.phone && (
+                    <p className="mt-1 text-xs text-red-700" role="alert">
+                      {fieldErrors.phone}
+                    </p>
+                  )}
                 </div>
               </div>
-              <div>
-                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <div className="min-w-0">
+                <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                   Email Address *
                 </label>
                 <input
@@ -386,12 +465,20 @@ export function CheckoutPage({
                   type="email"
                   maxLength={200}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    clearFieldError('email');
+                  }}
+                  className={inputBase(Boolean(fieldErrors.email))}
                 />
+                {fieldErrors.email && (
+                  <p className="mt-1 text-xs text-red-700" role="alert">
+                    {fieldErrors.email}
+                  </p>
+                )}
               </div>
-              <div>
-                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <div className="min-w-0">
+                <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                   Street Address *
                 </label>
                 <textarea
@@ -402,13 +489,19 @@ export function CheckoutPage({
                   onChange={(e) => {
                     setSelectedAddressId(null);
                     setAddress(e.target.value);
+                    clearFieldError('address');
                   }}
-                  className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
+                  className={inputBase(Boolean(fieldErrors.address))}
                 />
+                {fieldErrors.address && (
+                  <p className="mt-1 text-xs text-red-700" role="alert">
+                    {fieldErrors.address}
+                  </p>
+                )}
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                <div className="min-w-0">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                     City *
                   </label>
                   <input
@@ -418,12 +511,18 @@ export function CheckoutPage({
                     onChange={(e) => {
                       setSelectedAddressId(null);
                       setCity(e.target.value);
+                      clearFieldError('city');
                     }}
-                    className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
+                    className={inputBase(Boolean(fieldErrors.city))}
                   />
+                  {fieldErrors.city && (
+                    <p className="mt-1 text-xs text-red-700" role="alert">
+                      {fieldErrors.city}
+                    </p>
+                  )}
                 </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                <div className="min-w-0">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                     State *
                   </label>
                   <select
@@ -432,8 +531,9 @@ export function CheckoutPage({
                     onChange={(e) => {
                       setSelectedAddressId(null);
                       setState(e.target.value);
+                      clearFieldError('state');
                     }}
-                    className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm text-[#111111] focus:outline-none focus:border-[#111111]"
+                    className={`${inputBase(Boolean(fieldErrors.state))} text-[#111111]`}
                   >
                     <option value="">Select State / UT</option>
                     {INDIAN_STATES.map((st) => (
@@ -442,9 +542,14 @@ export function CheckoutPage({
                       </option>
                     ))}
                   </select>
+                  {fieldErrors.state && (
+                    <p className="mt-1 text-xs text-red-700" role="alert">
+                      {fieldErrors.state}
+                    </p>
+                  )}
                 </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                <div className="min-w-0">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                     PIN Code *
                   </label>
                   <input
@@ -452,20 +557,24 @@ export function CheckoutPage({
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
-                    pattern="[0-9]{6}"
                     placeholder="6-digit PIN code"
-                    title="Enter a valid 6-digit PIN code"
                     value={pinCode}
                     onChange={(e) => {
                       setSelectedAddressId(null);
                       setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      clearFieldError('pinCode');
                     }}
-                    className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
+                    className={inputBase(Boolean(fieldErrors.pinCode))}
                   />
+                  {fieldErrors.pinCode && (
+                    <p className="mt-1 text-xs text-red-700" role="alert">
+                      {fieldErrors.pinCode}
+                    </p>
+                  )}
                 </div>
               </div>
-              <div>
-                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <div className="min-w-0">
+                <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                   Delivery Instructions (Optional)
                 </label>
                 <input
@@ -473,7 +582,7 @@ export function CheckoutPage({
                   onChange={(e) => setDeliveryInstructions(e.target.value)}
                   placeholder="Landmark, preferred timing..."
                   maxLength={240}
-                  className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
+                  className={inputBase(false)}
                 />
               </div>
 
@@ -490,26 +599,59 @@ export function CheckoutPage({
               )}
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-4 min-w-0">
               <h2 className="font-editorial text-2xl font-medium">Payment Method</h2>
               <PaymentMethodSelector
                 value={paymentMethod}
-                onChange={setPaymentMethod}
-                onReferenceChange={handleReferenceChange}
+                onChange={(method) => {
+                  setPaymentMethod(method);
+                  clearFieldError('upi');
+                }}
+                onReferenceChange={(ref) => {
+                  handleReferenceChange(ref);
+                  clearFieldError('upi');
+                }}
                 codEnabled={settings.codEnabled}
                 theme="light"
               />
-              <p className="text-xs text-[#292929]/75 flex items-center gap-1.5">
-                <Lock className="h-3.5 w-3.5 text-[#7A5E2C]" />
-                Orders remain marked Pending until verified payment confirmation.
+              {fieldErrors.upi && (
+                <p className="text-xs text-red-700" role="alert">
+                  {fieldErrors.upi}
+                </p>
+              )}
+              <p className="text-xs text-[#292929]/80 flex items-center gap-1.5">
+                <Lock className="h-3.5 w-3.5 text-[#6E5221] shrink-0" />
+                Orders remain marked Pending until we verify your payment manually.
               </p>
             </div>
           </div>
 
           {/* Right: Summary */}
-          <div className="lg:col-span-5">
-            <div className="border border-[#111111]/15 bg-[#ECE6DA]/50 p-6 sm:p-8 space-y-5 sticky top-28">
+          <div className="lg:col-span-5 min-w-0">
+            <div className="border border-[#111111]/15 bg-[#ECE6DA]/50 p-5 sm:p-8 space-y-5 lg:sticky lg:top-28 box-border">
               <h2 className="font-editorial text-2xl font-medium">Order Summary</h2>
+              {user && !isMember && potentialPrivilegeSavings > 0 && (
+                <div className="border border-[#C5A46D] bg-[#111111] px-4 py-3.5 text-[#F6F2EA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <Crown className="h-4 w-4 text-[#D4B77E] shrink-0 mt-0.5" />
+                    <p className="text-xs leading-snug">
+                      Add the Privilege Club for Rs {settings.membershipPrice} and save Rs {potentialPrivilegeSavings} on this order.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onOpenMembership}
+                    className="border border-[#D4B77E] px-3 py-1.5 text-xs uppercase tracking-[0.12em] text-[#D4B77E] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer luxury-transition shrink-0 whitespace-nowrap"
+                  >
+                    Join Privilege Club
+                  </button>
+                </div>
+              )}
+              {exceedsItemLimit && (
+                <p className="text-xs text-red-700 border border-red-700/30 bg-red-50 px-3 py-2">
+                  Maximum {MAX_ORDER_DISTINCT_ITEMS} distinct items are allowed per order. Please remove extra items in your bag.
+                </p>
+              )}
               <ul className="divide-y divide-[#111111]/10">
                 {items.map((item) => (
                   <li key={`${item.productId}-${item.size}-${item.color}`} className="py-3 flex gap-3">
@@ -517,7 +659,7 @@ export function CheckoutPage({
                       src={item.image}
                       alt={item.name}
                       referrerPolicy="no-referrer"
-                      className="h-16 w-12 object-cover object-top bg-[#ECE6DA]"
+                      className="h-16 w-12 object-cover object-top bg-[#ECE6DA] shrink-0"
                     />
                     <div className="flex-1 min-w-0 text-sm">
                       <p className="font-medium truncate">{item.name}</p>
@@ -525,7 +667,7 @@ export function CheckoutPage({
                         Size {item.size} · Qty {item.quantity}
                       </p>
                     </div>
-                    <span className="text-sm tabular-nums">
+                    <span className="text-sm tabular-nums shrink-0">
                       {formatINR(item.price * item.quantity)}
                     </span>
                   </li>
@@ -538,7 +680,7 @@ export function CheckoutPage({
                   <span>{formatINR(subtotal)}</span>
                 </div>
                 {membershipDiscount > 0 && (
-                  <div className="flex justify-between text-[#7A5E2C]">
+                  <div className="flex justify-between text-[#6E5221]">
                     <span className="inline-flex items-center gap-1">
                       <Crown className="h-3.5 w-3.5" />
                       Privilege ({settings.membershipDiscountPercent}%)
@@ -547,17 +689,17 @@ export function CheckoutPage({
                   </div>
                 )}
                 {appliedCoupon && !couponEligible && subtotal < appliedCoupon.minOrderAmount && (
-                  <p className="text-[11px] text-red-700">
+                  <p className="text-xs text-red-700">
                     Coupon {appliedCoupon.code} requires minimum {formatINR(appliedCoupon.minOrderAmount)} subtotal.
                   </p>
                 )}
                 {appliedCoupon && !couponEligible && isMember && !appliedCoupon.stackableWithMembership && (
-                  <p className="text-[11px] text-red-700">
+                  <p className="text-xs text-red-700">
                     Coupon {appliedCoupon.code} cannot be combined with your Privilege Membership discount.
                   </p>
                 )}
                 {couponDiscount > 0 && (
-                  <div className="flex justify-between text-[#7A5E2C]">
+                  <div className="flex justify-between text-[#6E5221]">
                     <span>Coupon ({appliedCoupon?.code})</span>
                     <span>−{formatINR(couponDiscount)}</span>
                   </div>
@@ -572,11 +714,15 @@ export function CheckoutPage({
                 </div>
               </div>
 
-              {error && <p className="text-xs text-red-700">{error}</p>}
+              {error && (
+                <p className="text-xs text-red-700" role="alert">
+                  {error}
+                </p>
+              )}
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || exceedsItemLimit}
                 className="w-full bg-[#111111] py-4 text-xs uppercase tracking-[0.22em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
               >
                 {submitting ? 'Placing Order...' : `Place Order · ${formatINR(total)}`}

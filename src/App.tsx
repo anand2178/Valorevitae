@@ -4,18 +4,20 @@ import {
   DEFAULT_SETTINGS,
   formatMembershipDuration,
   generateSafeId,
+  getDaysInMonth,
   INITIAL_COUPONS,
   INITIAL_PRODUCTS,
   isMembershipActive,
   MAX_ITEM_QUANTITY,
+  MAX_ORDER_DISTINCT_ITEMS,
   optimizeLocalImageUrl,
 } from './data/seed';
 import {
-  ADMIN_EMAIL,
   getFirebaseAuth,
   getFirebaseDb,
   handleFirestoreError,
   hasLikelyAuthSession,
+  initAppCheck,
   logFirestoreError,
   OperationType,
   setAuthSessionHint,
@@ -35,6 +37,7 @@ import {
   ProductReview,
   SavedAddress,
   SiteSettings,
+  UserBirthday,
 } from './types';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -85,11 +88,11 @@ const SignatureCollectionPage = lazy(() =>
 function RouteLoadingFallback() {
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 py-24 text-center">
-      <p className="text-[11px] uppercase tracking-[0.28em] text-[#7A5E2C]">
+      <p className="text-xs uppercase tracking-[0.26em] text-[#6E5221] font-medium">
         VALOREVITAE
       </p>
       <div className="mt-4 h-[1px] w-24 bg-[#111111]/15 overflow-hidden">
-        <div className="h-full w-1/2 bg-[#C5A46D] animate-pulse" />
+        <div className="h-full w-1/2 bg-[#D4B77E] animate-pulse" />
       </div>
     </div>
   );
@@ -167,8 +170,13 @@ function parseSafeCart(raw: string | null): CartItem[] {
 
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => {
-    if (typeof window !== 'undefined' && window.location.hash.startsWith('#membership-verify')) {
-      return 'membership-verify';
+    if (typeof window !== 'undefined') {
+      if (window.location.hash.startsWith('#membership-verify')) {
+        return 'membership-verify';
+      }
+      if (window.location.pathname.startsWith('/products/')) {
+        return 'product';
+      }
     }
     return 'home';
   });
@@ -179,7 +187,13 @@ export default function App() {
     }
     return '';
   });
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(() => {
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/products/')) {
+      const slug = window.location.pathname.replace(/^\/products\//, '').replace(/\/+$/, '');
+      return INITIAL_PRODUCTS.find((p) => p.slug === slug || p.id === slug) || null;
+    }
+    return null;
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -213,14 +227,12 @@ export default function App() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [userBirthday, setUserBirthday] = useState<UserBirthday | null>(null);
   const [reviews, setReviews] = useState<ProductReview[]>([]);
-  const [coupons, setCoupons] = useState<Coupon[]>(INITIAL_COUPONS);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
   const [inquiries, setInquiries] = useState<ContactInquiry[]>([]);
-
-  const isAdmin = Boolean(
-    user && user.emailVerified && user.email === ADMIN_EMAIL
-  );
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const activeMembership = useMemo(
     () => memberships.find((m) => isMembershipActive(m)) || null,
@@ -384,6 +396,14 @@ export default function App() {
               !remote.membershipDurationMonths || remote.membershipDurationMonths === 6
                 ? DEFAULT_SETTINGS.membershipDurationMonths
                 : remote.membershipDurationMonths,
+            membershipBirthdayVoucherAmount:
+              typeof remote.membershipBirthdayVoucherAmount === 'number'
+                ? remote.membershipBirthdayVoucherAmount
+                : DEFAULT_SETTINGS.membershipBirthdayVoucherAmount,
+            membershipGuaranteeDays:
+              typeof remote.membershipGuaranteeDays === 'number'
+                ? remote.membershipGuaranteeDays
+                : DEFAULT_SETTINGS.membershipGuaranteeDays,
           });
         }
       } else {
@@ -486,8 +506,8 @@ export default function App() {
         existingScript.remove();
       }
       const routeTitles: Record<AppRoute, string> = {
-        home: 'VALOREVITAE — Luxury Fashion Atelier',
-        shop: 'Complete Collection — VALOREVITAE',
+        home: 'VALOREVITAE — Luxury Menswear & Womenswear',
+        shop: 'Complete Collection — Luxury Menswear & Womenswear | VALOREVITAE',
         men: "Men's Collection — VALOREVITAE",
         'women-exclusive': 'Woman Exclusive · Coming Soon — VALOREVITAE',
         'new-arrivals': 'New Arrivals — VALOREVITAE',
@@ -507,7 +527,7 @@ export default function App() {
         terms: 'Terms & Conditions — VALOREVITAE',
         admin: 'Admin Dashboard — VALOREVITAE',
       };
-      document.title = routeTitles[route] || 'VALOREVITAE — Luxury Fashion Atelier';
+      document.title = routeTitles[route] || 'VALOREVITAE — Luxury Menswear & Womenswear';
     }
   }, [route, selectedProduct]);
 
@@ -585,20 +605,38 @@ export default function App() {
     }
   }, [authModalOpen, route]);
 
-  // Load user-scoped & admin-scoped Firestore data
+  // Load user-scoped & admin-scoped Firestore data (admin status resolved strictly from /admins/{uid})
   useEffect(() => {
     if (!authReady || !user) {
+      setIsAdmin(false);
       setOrders([]);
       setMemberships([]);
       setSavedAddresses([]);
+      setUserBirthday(null);
+      setCoupons([]);
+      setSubscribers([]);
+      setInquiries([]);
       return;
     }
+
+    let cancelled = false;
 
     async function loadAuthedData() {
       if (!user) return;
       const { db, collection, doc, getDoc, getDocs, limit, query, setDoc, updateDoc, where } =
         await getFirebaseDb();
-      const adminFlag = Boolean(user.emailVerified && user.email === ADMIN_EMAIL);
+
+      let adminFlag = false;
+      if (user.emailVerified) {
+        try {
+          const adminSnap = await getDoc(doc(db, 'admins', user.uid));
+          adminFlag = adminSnap.exists();
+        } catch {
+          adminFlag = false;
+        }
+      }
+      if (cancelled) return;
+      setIsAdmin(adminFlag);
 
       const logCollectionError = (err: unknown, op: OperationType, path: string) => {
         try {
@@ -710,17 +748,50 @@ export default function App() {
           ]
         : [];
 
-      await Promise.allSettled([profileTask, ordersTask, membershipsTask, ...adminTasks]);
+      const birthdayTask = (async () => {
+        try {
+          const bSnap = await getDoc(doc(db, 'userBirthdays', user.uid));
+          if (bSnap.exists()) {
+            const bData = bSnap.data() as Partial<UserBirthday>;
+            if (typeof bData.birthMonth === 'number' && typeof bData.birthDay === 'number') {
+              setUserBirthday({
+                birthMonth: bData.birthMonth,
+                birthDay: bData.birthDay,
+                updatedAt: bData.updatedAt,
+              });
+            }
+          } else {
+            setUserBirthday(null);
+          }
+        } catch {
+          setUserBirthday(null);
+        }
+      })();
+
+      await Promise.allSettled([profileTask, birthdayTask, ordersTask, membershipsTask, ...adminTasks]);
     }
 
     loadAuthedData().catch((err) => {
       console.error('Data load error:', err);
     });
+    return () => {
+      cancelled = true;
+    };
   }, [authReady, user]);
 
   const navigate = (nextRoute: AppRoute) => {
     setRoute(nextRoute);
+    if (nextRoute !== 'product' && typeof window !== 'undefined' && window.location.pathname.startsWith('/products/')) {
+      window.history.replaceState(null, '', '/');
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToNewsletter = () => {
+    navigate('home');
+    window.setTimeout(() => {
+      document.getElementById('newsletter')?.scrollIntoView({ behavior: 'smooth' });
+    }, 150);
   };
 
   const handleSignIn = async () => {
@@ -735,6 +806,7 @@ export default function App() {
     ]);
     await signOut(auth);
     setAuthSessionHint(false);
+    setIsAdmin(false);
     showToast('Signed out');
     navigate('home');
   };
@@ -764,6 +836,11 @@ export default function App() {
     color = product.colors[0]?.name || 'Default',
     quantity = 1
   ) => {
+    if (product.memberOnly && !isMember) {
+      showToast('This piece is for active Privilege Club members only');
+      navigate('membership');
+      return;
+    }
     const availableStock =
       product.sizeStock && typeof product.sizeStock[size] === 'number'
         ? product.sizeStock[size]
@@ -776,6 +853,11 @@ export default function App() {
     const existingItem = cart.find(
       (i) => i.productId === product.id && i.size === size && i.color === color
     );
+    if (!existingItem && cart.length >= MAX_ORDER_DISTINCT_ITEMS) {
+      showToast(`Maximum ${MAX_ORDER_DISTINCT_ITEMS} distinct items allowed per order`);
+      setCartOpen(true);
+      return;
+    }
     if (existingItem && existingItem.quantity >= maxAllowed) {
       showToast(
         availableStock > MAX_ITEM_QUANTITY
@@ -835,6 +917,11 @@ export default function App() {
     color: string,
     quantity: number
   ) => {
+    if (product.memberOnly && !isMember) {
+      showToast('This piece is for active Privilege Club members only');
+      navigate('membership');
+      return;
+    }
     const availableStock =
       product.sizeStock && typeof product.sizeStock[size] === 'number'
         ? product.sizeStock[size]
@@ -850,7 +937,11 @@ export default function App() {
 
   const handleViewProduct = (product: Product) => {
     setSelectedProduct(product);
-    navigate('product');
+    if (typeof window !== 'undefined' && product.slug) {
+      window.history.replaceState(null, '', `/products/${product.slug}`);
+    }
+    setRoute('product');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleApplyCoupon = async (code: string): Promise<string | null> => {
@@ -861,7 +952,7 @@ export default function App() {
     if (!normalizedCode || !/^[a-zA-Z0-9_-]{1,40}$/.test(normalizedCode)) {
       return 'Please enter a valid coupon code.';
     }
-    // Check Firestore first, fallback to initial
+    // Check Firestore only — no hardcoded coupon fallback
     let coupon: Coupon | undefined;
     try {
       const { db, doc, getDoc } = await getFirebaseDb();
@@ -869,11 +960,17 @@ export default function App() {
       if (snap.exists()) {
         coupon = snap.data() as Coupon;
       }
-    } catch {
-      // ignore
-    }
-    if (!coupon) {
-      coupon = coupons.find((c) => c.code === normalizedCode);
+      if (coupon && user) {
+        const redemptionSnap = await getDoc(
+          doc(db, 'couponRedemptions', `${user.uid}_${normalizedCode}`)
+        );
+        if (redemptionSnap.exists()) {
+          return 'You have already used this coupon code on a previous order.';
+        }
+      }
+    } catch (err) {
+      console.error('Coupon lookup error:', err);
+      return 'Unable to verify this coupon right now. Please try again.';
     }
     if (!coupon || !coupon.active) {
       return 'Coupon code is invalid or inactive.';
@@ -925,6 +1022,10 @@ export default function App() {
         skippedCount++;
         continue;
       }
+      if (catalogProd.memberOnly && !isMember) {
+        skippedCount++;
+        continue;
+      }
       const chosenSize = catalogProd.sizes.includes(item.size)
         ? item.size
         : catalogProd.sizes[0] || item.size;
@@ -958,6 +1059,10 @@ export default function App() {
           quantity: clampedQty,
         };
       } else {
+        if (next.length >= MAX_ORDER_DISTINCT_ITEMS) {
+          skippedCount++;
+          continue;
+        }
         addedCount++;
         next.push({
           productId: catalogProd.id,
@@ -1014,6 +1119,7 @@ export default function App() {
       createdAt: now,
     };
     try {
+      await initAppCheck();
       const { db, doc, setDoc } = await getFirebaseDb();
       await setDoc(doc(db, 'reviews', id), review);
       setReviews((prev) => [review, ...prev]);
@@ -1039,8 +1145,8 @@ export default function App() {
   }): Promise<Order> => {
     if (!user) throw new Error('Authentication required');
     if (cart.length === 0) throw new Error('Your shopping bag is empty.');
-    if (cart.length > 40) {
-      throw new Error('You can order up to 40 different items per order.');
+    if (cart.length > MAX_ORDER_DISTINCT_ITEMS) {
+      throw new Error(`You can order up to ${MAX_ORDER_DISTINCT_ITEMS} distinct items per order.`);
     }
     if (payload.paymentMethod === 'cod' && !settings.codEnabled) {
       throw new Error('Cash on Delivery is currently unavailable.');
@@ -1056,11 +1162,11 @@ export default function App() {
     if (
       !cleanName ||
       !EMAIL_REGEX.test(cleanEmail) ||
-      !/^\d{10}$/.test(cleanPhone) ||
+      !/^[6-9]\d{9}$/.test(cleanPhone) ||
       !cleanAddress ||
       !cleanCity ||
       !cleanState ||
-      !/^\d{6}$/.test(cleanPin)
+      !/^[1-9]\d{5}$/.test(cleanPin)
     ) {
       throw new Error('Please check all delivery and contact fields before placing your order.');
     }
@@ -1071,6 +1177,9 @@ export default function App() {
       const catalogProd = products.find((p) => p.id === item.productId);
       if (!catalogProd) {
         throw new Error(`"${item.name}" is no longer available in the catalog.`);
+      }
+      if (catalogProd.memberOnly && !isMember) {
+        throw new Error(`"${catalogProd.name}" is available to active Privilege Club members only.`);
       }
       if (!catalogProd.sizes.includes(item.size)) {
         throw new Error(`Size ${item.size} is no longer offered for "${catalogProd.name}".`);
@@ -1140,6 +1249,9 @@ export default function App() {
     const id = generateSafeId('VV-ORD');
     const now = new Date().toISOString();
 
+    const cleanInstructions = payload.deliveryInstructions.trim().slice(0, 400);
+    const cleanPaymentRef = (payload.paymentReference || '').trim().slice(0, 120);
+
     const order: Order = {
       id,
       userId: user.uid,
@@ -1150,7 +1262,6 @@ export default function App() {
       city: cleanCity,
       state: cleanState,
       pinCode: cleanPin,
-      deliveryInstructions: payload.deliveryInstructions.trim().slice(0, 400),
       items: verifiedItems.map((i) => ({
         productId: i.productId,
         name: i.name.slice(0, 140),
@@ -1162,21 +1273,42 @@ export default function App() {
       })),
       subtotal,
       membershipDiscount,
-      couponCode: couponEligible && appliedCoupon ? appliedCoupon.code : '',
       couponDiscount,
       shippingFee,
       total,
       paymentMethod: payload.paymentMethod,
       paymentStatus: 'pending',
-      paymentReference: (payload.paymentReference || '').trim().slice(0, 120),
       orderStatus: 'placed',
       createdAt: now,
       updatedAt: now,
     };
 
+    // Never send null, undefined, or empty strings for optional fields
+    if (cleanInstructions) {
+      order.deliveryInstructions = cleanInstructions;
+    }
+    if (couponEligible && appliedCoupon && couponDiscount > 0) {
+      order.couponCode = appliedCoupon.code;
+    }
+    if (cleanPaymentRef) {
+      order.paymentReference = cleanPaymentRef;
+    }
+
     try {
-      const { db, doc, setDoc, updateDoc } = await getFirebaseDb();
-      await setDoc(doc(db, 'orders', id), order);
+      const { db, doc, updateDoc, writeBatch } = await getFirebaseDb();
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'orders', id), order);
+      if (order.couponCode) {
+        const redemptionId = `${user.uid}_${order.couponCode}`;
+        batch.set(doc(db, 'couponRedemptions', redemptionId), {
+          id: redemptionId,
+          userId: user.uid,
+          couponCode: order.couponCode,
+          orderId: id,
+          redeemedAt: now,
+        });
+      }
+      await batch.commit();
       setOrders((prev) => [order, ...prev]);
       setCart([]);
       setAppliedCoupon(null);
@@ -1208,6 +1340,7 @@ export default function App() {
       showToast(`Order ${id} placed`);
       return order;
     } catch (err) {
+      console.error('Order placement error:', err);
       logFirestoreError(err, OperationType.CREATE, `orders/${id}`);
       throw new Error(
         "We couldn't place your order. Please try again or message us on WhatsApp."
@@ -1235,12 +1368,39 @@ export default function App() {
     }
   };
 
+  const handleSaveBirthday = async (data: { birthMonth: number; birthDay: number }) => {
+    if (!user) throw new Error('Please sign in first.');
+    const birthMonth = Math.round(Number(data.birthMonth));
+    const birthDay = Math.round(Number(data.birthDay));
+    if (
+      birthMonth < 1 ||
+      birthMonth > 12 ||
+      birthDay < 1 ||
+      birthDay > getDaysInMonth(birthMonth)
+    ) {
+      throw new Error('Please select a valid birth month and day.');
+    }
+    const now = new Date().toISOString();
+    const record: UserBirthday = { birthMonth, birthDay, updatedAt: now };
+    try {
+      const { db, doc, setDoc } = await getFirebaseDb();
+      await setDoc(doc(db, 'userBirthdays', user.uid), record);
+      setUserBirthday(record);
+      showToast('Birthday saved privately');
+    } catch (err) {
+      logFirestoreError(err, OperationType.WRITE, `userBirthdays/${user.uid}`);
+      throw new Error("We couldn't save your birthday right now. Please try again.");
+    }
+  };
+
   const handleSubmitMembership = async (data: {
     customerName: string;
     phone: string;
     email: string;
     whatsappNumber: string;
     whatsappConsent: boolean;
+    birthMonth: number;
+    birthDay: number;
     paymentMethod: PaymentMethod;
     paymentReference?: string;
   }): Promise<Membership> => {
@@ -1249,16 +1409,27 @@ export default function App() {
     const cleanEmail = data.email.trim().slice(0, 200);
     const cleanPhone = data.phone.replace(/\D/g, '').slice(0, 10);
     const cleanWhatsapp = data.whatsappNumber.replace(/\D/g, '').slice(0, 10);
+    const birthMonth = Math.round(Number(data.birthMonth));
+    const birthDay = Math.round(Number(data.birthDay));
     if (
       !cleanName ||
       !EMAIL_REGEX.test(cleanEmail) ||
-      !/^\d{10}$/.test(cleanPhone) ||
-      !/^\d{10}$/.test(cleanWhatsapp)
+      !/^[6-9]\d{9}$/.test(cleanPhone) ||
+      !/^[6-9]\d{9}$/.test(cleanWhatsapp)
     ) {
-      throw new Error('Please provide valid name, email, and 10-digit mobile & WhatsApp numbers.');
+      throw new Error('Please provide valid name, email, and 10-digit Indian mobile & WhatsApp numbers.');
+    }
+    if (
+      birthMonth < 1 ||
+      birthMonth > 12 ||
+      birthDay < 1 ||
+      birthDay > getDaysInMonth(birthMonth)
+    ) {
+      throw new Error('Please select a valid birth month and day.');
     }
     const id = generateSafeId('VV-PRIV');
     const now = new Date().toISOString();
+    const cleanPaymentRef = (data.paymentReference || '').trim().slice(0, 120);
     const record: Membership = {
       id,
       membershipId: id,
@@ -1270,16 +1441,23 @@ export default function App() {
       whatsappConsent: Boolean(data.whatsappConsent),
       pricePaid: settings.membershipPrice,
       paymentMethod: data.paymentMethod,
-      paymentReference: (data.paymentReference || '').trim().slice(0, 120),
       paymentStatus: 'pending',
       status: 'pending',
       createdAt: now,
       updatedAt: now,
     };
+    if (cleanPaymentRef) {
+      record.paymentReference = cleanPaymentRef;
+    }
+    const birthdayRecord: UserBirthday = { birthMonth, birthDay, updatedAt: now };
     try {
-      const { db, doc, setDoc } = await getFirebaseDb();
-      await setDoc(doc(db, 'memberships', id), record);
+      const { db, doc, writeBatch } = await getFirebaseDb();
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'memberships', id), record);
+      batch.set(doc(db, 'userBirthdays', user.uid), birthdayRecord);
+      await batch.commit();
       setMemberships((prev) => [record, ...prev]);
+      setUserBirthday(birthdayRecord);
       showToast('Membership request recorded — awaiting payment verification');
       return record;
     } catch (err) {
@@ -1316,6 +1494,7 @@ export default function App() {
     }
     const id = generateSafeId('sub');
     try {
+      await initAppCheck();
       const { db, doc, setDoc } = await getFirebaseDb();
       await setDoc(doc(db, 'newsletter', id), {
         email: cleanEmail,
@@ -1342,15 +1521,27 @@ export default function App() {
     }
     const id = generateSafeId('inq');
     try {
+      await initAppCheck();
       const { db, doc, setDoc } = await getFirebaseDb();
-      await setDoc(doc(db, 'inquiries', id), {
+      const cleanPhone = data.phone.trim().slice(0, 30);
+      const inquiryPayload: {
+        id: string;
+        name: string;
+        email: string;
+        phone?: string;
+        message: string;
+        createdAt: string;
+      } = {
         id,
         name: cleanName,
         email: cleanEmail,
-        phone: data.phone.trim().slice(0, 30),
         message: cleanMessage,
         createdAt: new Date().toISOString(),
-      });
+      };
+      if (cleanPhone) {
+        inquiryPayload.phone = cleanPhone;
+      }
+      await setDoc(doc(db, 'inquiries', id), inquiryPayload);
       showToast('Inquiry sent to VALOREVITAE support');
     } catch (err) {
       logFirestoreError(err, OperationType.CREATE, `inquiries/${id}`);
@@ -1429,9 +1620,67 @@ export default function App() {
     if (patch.activatedAt !== undefined) cleanPatch.activatedAt = patch.activatedAt;
     if (patch.expiresAt !== undefined) cleanPatch.expiresAt = patch.expiresAt;
     try {
-      const { db, doc, updateDoc } = await getFirebaseDb();
-      await updateDoc(doc(db, 'memberships', membership.id), cleanPatch);
-      const updated = { ...membership, ...cleanPatch };
+      const { db, doc, runTransaction } = await getFirebaseDb();
+      let assignedMemberNumber = membership.memberNumber;
+
+      const updated = await runTransaction(db, async (tx) => {
+        const membershipRef = doc(db, 'memberships', membership.id);
+        const counterRef = doc(db, 'counters', 'membershipNumber');
+
+        if (cleanPatch.status === 'active' && !assignedMemberNumber) {
+          const counterSnap = await tx.get(counterRef);
+          const currentNext = counterSnap.exists()
+            ? Number((counterSnap.data() as { nextNumber?: number }).nextNumber)
+            : 1;
+          assignedMemberNumber =
+            Number.isInteger(currentNext) && currentNext >= 1 ? currentNext : 1;
+          cleanPatch.memberNumber = assignedMemberNumber;
+          tx.set(counterRef, {
+            nextNumber: assignedMemberNumber + 1,
+            updatedAt: now,
+          });
+        }
+
+        const nextRecord: Membership = { ...membership, ...cleanPatch };
+        tx.update(membershipRef, cleanPatch);
+
+        if (
+          nextRecord.status === 'active' ||
+          nextRecord.status === 'expired' ||
+          nextRecord.status === 'cancelled'
+        ) {
+          const expiresAtMs = nextRecord.expiresAt
+            ? new Date(nextRecord.expiresAt).getTime()
+            : 0;
+          const activeRecord: {
+            userId: string;
+            membershipId: string;
+            memberNumber?: number;
+            status: 'active' | 'expired' | 'cancelled';
+            expiresAtMs: number;
+            activatedAt?: string;
+            expiresAt?: string;
+            updatedAt: string;
+          } = {
+            userId: nextRecord.userId,
+            membershipId: nextRecord.membershipId,
+            status: nextRecord.status,
+            expiresAtMs: Number.isFinite(expiresAtMs)
+              ? Math.max(0, Math.round(expiresAtMs))
+              : 0,
+            updatedAt: now,
+          };
+          if (nextRecord.memberNumber) {
+            activeRecord.memberNumber = nextRecord.memberNumber;
+          }
+          if (nextRecord.activatedAt) activeRecord.activatedAt = nextRecord.activatedAt;
+          if (nextRecord.expiresAt) activeRecord.expiresAt = nextRecord.expiresAt;
+          tx.set(doc(db, 'activeMemberships', nextRecord.userId), activeRecord);
+        }
+
+        return nextRecord;
+      });
+
       setMemberships((prev) =>
         prev.map((m) => (m.id === membership.id ? updated : m))
       );
@@ -1552,6 +1801,8 @@ export default function App() {
             onToggleWishlist={handleToggleWishlist}
             onQuickAdd={handleQuickAdd}
             onViewProduct={handleViewProduct}
+            onOpenMembership={() => navigate('membership')}
+            onGoToNewsletter={navigateToNewsletter}
           />
         )}
 
@@ -1568,6 +1819,7 @@ export default function App() {
             onViewProduct={handleViewProduct}
             onSubscribeWaitlist={handleSubscribeNewsletter}
             onNavigate={navigate}
+            onGoToNewsletter={navigateToNewsletter}
           />
         )}
 
@@ -1586,6 +1838,8 @@ export default function App() {
             onToggleWishlist={handleToggleWishlist}
             onQuickAdd={handleQuickAdd}
             onViewProduct={handleViewProduct}
+            onOpenMembership={() => navigate('membership')}
+            onGoToNewsletter={navigateToNewsletter}
           />
         )}
 
@@ -1612,6 +1866,8 @@ export default function App() {
             onToggleWishlist={handleToggleWishlist}
             onQuickAdd={handleQuickAdd}
             onViewProduct={handleViewProduct}
+            onOpenMembership={() => navigate('membership')}
+            onGoToNewsletter={navigateToNewsletter}
           />
         )}
 
@@ -1658,6 +1914,7 @@ export default function App() {
         {route === 'membership' && (
           <MembershipPage
             user={user}
+            products={products}
             activeMembership={activeMembership}
             pendingMembership={pendingMembership}
             settings={settings}
@@ -1669,14 +1926,14 @@ export default function App() {
 
         {route === 'membership-verify' && (
           <div className="mx-auto max-w-lg px-6 py-20 text-center space-y-5">
-            <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
+            <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
               Privilege Verification
             </p>
             <h1 className="font-editorial text-4xl font-medium">
               VALOREVITAE Membership Verification
             </h1>
             {verifyMembershipId && (
-              <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/70 tabular-nums">
+              <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/75 tabular-nums">
                 Card Reference: <strong>{verifyMembershipId}</strong>
               </p>
             )}
@@ -1694,8 +1951,8 @@ export default function App() {
                 </button>
               </div>
             ) : (
-              <div className="border border-[#C5A46D]/50 bg-[#111111] text-[#F6F2EA] p-6 space-y-3">
-                <p className="text-xs uppercase tracking-[0.2em] text-[#C5A46D]">
+              <div className="border border-[#D4B77E]/60 bg-[#111111] text-[#F6F2EA] p-6 space-y-3">
+                <p className="text-xs uppercase tracking-[0.2em] text-[#D4B77E] font-medium">
                   {activeMembership
                     ? 'Active Privilege Member'
                     : pendingMembership
@@ -1712,7 +1969,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => navigate(activeMembership || pendingMembership ? 'account' : 'membership')}
-                  className="mt-2 bg-[#C5A46D] px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#111111] font-medium cursor-pointer"
+                  className="mt-2 bg-[#D4B77E] px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#111111] font-medium cursor-pointer"
                 >
                   {activeMembership || pendingMembership ? 'Open My Account' : 'View Privilege Club'}
                 </button>
@@ -1733,6 +1990,7 @@ export default function App() {
             onPlaceOrder={handlePlaceOrder}
             onContinueShopping={() => navigate('shop')}
             onViewOrders={() => navigate('account')}
+            onOpenMembership={() => navigate('membership')}
           />
         )}
 
@@ -1744,6 +2002,7 @@ export default function App() {
             products={products}
             wishlist={wishlist}
             savedAddresses={savedAddresses}
+            userBirthday={userBirthday}
             settings={settings}
             isAdmin={isAdmin}
             initialTab={route === 'wishlist' ? 'wishlist' : 'membership'}
@@ -1752,6 +2011,7 @@ export default function App() {
             onCancelOrder={handleCancelOrder}
             onReorder={handleReorder}
             onSaveAddresses={handleSaveAddresses}
+            onSaveBirthday={handleSaveBirthday}
             onToggleWhatsappConsent={handleToggleWhatsappConsent}
             onViewProduct={handleViewProduct}
             onNavigate={(nextRoute) => {
@@ -1790,16 +2050,29 @@ export default function App() {
 
         {route === 'shipping' && (
           <PolicyPage
-            kicker="Client Care"
+            kicker="Client Care · Policy Draft"
             title="Shipping Policy"
+            notice="Draft Policy Notice: Replace the bracketed placeholders ([BUSINESS NAME], [ADDRESS], [PHONE], [EMAIL], [DELIVERY DAYS], etc.) with your final business details. This template is provided as a starting draft and must be reviewed and approved by a qualified legal professional before publishing."
             items={[
               {
-                heading: 'Standard Delivery',
-                body: `Standard shipping is ₹${settings.standardShippingFee} on orders below ₹${settings.freeShippingThreshold}.`,
+                heading: '1. Dispatch & Processing Time',
+                body: 'Orders placed with [BUSINESS NAME] are processed and dispatched from [ADDRESS] within [DISPATCH DAYS] business days (excluding Sundays and public holidays) after payment is verified or Cash on Delivery (if enabled) is confirmed via WhatsApp.',
               },
               {
-                heading: 'Complimentary Delivery',
-                body: `Enjoy free home delivery on orders above ₹${settings.freeShippingThreshold}, and on all eligible orders with an active VALOREVITAE Privilege Membership.`,
+                heading: '2. Estimated Delivery Window',
+                body: 'We ship across India through verified courier partners. Standard delivery typically takes [DELIVERY DAYS] business days depending on your PIN code and serviceability. Remote areas may require additional transit time.',
+              },
+              {
+                heading: '3. Shipping Charges',
+                body: `Standard shipping is ₹${settings.standardShippingFee} on orders below ₹${settings.freeShippingThreshold}. Complimentary delivery applies on orders of ₹${settings.freeShippingThreshold} or above, and on eligible orders placed under an active VALOREVITAE Privilege Membership.`,
+              },
+              {
+                heading: '4. Tracking & Failed Delivery Attempts',
+                body: 'Once dispatched, tracking details are updated in your account and shared via WhatsApp/email. If a parcel cannot be delivered after [MAX ATTEMPTS] courier attempts due to an incorrect address or unavailability, it may be returned to origin and re-shipping charges may apply.',
+              },
+              {
+                heading: '5. Damaged Packages & Shipping Support',
+                body: 'If your parcel arrives visibly damaged or tampered with, please record an unboxing video and contact us within 24 hours at [EMAIL] or [PHONE] before removing garment tags.',
               },
             ]}
           />
@@ -1807,16 +2080,29 @@ export default function App() {
 
         {route === 'returns' && (
           <PolicyPage
-            kicker="Client Care"
+            kicker="Client Care · Policy Draft"
             title="Returns & Refunds"
+            notice="Draft Policy Notice: Replace bracketed placeholders ([BUSINESS NAME], [RETURN DAYS], [REFUND DAYS], [PHONE], [EMAIL], [ADDRESS]) with your finalized terms. This draft must be reviewed and approved by a qualified legal professional before live use."
             items={[
               {
-                heading: 'Return Window',
-                body: 'Unworn garments in original condition with tags and woven crest intact may be returned or exchanged within 7 days of delivery.',
+                heading: '1. Return & Exchange Eligibility',
+                body: 'You may request a return or size exchange within [RETURN DAYS] days of delivery. Returned garments must be unused, unwashed, free of perfume/stains, and returned in original packaging with all tags, labels, and woven crests intact.',
               },
               {
-                heading: 'Membership Fees',
-                body: 'Privilege Membership fees are processed according to verified cancellation and refund review via our customer support team.',
+                heading: '2. Non-Returnable Items',
+                body: 'For hygiene and exclusivity reasons, altered garments, items marked Final Sale, and Privilege Membership fees (once activated) are not eligible for return or refund, except where required under applicable Indian consumer law.',
+              },
+              {
+                heading: '3. How to Request a Return or Exchange',
+                body: 'Message us on WhatsApp at [PHONE] or email [EMAIL] with your Order ID, reason for return, and clear photos of the garment and tags. Once approved, return pickup or self-ship instructions to [ADDRESS] will be shared.',
+              },
+              {
+                heading: '4. Inspection & Refund Timeline',
+                body: 'After the returned garment passes quality inspection, approved refunds are initiated within [REFUND DAYS] business days to your original payment method (or bank/UPI account for COD orders). Bank settlement times may vary.',
+              },
+              {
+                heading: '5. Defective or Incorrect Items',
+                body: 'If you receive a wrong size, wrong product, or manufacturing defect, notify [BUSINESS NAME] within 48 hours of delivery with photos/unboxing video so we can arrange a replacement or refund at no extra cost.',
               },
             ]}
           />
@@ -1824,16 +2110,33 @@ export default function App() {
 
         {route === 'privacy' && (
           <PolicyPage
-            kicker="Legal"
+            kicker="Legal · Policy Draft"
             title="Privacy Policy"
+            notice="Draft Policy Notice: Replace bracketed placeholders ([BUSINESS NAME], [ADDRESS], [PHONE], [EMAIL], [GRIEVANCE OFFICER NAME]) with your finalized business details. This template is intended as a first draft for Indian DPDP Act / IT Rules readiness and must be reviewed by a qualified legal professional."
             items={[
               {
-                heading: 'Personal Data Protection',
-                body: 'Customer contact details, addresses, and WhatsApp consent preferences are stored securely and restricted strictly to the account owner and authorized house administrators.',
+                heading: '1. Information We Collect',
+                body: '[BUSINESS NAME] ("we", "our") collects personal details you provide directly—such as your name, email address, phone/WhatsApp number, shipping address, city, state, PIN code, order history, wishlist, product reviews, and contact inquiries—when you browse or shop on https://valorevitae.vercel.app.',
               },
               {
-                heading: 'WhatsApp Marketing Consent',
-                body: 'We collect explicit opt-in consent before sending WhatsApp launch notifications. Members may opt out anytime from their account portal.',
+                heading: '2. How We Use Your Information',
+                body: 'We use your data solely to process and deliver orders, verify payments manually, provide WhatsApp/email customer support, manage Privilege Memberships, prevent fraud or spam (including Firebase App Check / reCAPTCHA v3), and send newsletter updates when you opt in.',
+              },
+              {
+                heading: '3. Payments & Security',
+                body: 'We do not store full debit/credit card numbers, CVVs, or banking passwords on our servers. All customer account data is stored in Firebase Firestore with access restricted to the account owner and authorized administrators.',
+              },
+              {
+                heading: '4. Cookies, Local Storage & Third-Party Services',
+                body: 'We use browser storage to maintain your shopping bag, wishlist, and session state. We rely on trusted service providers (such as Google Firebase for authentication/database, reCAPTCHA v3 for spam protection, and Indian courier partners for delivery) solely to operate the storefront.',
+              },
+              {
+                heading: '5. Your Rights & WhatsApp Consent',
+                body: 'You may update your saved addresses, opt out of WhatsApp notifications anytime in your account portal, or request access/correction/deletion of your personal data by emailing [EMAIL].',
+              },
+              {
+                heading: '6. Grievance Officer & Contact (India)',
+                body: 'In accordance with applicable Indian laws (including the Information Technology Act, 2000 and DPDP Act principles), privacy requests may be addressed to:\nGrievance Officer: [GRIEVANCE OFFICER NAME]\nBusiness: [BUSINESS NAME]\nAddress: [ADDRESS]\nEmail: [EMAIL]\nPhone: [PHONE]',
               },
             ]}
           />
@@ -1841,16 +2144,33 @@ export default function App() {
 
         {route === 'terms' && (
           <PolicyPage
-            kicker="Legal"
+            kicker="Legal · Policy Draft"
             title="Terms & Conditions"
+            notice="Draft Policy Notice: Replace bracketed placeholders ([BUSINESS NAME], [ADDRESS], [PHONE], [EMAIL], [CITY/STATE], [GSTIN]) with your finalized legal details. This draft must be reviewed and approved by a qualified legal professional before publishing."
             items={[
               {
-                heading: 'Pricing & Availability',
-                body: 'All prices are listed in INR and inclusive of applicable taxes. Inventory is subject to real-time availability.',
+                heading: '1. Storefront Overview',
+                body: 'These Terms & Conditions govern your use of https://valorevitae.vercel.app, operated by [BUSINESS NAME], located at [ADDRESS]. By placing an order or creating an account, you agree to these terms.',
               },
               {
-                heading: 'Order Verification',
-                body: 'Orders are never marked paid without verified payment confirmation. VALOREVITAE reserves the right to cancel unverified orders.',
+                heading: '2. Product Details, Pricing & Taxes',
+                body: 'All prices are listed in Indian Rupees (INR). Applicable GST ([GSTIN]) and shipping charges are displayed at checkout. While we strive for photographic accuracy, slight variations in color or weave may appear across screens and dye lots.',
+              },
+              {
+                heading: '3. Orders & Manual Payment Verification',
+                body: 'Placing an order creates a pending order request. Orders are never marked paid automatically; payment is verified manually by our team and confirmed via WhatsApp. [BUSINESS NAME] reserves the right to cancel any order in case of stock unavailability, pricing error, or unverified payment.',
+              },
+              {
+                heading: '4. Privilege Membership & Coupons',
+                body: 'Privilege Membership benefits activate only after verified payment confirmation. Promotional coupons are subject to minimum order value, active validity, stackability rules, and a single-use limit per customer unless expressly stated otherwise.',
+              },
+              {
+                heading: '5. Intellectual Property',
+                body: 'All brand marks, photography, garment designs, crests, text, and layouts on this site belong to [BUSINESS NAME] and may not be reproduced or used commercially without written permission.',
+              },
+              {
+                heading: '6. Limitation of Liability & Governing Law',
+                body: 'To the fullest extent permitted by law, [BUSINESS NAME] is not liable for indirect or consequential damages arising from site use or courier delays beyond reasonable control. These terms are governed by the laws of India, with exclusive jurisdiction in the courts of [CITY/STATE]. For queries, contact [EMAIL] or [PHONE].',
               },
             ]}
           />
@@ -1882,7 +2202,11 @@ export default function App() {
 
       <Footer settings={settings} onNavigate={navigate} />
 
-      <FloatingSupport settings={settings} onNavigateContact={() => navigate('contact')} />
+      <FloatingSupport
+        settings={settings}
+        onNavigateContact={() => navigate('contact')}
+        hidden={route === 'checkout'}
+      />
 
       {cartOpen && (
         <Suspense fallback={null}>
@@ -1891,6 +2215,7 @@ export default function App() {
         items={cart}
         products={products}
         isMember={isMember}
+        isSignedIn={Boolean(user)}
         settings={settings}
         appliedCoupon={appliedCoupon}
         onClose={() => setCartOpen(false)}

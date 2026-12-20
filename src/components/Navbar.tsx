@@ -61,7 +61,7 @@ export function Navbar({
     <header className="sticky top-0 z-40 w-full">
       {/* Announcement bar */}
       {settings.announcementText && (
-        <div className="bg-[#111111] px-4 py-2 text-center text-[11px] tracking-[0.18em] text-[#F6F2EA]/90 uppercase">
+        <div className="bg-[#111111] px-4 py-2 text-center text-xs tracking-[0.14em] text-[#F6F2EA]/95 uppercase">
           <span className="line-clamp-1">{settings.announcementText}</span>
         </div>
       )}

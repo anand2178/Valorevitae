@@ -47,7 +47,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   businessEmail: 'valorevitae@gmail.com',
   instagramUrl: 'https://www.instagram.com/valorevitae.clothing?fqnt=MWt0eHhidTV2MGc2dw%3D%3D&utm_source=qr',
   serviceHours: 'Mon – Sat, 10:00 AM – 7:00 PM IST',
-  announcementText: 'VALOREVITAE — Signature Menswear · Perfumes, Handbags & Accessories Coming Soon',
+  announcementText: 'VALOREVITAE — Luxury Menswear & Womenswear · Complimentary Delivery Above ₹4,000',
   heroHeadline: 'Style That Speaks Before You Do.',
   heroSubheadline: 'VALOREVITAE offers luxury outfits designed to make every customer feel truly elevated.',
   standardShippingFee: 149,
@@ -56,6 +56,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   membershipPrice: 400,
   membershipDiscountPercent: 25,
   membershipDurationMonths: 12,
+  membershipBirthdayVoucherAmount: 300,
+  membershipGuaranteeDays: 14,
   updatedAt: new Date().toISOString(),
 };
 
@@ -407,13 +409,11 @@ export function formatPaymentMethod(method?: string): string {
     case 'netbanking':
       return 'Net Banking';
     case 'wallets':
-      return 'Mobile Wallets';
-    case 'razorpay':
-      return 'Razorpay Checkout';
+      return 'Mobile Wallets (Manual Verification)';
     case 'cod':
       return 'Cash on Delivery (COD)';
     default:
-      return 'Online Payment';
+      return 'Manual Payment Verification';
   }
 }
 
@@ -453,6 +453,7 @@ export function formatMembershipDuration(months: number): string {
 }
 
 export const MAX_ITEM_QUANTITY = 20;
+export const MAX_ORDER_DISTINCT_ITEMS = 5;
 
 export function formatDisplayDate(
   isoDate?: string,
@@ -467,3 +468,55 @@ export function formatDisplayDate(
   if (Number.isNaN(parsed.getTime())) return '—';
   return parsed.toLocaleDateString('en-IN', options);
 }
+
+export function formatMemberNumber(memberNumber?: number): string {
+  if (!memberNumber || !Number.isFinite(memberNumber) || memberNumber < 1) {
+    return 'Assigned on Activation';
+  }
+  return `Member No. ${String(Math.floor(memberNumber)).padStart(4, '0')}`;
+}
+
+export const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+export function getDaysInMonth(month: number): number {
+  if (month === 2) return 29;
+  if ([4, 6, 9, 11].includes(month)) return 30;
+  return 31;
+}
+
+export function calculateCartPrivilegeSavings(
+  items: { price: number; quantity: number; membershipEligible: boolean }[],
+  settings: SiteSettings
+): { discountSavings: number; shippingSavings: number; totalSavings: number } {
+  if (items.length === 0) {
+    return { discountSavings: 0, shippingSavings: 0, totalSavings: 0 };
+  }
+  const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const eligibleSubtotal = items
+    .filter((i) => i.membershipEligible)
+    .reduce((s, i) => s + i.price * i.quantity, 0);
+  const discountSavings = Math.round(
+    eligibleSubtotal * (settings.membershipDiscountPercent / 100)
+  );
+  const shippingSavings =
+    subtotal < settings.freeShippingThreshold ? settings.standardShippingFee : 0;
+  return {
+    discountSavings,
+    shippingSavings,
+    totalSavings: discountSavings + shippingSavings,
+  };
+}
+

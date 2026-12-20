@@ -38,7 +38,7 @@ export function OrderInvoiceModal({
     >
       <div className="relative w-full max-w-2xl bg-[#F6F2EA] border border-[#111111]/20 shadow-2xl my-8">
         <div className="no-print flex items-center justify-between border-b border-[#111111]/15 px-6 py-4 bg-[#ECE6DA]/70">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#7A5E2C]">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#6E5221]">
             Tax Invoice &amp; Order Summary
           </p>
           <div className="flex items-center gap-3">
@@ -68,7 +68,7 @@ export function OrderInvoiceModal({
                 <BrandMark variant="monogram" className="h-8 w-8" />
                 <BrandMark variant="wordmark" className="text-xl text-[#111111]" />
               </div>
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#7A5E2C]">
+              <p className="text-xs uppercase tracking-[0.16em] text-[#6E5221]">
                 Elevate Your Presence. Define Your Value.
               </p>
               <p className="text-xs text-[#292929]/70">

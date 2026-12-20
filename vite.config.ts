@@ -243,6 +243,7 @@ export default defineConfig(({command}) => {
         'lucide-react',
         'qrcode.react',
         'firebase/app',
+        'firebase/app-check',
         'firebase/auth',
         'firebase/firestore/lite',
       ],

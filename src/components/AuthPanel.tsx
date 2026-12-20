@@ -398,7 +398,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
 
         {googleFallbackVisible && (
           <div className="space-y-2 border border-[#C5A46D]/45 bg-[#ECE6DA]/60 p-3">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-[#7A5E2C] font-medium">
+            <p className="text-xs uppercase tracking-[0.16em] text-[#6E5221] font-medium">
               Alternate Google Sign-In
             </p>
             {googleOAuthClientId && (
@@ -422,7 +422,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
                 type="button"
                 disabled={loading !== 'idle'}
                 onClick={handleRedirectFallback}
-                className="w-full border border-[#C5A46D] bg-[#C5A46D]/15 px-4 py-2.5 text-[11px] uppercase tracking-[0.16em] font-medium text-[#111111] hover:bg-[#C5A46D] cursor-pointer luxury-transition"
+                className="w-full border border-[#D4B77E] bg-[#D4B77E]/15 px-4 py-2.5 text-xs uppercase tracking-[0.16em] font-medium text-[#111111] hover:bg-[#D4B77E] cursor-pointer luxury-transition"
               >
                 Try Google Redirect Sign-In Instead
               </button>
@@ -527,7 +527,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
                 type="button"
                 disabled={loading !== 'idle'}
                 onClick={handlePasswordReset}
-                className="text-[11px] text-[#7A5E2C] hover:underline cursor-pointer"
+                className="text-xs text-[#6E5221] hover:underline cursor-pointer"
               >
                 {loading === 'reset' ? 'Sending...' : 'Forgot Password?'}
               </button>
@@ -617,7 +617,7 @@ export function AuthModal({ open, onClose, onSuccess, initialError = null }: Aut
           <X className="h-4 w-4" />
         </button>
 
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
+        <p className="text-xs uppercase tracking-[0.24em] text-[#6E5221]">
           VALOREVITAE Client Portal
         </p>
         <h2 className="mt-1.5 font-editorial text-3xl font-medium">

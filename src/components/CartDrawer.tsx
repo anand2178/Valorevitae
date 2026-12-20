@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Crown, Minus, Plus, Trash2, X } from 'lucide-react';
-import { formatINR } from '../data/seed';
+import {
+  calculateCartPrivilegeSavings,
+  formatINR,
+  MAX_ORDER_DISTINCT_ITEMS,
+} from '../data/seed';
 import { CartItem, Coupon, Product, SiteSettings } from '../types';
 
 interface CartDrawerProps {
@@ -8,6 +12,7 @@ interface CartDrawerProps {
   items: CartItem[];
   products: Product[];
   isMember: boolean;
+  isSignedIn: boolean;
   settings: SiteSettings;
   appliedCoupon: Coupon | null;
   onClose: () => void;
@@ -25,6 +30,7 @@ export function CartDrawer({
   items,
   products,
   isMember,
+  isSignedIn,
   settings,
   appliedCoupon,
   onClose,
@@ -75,6 +81,11 @@ export function CartDrawer({
       : settings.standardShippingFee;
 
   const total = Math.max(0, subtotal - membershipDiscount - couponDiscount + shippingFee);
+  const exceedsItemLimit = items.length > MAX_ORDER_DISTINCT_ITEMS;
+  const potentialPrivilegeSavings =
+    !isMember && items.length > 0
+      ? calculateCartPrivilegeSavings(items, settings).totalSavings
+      : 0;
 
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,16 +148,18 @@ export function CartDrawer({
                     onClose();
                     onOpenMembership();
                   }}
-                  className="w-full flex items-center justify-between gap-3 bg-[#111111] px-4 py-3 text-left text-[#F6F2EA] border border-[#C5A46D]/60 cursor-pointer hover:bg-[#292929] luxury-transition"
+                  className="w-full flex items-center justify-between gap-3 bg-[#111111] px-4 py-3.5 text-left text-[#F6F2EA] border border-[#C5A46D]/60 cursor-pointer hover:bg-[#292929] luxury-transition"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Crown className="h-4 w-4 text-[#C5A46D] shrink-0" />
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <Crown className="h-4 w-4 text-[#D4B77E] shrink-0 mt-0.5" />
                     <span className="text-xs leading-snug">
-                      Save {settings.membershipDiscountPercent}% + free delivery with Privilege Club (₹{settings.membershipPrice})
+                      {isSignedIn && potentialPrivilegeSavings > 0
+                        ? `Add the Privilege Club for Rs ${settings.membershipPrice} and save Rs ${potentialPrivilegeSavings} on this order.`
+                        : `Save ${settings.membershipDiscountPercent}% + free delivery with Privilege Club (Rs ${settings.membershipPrice}).`}
                     </span>
                   </div>
-                  <span className="text-[10px] uppercase tracking-[0.16em] text-[#C5A46D] shrink-0">
-                    Join
+                  <span className="text-xs uppercase tracking-[0.12em] text-[#D4B77E] shrink-0 whitespace-nowrap font-medium">
+                    {isSignedIn ? 'Explore Club' : 'Join'}
                   </span>
                 </button>
               )}
@@ -242,13 +255,13 @@ export function CartDrawer({
                     type="text"
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value)}
-                    placeholder="Coupon code (e.g. WELCOME10)"
-                    className="flex-1 border border-[#111111]/25 bg-white/60 px-3 py-2 text-xs uppercase tracking-[0.12em] focus:outline-none focus:border-[#111111]"
+                    placeholder="Enter coupon code"
+                    className="flex-1 min-w-0 box-border border border-[#111111]/25 bg-white/60 px-3 py-2 text-xs uppercase tracking-[0.12em] focus:outline-none focus:border-[#111111]"
                   />
                   <button
                     type="submit"
                     disabled={applying}
-                    className="border border-[#111111] px-4 py-2 text-[11px] uppercase tracking-[0.14em] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+                    className="border border-[#111111] px-4 py-2 text-xs uppercase tracking-[0.14em] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition shrink-0"
                   >
                     {applying ? 'Applying...' : 'Apply'}
                   </button>
@@ -262,18 +275,18 @@ export function CartDrawer({
                       </span>
                       <button
                         onClick={onClearCoupon}
-                        className="underline text-[#7A5E2C] cursor-pointer"
+                        className="underline text-[#6E5221] cursor-pointer"
                       >
                         Remove
                       </button>
                     </div>
                     {subtotal < appliedCoupon.minOrderAmount && (
-                      <p className="text-[11px] text-red-700">
+                      <p className="text-xs text-red-700">
                         Add {formatINR(appliedCoupon.minOrderAmount - subtotal)} more to activate {appliedCoupon.code}.
                       </p>
                     )}
                     {isMember && !appliedCoupon.stackableWithMembership && (
-                      <p className="text-[11px] text-red-700">
+                      <p className="text-xs text-red-700">
                         Coupon {appliedCoupon.code} cannot be combined with your Privilege Membership discount.
                       </p>
                     )}
@@ -318,9 +331,16 @@ export function CartDrawer({
               <span className="tabular-nums">{formatINR(total)}</span>
             </div>
 
+            {exceedsItemLimit && (
+              <p className="text-xs text-red-700">
+                Maximum {MAX_ORDER_DISTINCT_ITEMS} distinct items are allowed per order.
+              </p>
+            )}
+
             <button
               onClick={onProceedCheckout}
-              className="mt-2 w-full bg-[#111111] py-3.5 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
+              disabled={exceedsItemLimit}
+              className="mt-2 w-full bg-[#111111] py-3.5 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-50 cursor-pointer luxury-transition"
             >
               Proceed to Checkout
             </button>

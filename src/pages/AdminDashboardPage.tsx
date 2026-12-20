@@ -13,6 +13,7 @@ import {
   addCalendarMonths,
   formatDisplayDate,
   formatINR,
+  formatMemberNumber,
   formatPaymentMethod,
   generateSafeId,
 } from '../data/seed';
@@ -215,6 +216,7 @@ export function AdminDashboardPage({
   const [newImage, setNewImage] = useState('/assets/aistudio/IMG-20261216-WA0030_b019f252.jpg');
   const [newColor, setNewColor] = useState('Signature Shade');
   const [newDesc, setNewDesc] = useState('');
+  const [newMemberOnly, setNewMemberOnly] = useState(false);
 
   // Coupon editor state
   const [couponCode, setCouponCode] = useState('');
@@ -298,11 +300,13 @@ export function AdminDashboardPage({
         isEarlyAccess: false,
         isDemo: false,
         membershipEligible: true,
+        memberOnly: newMemberOnly,
         createdAt: now,
         updatedAt: now,
       });
       setNewName('');
       setNewDesc('');
+      setNewMemberOnly(false);
     } catch (err) {
       setAdminError(err instanceof Error ? err.message : 'Unable to save product.');
     }
@@ -353,7 +357,7 @@ export function AdminDashboardPage({
     <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8 min-h-[75vh]">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/15 pb-6">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
+          <p className="text-xs uppercase tracking-[0.24em] text-[#6E5221]">
             Private House Console
           </p>
           <h1 className="mt-1 font-editorial text-4xl font-medium">
@@ -432,7 +436,7 @@ export function AdminDashboardPage({
               <p className="mt-2 font-editorial text-3xl tabular-nums">{orders.length}</p>
             </div>
             <div className="border border-[#C5A46D]/50 bg-[#111111] text-[#F6F2EA] p-6">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#C5A46D]">
+              <p className="text-xs uppercase tracking-[0.16em] text-[#D4B77E]">
                 Active Privilege Members
               </p>
               <p className="mt-2 font-editorial text-3xl tabular-nums">{activeMembersCount}</p>
@@ -561,6 +565,15 @@ export function AdminDashboardPage({
               onChange={(e) => setNewDesc(e.target.value)}
               className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
             />
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={newMemberOnly}
+                onChange={(e) => setNewMemberOnly(e.target.checked)}
+                className="accent-[#111111]"
+              />
+              Members only piece (restricted to active Privilege Club members)
+            </label>
             <button
               type="submit"
               className="bg-[#111111] px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] cursor-pointer"
@@ -571,11 +584,12 @@ export function AdminDashboardPage({
 
           <div className="overflow-x-auto border border-[#111111]/15 bg-white/60">
             <table className="w-full text-sm text-left tabular-nums">
-              <thead className="border-b border-[#111111]/15 text-[11px] uppercase tracking-[0.14em] text-[#292929]/70">
+              <thead className="border-b border-[#111111]/15 text-xs uppercase tracking-[0.14em] text-[#292929]/75">
                 <tr>
                   <th className="p-4">Product</th>
                   <th className="p-4">Category</th>
                   <th className="p-4">Price</th>
+                  <th className="p-4">Access</th>
                   <th className="p-4">Stock</th>
                   <th className="p-4 text-right">Actions</th>
                 </tr>
@@ -594,6 +608,30 @@ export function AdminDashboardPage({
                     </td>
                     <td className="p-4 uppercase text-xs">{p.category} · {p.subcategory}</td>
                     <td className="p-4">{formatINR(p.price)}</td>
+                    <td className="p-4">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setAdminError(null);
+                          try {
+                            await onSaveProduct({
+                              ...p,
+                              memberOnly: !p.memberOnly,
+                              updatedAt: new Date().toISOString(),
+                            });
+                          } catch (err) {
+                            setAdminError(err instanceof Error ? err.message : 'Unable to update product access.');
+                          }
+                        }}
+                        className={`border px-2.5 py-1 text-xs uppercase tracking-[0.12em] cursor-pointer luxury-transition ${
+                          p.memberOnly
+                            ? 'border-[#C5A46D] bg-[#111111] text-[#D4B77E]'
+                            : 'border-[#111111]/25 text-[#292929] hover:border-[#111111]'
+                        }`}
+                      >
+                        {p.memberOnly ? 'Members only' : 'Public'}
+                      </button>
+                    </td>
                     <td className="p-4">{p.stock}</td>
                     <td className="p-4 text-right">
                       <button
@@ -685,7 +723,14 @@ export function AdminDashboardPage({
                 ) : (
                   filteredMembers.map((m) => (
                     <tr key={m.id}>
-                      <td className="p-4 font-medium">{m.membershipId}</td>
+                      <td className="p-4">
+                        <div className="font-medium">{m.membershipId}</div>
+                        {m.memberNumber && (
+                          <div className="text-xs text-[#6E5221] font-medium">
+                            {formatMemberNumber(m.memberNumber)}
+                          </div>
+                        )}
+                      </td>
                       <td className="p-4">
                         <div>{m.customerName}</div>
                         <div className="text-xs text-[#292929]/75">{m.email}</div>
@@ -708,7 +753,7 @@ export function AdminDashboardPage({
                         {m.status !== 'active' && (
                           <button
                             onClick={() => handleActivateMembership(m)}
-                            className="bg-[#111111] px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] text-[#C5A46D] cursor-pointer"
+                            className="bg-[#111111] px-3 py-1.5 text-xs uppercase tracking-[0.14em] text-[#D4B77E] cursor-pointer"
                           >
                             Verify &amp; Activate
                           </button>
@@ -864,6 +909,14 @@ export function AdminDashboardPage({
                   1,
                   Math.min(120, Math.round(Number(draftSettings.membershipDurationMonths) || 12))
                 ),
+                membershipBirthdayVoucherAmount: Math.max(
+                  0,
+                  Math.min(100000, Math.round(Number(draftSettings.membershipBirthdayVoucherAmount) || 0))
+                ),
+                membershipGuaranteeDays: Math.max(
+                  0,
+                  Math.min(365, Math.round(Number(draftSettings.membershipGuaranteeDays) || 0))
+                ),
                 updatedAt: new Date().toISOString(),
               });
             } catch (err) {
@@ -997,7 +1050,7 @@ export function AdminDashboardPage({
               />
             </div>
             <div>
-              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <label className="block text-xs uppercase tracking-[0.14em] text-[#292929]/75 mb-1">
                 Validity (Months)
               </label>
               <input
@@ -1009,6 +1062,69 @@ export function AdminDashboardPage({
                   setDraftSettings({
                     ...draftSettings,
                     membershipDurationMonths: Math.max(1, Math.min(120, Number(e.target.value) || 12)),
+                  })
+                }
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="block text-xs uppercase tracking-[0.14em] text-[#292929]/75 mb-1">
+                Free Shipping Above (₹)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={1000000}
+                value={draftSettings.freeShippingThreshold}
+                onChange={(e) =>
+                  setDraftSettings({
+                    ...draftSettings,
+                    freeShippingThreshold: Math.max(0, Math.min(1000000, Number(e.target.value) || 0)),
+                  })
+                }
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs uppercase tracking-[0.14em] text-[#292929]/75 mb-1">
+                Birthday Voucher (₹)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100000}
+                value={draftSettings.membershipBirthdayVoucherAmount}
+                onChange={(e) =>
+                  setDraftSettings({
+                    ...draftSettings,
+                    membershipBirthdayVoucherAmount: Math.max(
+                      0,
+                      Math.min(100000, Number(e.target.value) || 0)
+                    ),
+                  })
+                }
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs uppercase tracking-[0.14em] text-[#292929]/75 mb-1">
+                Refund Guarantee (Days)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={365}
+                value={draftSettings.membershipGuaranteeDays}
+                onChange={(e) =>
+                  setDraftSettings({
+                    ...draftSettings,
+                    membershipGuaranteeDays: Math.max(
+                      0,
+                      Math.min(365, Number(e.target.value) || 0)
+                    ),
                   })
                 }
                 className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"

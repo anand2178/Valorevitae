@@ -4,38 +4,49 @@ import { SiteSettings } from '../types';
 interface FloatingSupportProps {
   settings: SiteSettings;
   onNavigateContact: () => void;
+  hidden?: boolean;
 }
 
-export function FloatingSupport({ settings, onNavigateContact }: FloatingSupportProps) {
+export function FloatingSupport({
+  settings,
+  onNavigateContact,
+  hidden = false,
+}: FloatingSupportProps) {
+  if (hidden) return null;
+
   const cleanWhatsapp = settings.whatsappNumber.replace(/[^\d]/g, '');
   const prefilled = encodeURIComponent(
     'Hello VALOREVITAE, I would like to know more about your collection.'
   );
 
+  const sharedClass =
+    'flex h-11 w-11 sm:h-10 sm:w-auto sm:px-3.5 items-center justify-center gap-2 bg-[#111111] text-[#D4B77E] border border-[#D4B77E] shadow-lg hover:bg-[#D4B77E] hover:text-[#111111] luxury-transition whitespace-nowrap cursor-pointer';
+
   return (
-    <div className="fixed bottom-5 right-5 z-40">
+    <div className="fixed bottom-4 right-4 z-40">
       {cleanWhatsapp ? (
         <a
           href={`https://wa.me/${cleanWhatsapp}?text=${prefilled}`}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="WhatsApp VALOREVITAE support"
-          className="flex h-12 w-12 sm:h-12 sm:w-auto sm:px-4 items-center justify-center gap-2 bg-[#111111] text-[#C5A46D] border border-[#C5A46D] shadow-xl hover:bg-[#C5A46D] hover:text-[#111111] luxury-transition whitespace-nowrap"
+          className={sharedClass}
         >
-          <MessageCircle className="h-5 w-5" />
-          <span className="hidden sm:inline text-[11px] uppercase tracking-[0.16em] font-medium">
+          <MessageCircle className="h-4 w-4 shrink-0" />
+          <span className="hidden sm:inline text-xs uppercase tracking-[0.14em] font-medium">
             WhatsApp
           </span>
         </a>
       ) : (
         <button
+          type="button"
           onClick={onNavigateContact}
           aria-label="WhatsApp support details"
           title="Configure WhatsApp number in Admin Dashboard"
-          className="flex h-12 w-12 sm:h-12 sm:w-auto sm:px-4 items-center justify-center gap-2 bg-[#111111] text-[#C5A46D] border border-[#C5A46D] shadow-xl hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition whitespace-nowrap"
+          className={sharedClass}
         >
-          <MessageCircle className="h-5 w-5" />
-          <span className="hidden sm:inline text-[11px] uppercase tracking-[0.16em] font-medium">
+          <MessageCircle className="h-4 w-4 shrink-0" />
+          <span className="hidden sm:inline text-xs uppercase tracking-[0.14em] font-medium">
             WhatsApp
           </span>
         </button>
@@ -43,4 +54,3 @@ export function FloatingSupport({ settings, onNavigateContact }: FloatingSupport
     </div>
   );
 }
-

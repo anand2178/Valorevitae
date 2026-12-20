@@ -1,13 +1,14 @@
 import { useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Download, Printer } from 'lucide-react';
-import { BRAND_LOGO_URL, formatDisplayDate } from '../data/seed';
+import { BRAND_LOGO_URL, formatDisplayDate, formatMemberNumber } from '../data/seed';
 import { Membership } from '../types';
 
 interface MembershipCardProps {
   membership?: Omit<Partial<Membership>, 'status'> & {
     customerName: string;
     membershipId: string;
+    memberNumber?: number;
     status: string;
     activatedAt?: string;
     expiresAt?: string;
@@ -25,6 +26,7 @@ export function MembershipCard({
 
   const name = membership?.customerName || 'PRIVILEGE MEMBER';
   const id = membership?.membershipId || 'VV-PRIV-PREVIEW';
+  const memberNumberLabel = formatMemberNumber(membership?.memberNumber);
   const status = membership?.status || 'preview';
   const activated = membership?.activatedAt
     ? formatDisplayDate(membership.activatedAt)
@@ -42,6 +44,7 @@ export function MembershipCard({
     const summary = [
       'VALOREVITAE PRIVILEGE MEMBERSHIP CARD',
       `Member Name: ${name}`,
+      ...(memberNumberLabel ? [memberNumberLabel] : []),
       `Membership ID: ${id}`,
       `Status: ${status.toUpperCase()}`,
       `Activated: ${activated}`,
@@ -83,47 +86,54 @@ export function MembershipCard({
               <p className="font-editorial text-lg sm:text-xl tracking-[0.22em] text-[#C5A46D] leading-none">
                 VALOREVITAE
               </p>
-              <p className="mt-1 text-[10px] tracking-[0.26em] uppercase text-[#F6F2EA]/75">
+              <p className="mt-1 text-xs tracking-[0.22em] uppercase text-[#F6F2EA]/80">
                 Privilege Member
               </p>
             </div>
           </div>
 
-          <span className="text-[10px] uppercase tracking-[0.2em] text-[#C5A46D] font-medium">
-            {status === 'active'
-              ? 'Active'
-              : status === 'pending'
-              ? 'Pending'
-              : status === 'expired'
-              ? 'Expired'
-              : 'Private Club'}
-          </span>
+          <div className="text-right shrink-0">
+            <span className="block text-xs uppercase tracking-[0.2em] text-[#D4B77E] font-medium">
+              {status === 'active'
+                ? 'Active'
+                : status === 'pending'
+                ? 'Pending'
+                : status === 'expired'
+                ? 'Expired'
+                : 'Private Club'}
+            </span>
+            {memberNumberLabel && (
+              <span className="mt-0.5 block text-xs tracking-[0.14em] text-[#F6F2EA]/85 tabular-nums">
+                {memberNumberLabel}
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Bottom row */}
         <div className="relative z-10 flex items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#F6F2EA]/75">
+            <p className="text-xs uppercase tracking-[0.18em] text-[#F6F2EA]/80">
               Member
             </p>
             <p className="font-editorial text-lg sm:text-2xl text-[#F6F2EA] tracking-wide truncate max-w-[230px]">
               {name}
             </p>
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[10px] text-[#F6F2EA]/75 tabular-nums">
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#F6F2EA]/80 tabular-nums">
               <div>
-                <span className="block text-[9px] uppercase tracking-[0.15em] text-[#C5A46D]/80">
+                <span className="block text-xs uppercase tracking-[0.15em] text-[#D4B77E]">
                   Member ID
                 </span>
                 <span className="font-medium tracking-wider">{id}</span>
               </div>
               <div>
-                <span className="block text-[9px] uppercase tracking-[0.15em] text-[#C5A46D]/80">
+                <span className="block text-xs uppercase tracking-[0.15em] text-[#D4B77E]">
                   Activated
                 </span>
                 <span>{activated}</span>
               </div>
               <div>
-                <span className="block text-[9px] uppercase tracking-[0.15em] text-[#C5A46D]/80">
+                <span className="block text-xs uppercase tracking-[0.15em] text-[#D4B77E]">
                   Valid Thru
                 </span>
                 <span>{expires}</span>

@@ -29,9 +29,16 @@ export interface Product {
   isLimitedStock?: boolean;
   isDemo: boolean;
   membershipEligible: boolean;
+  memberOnly?: boolean;
   videoUrl?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface UserBirthday {
+  birthDay: number;
+  birthMonth: number;
+  updatedAt?: string;
 }
 
 export interface SavedAddress {
@@ -86,7 +93,6 @@ export type PaymentMethod =
   | 'credit_card'
   | 'netbanking'
   | 'wallets'
-  | 'razorpay'
   | 'cod'
   | 'card';
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
@@ -137,6 +143,7 @@ export interface ProductReview {
 export interface Membership {
   id: string;
   membershipId: string;
+  memberNumber?: number;
   userId: string;
   customerName: string;
   email: string;
@@ -161,6 +168,25 @@ export interface Coupon {
   active: boolean;
   stackableWithMembership: boolean;
   createdAt: string;
+}
+
+export interface ActiveMembership {
+  userId: string;
+  membershipId: string;
+  memberNumber?: number;
+  status: 'active' | 'expired' | 'cancelled';
+  activatedAt?: string;
+  expiresAt?: string;
+  expiresAtMs: number;
+  updatedAt?: string;
+}
+
+export interface CouponRedemption {
+  id: string;
+  userId: string;
+  couponCode: string;
+  orderId: string;
+  redeemedAt: string;
 }
 
 export interface NewsletterSubscriber {
@@ -193,6 +219,8 @@ export interface SiteSettings {
   membershipPrice: number;
   membershipDiscountPercent: number;
   membershipDurationMonths: number;
+  membershipBirthdayVoucherAmount: number;
+  membershipGuaranteeDays: number;
   updatedAt: string;
 }
 

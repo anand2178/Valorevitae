@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, SlidersHorizontal } from 'lucide-react';
 import { AppRoute, Product, SiteSettings } from '../types';
 import { ProductCard } from '../components/ProductCard';
 
@@ -15,6 +15,7 @@ interface SignatureCollectionPageProps {
   onViewProduct: (product: Product) => void;
   onSubscribeWaitlist?: (email: string) => Promise<void>;
   onNavigate?: (route: AppRoute) => void;
+  onGoToNewsletter?: () => void;
 }
 
 type SignatureTab = 'mens-exclusive' | 'woman-exclusive';
@@ -29,6 +30,8 @@ export function SignatureCollectionPage({
   onToggleWishlist,
   onQuickAdd,
   onViewProduct,
+  onNavigate,
+  onGoToNewsletter,
 }: SignatureCollectionPageProps) {
   const [activeTab, setActiveTab] = useState<SignatureTab>('mens-exclusive');
   const [selectedSize, setSelectedSize] = useState<string>('ALL');
@@ -36,6 +39,16 @@ export function SignatureCollectionPage({
   const [showFilters, setShowFilters] = useState(false);
 
   const activeCategoryFilter = activeTab === 'mens-exclusive' ? 'men' : 'women';
+
+  const divisionBaseCount = useMemo(
+    () =>
+      products.filter(
+        (p) =>
+          p.subcategory === 'Signature Collection' &&
+          p.category === activeCategoryFilter
+      ).length,
+    [products, activeCategoryFilter]
+  );
 
   const visibleSignatureProducts = useMemo(() => {
     let list = products.filter(
@@ -65,17 +78,19 @@ export function SignatureCollectionPage({
     return list;
   }, [products, activeCategoryFilter, searchQuery, selectedSize, sortBy]);
 
+  const showToolbar = divisionBaseCount >= 4;
+
   return (
     <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8 min-h-[70vh]">
       {/* Page Header */}
       <div className="border-b border-[#111111]/15 pb-8">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
+        <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
           VALOREVITAE Atelier
         </p>
         <h1 className="mt-2 font-editorial text-4xl sm:text-5xl font-medium">
           Signature Collection
         </h1>
-        <p className="mt-3 text-sm text-[#292929]/75 max-w-2xl">
+        <p className="mt-3 text-sm text-[#292929]/80 max-w-2xl">
           Limited-release atelier pieces crafted in small batches for elevated evening and formal presence.
         </p>
 
@@ -95,7 +110,7 @@ export function SignatureCollectionPage({
             }}
             className={`border px-6 py-3 text-xs uppercase tracking-[0.18em] font-medium cursor-pointer luxury-transition ${
               activeTab === 'mens-exclusive'
-                ? 'border-[#111111] bg-[#111111] text-[#C5A46D]'
+                ? 'border-[#111111] bg-[#111111] text-[#D4B77E]'
                 : 'border-[#111111]/25 bg-transparent text-[#111111] hover:border-[#111111]'
             }`}
           >
@@ -111,7 +126,7 @@ export function SignatureCollectionPage({
             }}
             className={`border px-6 py-3 text-xs uppercase tracking-[0.18em] font-medium cursor-pointer luxury-transition ${
               activeTab === 'woman-exclusive'
-                ? 'border-[#111111] bg-[#111111] text-[#C5A46D]'
+                ? 'border-[#111111] bg-[#111111] text-[#D4B77E]'
                 : 'border-[#111111]/25 bg-transparent text-[#111111] hover:border-[#111111]'
             }`}
           >
@@ -121,12 +136,12 @@ export function SignatureCollectionPage({
 
         {searchQuery && (
           <div className="mt-5 flex items-center gap-3 text-xs">
-            <span className="text-[#292929]/70">
+            <span className="text-[#292929]/75">
               Showing results for &ldquo;{searchQuery}&rdquo;
             </span>
             <button
               onClick={onClearSearch}
-              className="underline text-[#7A5E2C] cursor-pointer"
+              className="underline text-[#6E5221] cursor-pointer"
             >
               Clear search
             </button>
@@ -136,90 +151,119 @@ export function SignatureCollectionPage({
 
       {/* Active Signature Division Products */}
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-4 py-6 border-b border-[#111111]/10">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              Filters
-            </button>
-            <span className="text-xs text-[#292929]/75 tabular-nums">
-              {visibleSignatureProducts.length}{' '}
-              {visibleSignatureProducts.length === 1 ? 'piece' : 'pieces'}
-            </span>
-          </div>
-
-            <select
-              aria-label="Sort signature products"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="border border-[#111111]/20 bg-transparent px-3 py-2 text-xs uppercase tracking-[0.14em] focus:outline-none focus:border-[#111111]"
-            >
-              <option value="featured">Sort: Featured</option>
-              <option value="newest">Sort: Newest</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-            </select>
-          </div>
-
-          {showFilters && (
-            <div className="py-6 border-b border-[#111111]/10">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/70 mb-2.5">
-                Size
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {(activeTab === 'mens-exclusive'
-                  ? ['ALL', 'S', 'M', 'L', 'XL', 'XXL']
-                  : ['ALL', '26', '28', '30', '32', '34', '36']
-                ).map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setSelectedSize(s)}
-                    className={`border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
-                      selectedSize === s
-                        ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                        : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
-                    }`}
-                  >
-                    {s === 'ALL' ? 'All Sizes' : s}
-                  </button>
-                ))}
+        {showToolbar && (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-4 py-6 border-b border-[#111111]/10">
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={() => setShowFilters(!showFilters)}
+                  className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#6E5221] cursor-pointer"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  Filters
+                </button>
+                <span className="text-xs text-[#292929]/75 tabular-nums">
+                  {visibleSignatureProducts.length}{' '}
+                  {visibleSignatureProducts.length === 1 ? 'piece' : 'pieces'}
+                </span>
               </div>
-            </div>
-          )}
 
-          {visibleSignatureProducts.length === 0 ? (
-            <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/40 px-6">
-              <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C] mb-2">
-                {activeTab === 'mens-exclusive'
-                  ? 'Mens Exclusive Collection'
-                  : 'Woman Exclusive Collection'}
-              </p>
-              <h2 className="font-editorial text-3xl font-medium">
-                No pieces match your current filter
-              </h2>
-              <p className="mt-3 text-sm text-[#292929]/75 max-w-md mx-auto">
-                Reset your size filter or search query to view available limited-release garments.
-              </p>
+              <select
+                aria-label="Sort signature products"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                className="border border-[#111111]/20 bg-transparent px-3 py-2 text-xs uppercase tracking-[0.14em] focus:outline-none focus:border-[#111111]"
+              >
+                <option value="featured">Sort: Featured</option>
+                <option value="newest">Sort: Newest</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </select>
             </div>
-          ) : (
-            <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleSignatureProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  isWishlisted={wishlist.includes(product.id)}
-                  isMember={isMember}
-                  membershipDiscountPercent={settings.membershipDiscountPercent}
-                  onToggleWishlist={onToggleWishlist}
-                  onQuickAdd={onQuickAdd}
-                  onViewProduct={onViewProduct}
-                />
-              ))}
-            </div>
+
+            {showFilters && (
+              <div className="py-6 border-b border-[#111111]/10">
+                <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/75 mb-2.5">
+                  Size
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {(activeTab === 'mens-exclusive'
+                    ? ['ALL', 'S', 'M', 'L', 'XL', 'XXL']
+                    : ['ALL', '26', '28', '30', '32', '34', '36']
+                  ).map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => setSelectedSize(s)}
+                      className={`border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
+                        selectedSize === s
+                          ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
+                          : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
+                      }`}
+                    >
+                      {s === 'ALL' ? 'All Sizes' : s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {visibleSignatureProducts.length === 0 ? (
+          <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/40 px-6">
+            <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium mb-2">
+              {activeTab === 'mens-exclusive'
+                ? 'Mens Exclusive Collection'
+                : 'Woman Exclusive Collection'}
+            </p>
+            <h2 className="font-editorial text-3xl font-medium">
+              No pieces match your current filter
+            </h2>
+            <p className="mt-3 text-sm text-[#292929]/75 max-w-md mx-auto">
+              Reset your size filter or search query to view available limited-release garments.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleSignatureProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                isWishlisted={wishlist.includes(product.id)}
+                isMember={isMember}
+                membershipDiscountPercent={settings.membershipDiscountPercent}
+                onToggleWishlist={onToggleWishlist}
+                onQuickAdd={onQuickAdd}
+                onViewProduct={onViewProduct}
+                onOpenMembership={onNavigate ? () => onNavigate('membership') : undefined}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Upcoming pieces notice */}
+        <div className="mt-16 border border-[#111111]/15 bg-[#ECE6DA]/55 px-6 py-8 sm:px-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="space-y-1.5">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#6E5221] font-medium">
+              Atelier Releases
+            </p>
+            <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#111111]">
+              More pieces arriving soon
+            </h2>
+            <p className="text-sm text-[#292929]/80 max-w-xl">
+              Join our private dispatches for early notice when new limited-release menswear and womenswear pieces launch.
+            </p>
+          </div>
+          {onGoToNewsletter && (
+            <button
+              type="button"
+              onClick={onGoToNewsletter}
+              className="inline-flex items-center justify-center gap-2 border border-[#111111] bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition shrink-0"
+            >
+              Join Newsletter <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           )}
+        </div>
       </div>
     </div>
   );

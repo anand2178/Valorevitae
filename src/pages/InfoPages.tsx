@@ -17,7 +17,7 @@ export function AboutPage() {
           referrerPolicy="no-referrer"
           className="mx-auto h-24 w-auto object-contain bg-[#111111]"
         />
-        <p className="text-[11px] uppercase tracking-[0.26em] text-[#7A5E2C]">
+        <p className="text-xs uppercase tracking-[0.24em] text-[#6E5221] font-medium">
           The House of VALOREVITAE
         </p>
         <h1 className="font-editorial text-4xl sm:text-5xl font-medium">
@@ -27,10 +27,10 @@ export function AboutPage() {
 
       <div className="space-y-6 text-sm sm:text-base text-[#292929]/85 leading-relaxed">
         <p>
-          VALOREVITAE offers luxury outfits designed to make every customer feel truly elevated. Conceived for individuals who value quiet distinction over fleeting trends, every garment brings together architectural restraint, rich natural tones, and refined comfort.
+          Conceived for men and women who value quiet distinction over fleeting trends, VALOREVITAE crafts architectural garments uniting rich natural tones, structured tailoring, and enduring comfort.
         </p>
         <p>
-          Our inaugural checkered linen and brushed heritage shirt collection brings together breathable weaves, structured collars, and composed palettes—terracotta, forest emerald, slate indigo, crimson ivory, and earth olive—finished with the obsidian-and-gold VALOREVITAE crest.
+          Our inaugural collection brings together breathable cotton-linen shirts, limited-release evening shirting, and hand-embroidered heritage denim across composed palettes of terracotta, forest emerald, slate indigo, crimson ivory, espresso, and obsidian—finished with the woven VALOREVITAE crest.
         </p>
         <p>
           Whether worn inside a boardroom, across a heritage courtyard, or into an evening gathering, VALOREVITAE is designed to speak before you do.
@@ -38,7 +38,7 @@ export function AboutPage() {
       </div>
 
       <div className="border border-[#111111]/15 bg-[#ECE6DA]/60 p-8 space-y-3">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
+        <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
           Our Expanding Philosophy · Coming Soon
         </p>
         <h2 className="font-editorial text-3xl font-medium text-[#111111]">
@@ -106,7 +106,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
   return (
     <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8">
       <div className="border-b border-[#111111]/15 pb-8 mb-12">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
+        <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
           Customer Support
         </p>
         <h1 className="mt-2 font-editorial text-4xl sm:text-5xl font-medium">Contact Us</h1>
@@ -115,7 +115,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
         <div className="lg:col-span-5 space-y-6 text-sm">
           <div className="flex items-start gap-3">
-            <MessageCircle className="h-5 w-5 text-[#7A5E2C] shrink-0 mt-0.5" />
+            <MessageCircle className="h-5 w-5 text-[#6E5221] shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">WhatsApp Support</p>
               {cleanWa ? (
@@ -136,11 +136,11 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
           </div>
 
           <div className="flex items-start gap-3">
-            <Phone className="h-5 w-5 text-[#7A5E2C] shrink-0 mt-0.5" />
+            <Phone className="h-5 w-5 text-[#6E5221] shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Phone Support</p>
               {cleanPhone ? (
-                <a href={`tel:${cleanPhone}`} className="text-[#292929]/75 hover:text-[#7A5E2C]">
+                <a href={`tel:${cleanPhone}`} className="text-[#292929]/80 hover:text-[#6E5221] underline">
                   {settings.supportPhone}
                 </a>
               ) : (
@@ -150,13 +150,13 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
           </div>
 
           <div className="flex items-start gap-3">
-            <Mail className="h-5 w-5 text-[#7A5E2C] shrink-0 mt-0.5" />
+            <Mail className="h-5 w-5 text-[#6E5221] shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Business Email</p>
               {settings.businessEmail ? (
                 <a
                   href={`mailto:${settings.businessEmail}`}
-                  className="text-[#292929]/75 hover:text-[#7A5E2C]"
+                  className="text-[#292929]/80 hover:text-[#6E5221]"
                 >
                   {settings.businessEmail}
                 </a>
@@ -167,14 +167,14 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
           </div>
 
           <div className="flex items-start gap-3">
-            <Instagram className="h-5 w-5 text-[#7A5E2C] shrink-0 mt-0.5" />
+            <Instagram className="h-5 w-5 text-[#6E5221] shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Instagram</p>
               <a
                 href={getInstagramUrl(settings.instagramUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#292929]/75 hover:text-[#7A5E2C] underline"
+                className="text-[#292929]/80 hover:text-[#6E5221] underline"
               >
                 Visit Official Profile
               </a>
@@ -182,10 +182,10 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
           </div>
 
           <div className="flex items-start gap-3">
-            <Clock className="h-5 w-5 text-[#7A5E2C] shrink-0 mt-0.5" />
+            <Clock className="h-5 w-5 text-[#6E5221] shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Customer Service Hours</p>
-              <p className="text-[#292929]/75">{settings.serviceHours}</p>
+              <p className="text-[#292929]/80">{settings.serviceHours}</p>
             </div>
           </div>
         </div>
@@ -247,23 +247,30 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
 export function PolicyPage({
   title,
   kicker,
+  notice,
   items,
 }: {
   title: string;
   kicker: string;
+  notice?: string;
   items: { heading: string; body: string }[];
 }) {
   return (
     <div className="mx-auto max-w-4xl px-6 py-16 lg:px-8 space-y-8">
       <div className="border-b border-[#111111]/15 pb-6">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">{kicker}</p>
+        <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">{kicker}</p>
         <h1 className="mt-2 font-editorial text-4xl font-medium">{title}</h1>
       </div>
+      {notice && (
+        <div className="border border-[#6E5221]/40 bg-[#ECE6DA]/80 px-5 py-4 text-xs leading-relaxed text-[#111111]">
+          {notice}
+        </div>
+      )}
       <div className="space-y-6">
         {items.map((item) => (
           <div key={item.heading} className="space-y-2">
             <h2 className="font-editorial text-2xl font-medium">{item.heading}</h2>
-            <p className="text-sm text-[#292929]/80 leading-relaxed">{item.body}</p>
+            <p className="text-sm text-[#292929]/85 leading-relaxed whitespace-pre-line">{item.body}</p>
           </div>
         ))}
       </div>

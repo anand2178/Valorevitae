@@ -4,7 +4,6 @@ import {
   CreditCard,
   Landmark,
   Lock,
-  ShieldCheck,
   Smartphone,
   Wallet,
 } from 'lucide-react';
@@ -64,8 +63,6 @@ export function PaymentMethodSelector({
       ref = bankName;
     } else if (value === 'wallets') {
       ref = walletName;
-    } else if (value === 'razorpay') {
-      ref = 'Razorpay Gateway';
     } else if (value === 'cod') {
       ref = 'Cash / UPI QR on Delivery';
     }
@@ -93,46 +90,40 @@ export function PaymentMethodSelector({
   }[] = [
     {
       id: 'upi',
-      title: 'UPI',
-      subtitle: 'Google Pay, PhonePe, Paytm, BHIM & UPI ID',
+      title: 'UPI (Manual Verification)',
+      subtitle: 'Pay via Google Pay, PhonePe, Paytm or BHIM; confirmed on WhatsApp',
       icon: Smartphone,
     },
     {
       id: 'debit_card',
-      title: 'Debit Card',
-      subtitle: 'Visa, Mastercard & RuPay Debit Cards',
+      title: 'Debit Card (Manual Verification)',
+      subtitle: 'Visa, Mastercard & RuPay — payment link shared on WhatsApp after order',
       icon: CreditCard,
     },
     {
       id: 'credit_card',
-      title: 'Credit Card',
-      subtitle: 'Visa, Mastercard, RuPay & American Express',
+      title: 'Credit Card (Manual Verification)',
+      subtitle: 'Visa, Mastercard, RuPay & Amex — payment link shared on WhatsApp after order',
       icon: CreditCard,
     },
     {
       id: 'netbanking',
-      title: 'Net Banking',
-      subtitle: 'HDFC, ICICI, SBI, Axis, Kotak & Major Banks',
+      title: 'Net Banking (Manual Verification)',
+      subtitle: 'HDFC, ICICI, SBI, Axis, Kotak & major banks — bank details shared manually',
       icon: Landmark,
     },
     {
       id: 'wallets',
-      title: 'Mobile Wallets',
-      subtitle: 'Paytm Wallet, PhonePe Wallet & Amazon Pay',
+      title: 'Mobile Wallets (Manual Verification)',
+      subtitle: 'Paytm, PhonePe & Amazon Pay — confirmed manually after transfer',
       icon: Wallet,
-    },
-    {
-      id: 'razorpay',
-      title: 'Razorpay Checkout',
-      subtitle: 'Unified Gateway (UPI, Cards, Net Banking, Wallets)',
-      icon: ShieldCheck,
     },
     ...(codEnabled
       ? [
           {
             id: 'cod' as PaymentMethod,
             title: 'Cash on Delivery (COD)',
-            subtitle: 'Pay via cash or UPI QR at your doorstep',
+            subtitle: 'Pay via cash or UPI QR at your doorstep upon delivery',
             icon: Banknote,
           },
         ]
@@ -143,28 +134,28 @@ export function PaymentMethodSelector({
     isDark
       ? `border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
           active
-            ? 'border-[#C5A46D] bg-[#C5A46D] text-[#111111] font-medium'
-            : 'border-[#F6F2EA]/20 text-[#F6F2EA]/80 hover:border-[#C5A46D]/60'
+            ? 'border-[#D4B77E] bg-[#D4B77E] text-[#111111] font-medium'
+            : 'border-[#F6F2EA]/25 text-[#F6F2EA]/85 hover:border-[#D4B77E]/70'
         }`
       : `border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
           active
             ? 'border-[#111111] bg-[#111111] text-[#F6F2EA] font-medium'
-            : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
+            : 'border-[#111111]/25 text-[#111111] hover:border-[#111111]'
         }`;
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2.5 w-full min-w-0">
       {options.map((opt) => {
         const Icon = opt.icon;
         const selected = value === opt.id;
         return (
           <div
             key={opt.id}
-            className={`border luxury-transition ${
+            className={`border luxury-transition w-full box-border ${
               isDark
                 ? selected
-                  ? 'border-[#C5A46D] bg-[#111111]'
-                  : 'border-[#F6F2EA]/18 bg-[#111111]/55 hover:border-[#C5A46D]/50'
+                  ? 'border-[#D4B77E] bg-[#111111]'
+                  : 'border-[#F6F2EA]/20 bg-[#111111]/55 hover:border-[#D4B77E]/60'
                 : selected
                 ? 'border-[#111111] bg-[#ECE6DA]'
                 : 'border-[#111111]/20 bg-white/50 hover:border-[#111111]/50'
@@ -176,11 +167,11 @@ export function PaymentMethodSelector({
                 name={`paymentMethod-${theme}`}
                 checked={selected}
                 onChange={() => onChange(opt.id)}
-                className={`mt-1 ${isDark ? 'accent-[#C5A46D]' : 'accent-[#111111]'}`}
+                className={`mt-1 shrink-0 ${isDark ? 'accent-[#D4B77E]' : 'accent-[#111111]'}`}
               />
               <Icon
                 className={`h-4 w-4 shrink-0 mt-0.5 ${
-                  isDark ? 'text-[#C5A46D]' : 'text-[#7A5E2C]'
+                  isDark ? 'text-[#D4B77E]' : 'text-[#6E5221]'
                 }`}
               />
               <div className="flex-1 min-w-0">
@@ -192,8 +183,8 @@ export function PaymentMethodSelector({
                   {opt.title}
                 </p>
                 <p
-                  className={`text-xs mt-0.5 ${
-                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
+                  className={`text-xs mt-0.5 leading-relaxed ${
+                    isDark ? 'text-[#F6F2EA]/80' : 'text-[#292929]/80'
                   }`}
                 >
                   {opt.subtitle}
@@ -209,8 +200,8 @@ export function PaymentMethodSelector({
               >
                 <div>
                   <p
-                    className={`text-[10px] uppercase tracking-[0.16em] mb-2 ${
-                      isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
+                    className={`text-xs uppercase tracking-[0.14em] mb-2 ${
+                      isDark ? 'text-[#F6F2EA]/80' : 'text-[#292929]/80'
                     }`}
                   >
                     Select UPI App
@@ -230,8 +221,8 @@ export function PaymentMethodSelector({
                 </div>
                 <div>
                   <label
-                    className={`block text-[10px] uppercase tracking-[0.16em] mb-1.5 ${
-                      isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
+                    className={`block text-xs uppercase tracking-[0.14em] mb-1.5 ${
+                      isDark ? 'text-[#F6F2EA]/80' : 'text-[#292929]/80'
                     }`}
                   >
                     UPI ID / VPA (Optional)
@@ -242,14 +233,14 @@ export function PaymentMethodSelector({
                     onChange={(e) => setUpiId(e.target.value)}
                     placeholder="yourname@okicici"
                     maxLength={80}
-                    className={`w-full border px-3 py-2 text-xs focus:outline-none ${
+                    className={`w-full box-border border px-3 py-2 text-xs focus:outline-none ${
                       isDark
-                        ? 'border-[#F6F2EA]/25 bg-[#161616] text-[#F6F2EA] focus:border-[#C5A46D]'
+                        ? 'border-[#F6F2EA]/25 bg-[#161616] text-[#F6F2EA] focus:border-[#D4B77E]'
                         : 'border-[#111111]/25 bg-white text-[#111111] focus:border-[#111111]'
                     }`}
                   />
                   {upiId.trim() && !UPI_ID_REGEX.test(upiId.trim()) && (
-                    <p className={`mt-1 text-[11px] ${isDark ? 'text-[#C5A46D]' : 'text-[#7A5E2C]'}`}>
+                    <p className={`mt-1 text-xs ${isDark ? 'text-[#D4B77E]' : 'text-[#6E5221]'}`}>
                       Enter a valid UPI ID format such as name@bank.
                     </p>
                   )}
@@ -264,8 +255,8 @@ export function PaymentMethodSelector({
                 }`}
               >
                 <p
-                  className={`text-[10px] uppercase tracking-[0.16em] ${
-                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
+                  className={`text-xs uppercase tracking-[0.14em] ${
+                    isDark ? 'text-[#F6F2EA]/80' : 'text-[#292929]/80'
                   }`}
                 >
                   Debit Card Network
@@ -283,12 +274,12 @@ export function PaymentMethodSelector({
                   ))}
                 </div>
                 <p
-                  className={`text-[11px] flex items-start gap-1.5 leading-relaxed ${
-                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
+                  className={`text-xs flex items-start gap-1.5 leading-relaxed ${
+                    isDark ? 'text-[#F6F2EA]/80' : 'text-[#292929]/80'
                   }`}
                 >
-                  <Lock className={`h-3 w-3 shrink-0 mt-0.5 ${isDark ? 'text-[#C5A46D]' : 'text-[#7A5E2C]'}`} />
-                  Card numbers and CVV are entered only during encrypted gateway authorization and are never stored on our servers.
+                  <Lock className={`h-3.5 w-3.5 shrink-0 mt-0.5 ${isDark ? 'text-[#D4B77E]' : 'text-[#6E5221]'}`} />
+                  Never share your card number or CVV here. We will confirm payment manually via WhatsApp after your order is placed.
                 </p>
               </div>
             )}
@@ -300,8 +291,8 @@ export function PaymentMethodSelector({
                 }`}
               >
                 <p
-                  className={`text-[10px] uppercase tracking-[0.16em] ${
-                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
+                  className={`text-xs uppercase tracking-[0.14em] ${
+                    isDark ? 'text-[#F6F2EA]/80' : 'text-[#292929]/80'
                   }`}
                 >
                   Credit Card Network
@@ -319,12 +310,12 @@ export function PaymentMethodSelector({
                   ))}
                 </div>
                 <p
-                  className={`text-[11px] flex items-start gap-1.5 leading-relaxed ${
-                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
+                  className={`text-xs flex items-start gap-1.5 leading-relaxed ${
+                    isDark ? 'text-[#F6F2EA]/80' : 'text-[#292929]/80'
                   }`}
                 >
-                  <Lock className={`h-3 w-3 shrink-0 mt-0.5 ${isDark ? 'text-[#C5A46D]' : 'text-[#7A5E2C]'}`} />
-                  Card numbers, expiry, and CVV are handled exclusively via encrypted 3D Secure gateway authorization and never stored.
+                  <Lock className={`h-3.5 w-3.5 shrink-0 mt-0.5 ${isDark ? 'text-[#D4B77E]' : 'text-[#6E5221]'}`} />
+                  Never share card details or CVV here. Payment is verified manually after we message you on WhatsApp.
                 </p>
               </div>
             )}
@@ -336,8 +327,8 @@ export function PaymentMethodSelector({
                 }`}
               >
                 <label
-                  className={`block text-[10px] uppercase tracking-[0.16em] ${
-                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
+                  className={`block text-xs uppercase tracking-[0.14em] ${
+                    isDark ? 'text-[#F6F2EA]/80' : 'text-[#292929]/80'
                   }`}
                 >
                   Select Bank
@@ -345,9 +336,9 @@ export function PaymentMethodSelector({
                 <select
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
-                  className={`w-full border px-3 py-2 text-xs focus:outline-none ${
+                  className={`w-full box-border border px-3 py-2 text-xs focus:outline-none ${
                     isDark
-                      ? 'border-[#F6F2EA]/25 bg-[#161616] text-[#F6F2EA] focus:border-[#C5A46D]'
+                      ? 'border-[#F6F2EA]/25 bg-[#161616] text-[#F6F2EA] focus:border-[#D4B77E]'
                       : 'border-[#111111]/25 bg-white text-[#111111] focus:border-[#111111]'
                   }`}
                 >
@@ -367,8 +358,8 @@ export function PaymentMethodSelector({
                 }`}
               >
                 <p
-                  className={`text-[10px] uppercase tracking-[0.16em] ${
-                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
+                  className={`text-xs uppercase tracking-[0.14em] ${
+                    isDark ? 'text-[#F6F2EA]/80' : 'text-[#292929]/80'
                   }`}
                 >
                   Select Wallet
@@ -393,15 +384,15 @@ export function PaymentMethodSelector({
 
       {value !== 'cod' && (
         <div
-          className={`border px-4 py-3.5 space-y-1.5 ${
+          className={`border px-4 py-3.5 space-y-1.5 box-border ${
             isDark
-              ? 'border-[#F6F2EA]/18 bg-[#111111]/65'
+              ? 'border-[#F6F2EA]/20 bg-[#111111]/65'
               : 'border-[#111111]/20 bg-white/60'
           }`}
         >
           <label
-            className={`block text-[10px] uppercase tracking-[0.16em] ${
-              isDark ? 'text-[#F6F2EA]/70' : 'text-[#292929]/75'
+            className={`block text-xs uppercase tracking-[0.14em] ${
+              isDark ? 'text-[#F6F2EA]/80' : 'text-[#292929]/80'
             }`}
           >
             Transaction / UTR Reference (Optional — speeds up verification)
@@ -410,11 +401,11 @@ export function PaymentMethodSelector({
             type="text"
             value={utrRef}
             onChange={(e) => setUtrRef(e.target.value)}
-            placeholder="e.g. 432198765432 or Razorpay ref"
+            placeholder="e.g. 432198765432"
             maxLength={40}
-            className={`w-full border px-3 py-2 text-xs focus:outline-none ${
+            className={`w-full box-border border px-3 py-2 text-xs focus:outline-none ${
               isDark
-                ? 'border-[#F6F2EA]/25 bg-[#161616] text-[#F6F2EA] focus:border-[#C5A46D]'
+                ? 'border-[#F6F2EA]/25 bg-[#161616] text-[#F6F2EA] focus:border-[#D4B77E]'
                 : 'border-[#111111]/25 bg-white text-[#111111] focus:border-[#111111]'
             }`}
           />

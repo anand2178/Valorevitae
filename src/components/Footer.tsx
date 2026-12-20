@@ -11,24 +11,24 @@ interface FooterProps {
 
 export function Footer({ settings, onNavigate }: FooterProps) {
   return (
-    <footer className="bg-[#111111] text-[#F6F2EA] border-t border-[#C5A46D]/25">
+    <footer className="bg-[#111111] text-[#F6F2EA] border-t border-[#D4B77E]/30 pb-20 sm:pb-16">
       <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand column */}
           <div className="space-y-4">
             <div className="flex items-center gap-3">
               <BrandMark variant="monogram" className="h-10 w-10" />
-              <BrandMark variant="wordmark" className="text-lg text-[#C5A46D]" />
+              <BrandMark variant="wordmark" className="text-lg text-[#D4B77E]" />
             </div>
-            <p className="text-sm text-[#F6F2EA]/70 leading-relaxed max-w-xs">
-              Elevate your presence. Define your value. VALOREVITAE offers luxury outfits designed to make every customer feel truly elevated—soon expanding into Perfumes, Handbags &amp; Accessories.
+            <p className="text-sm text-[#F6F2EA]/80 leading-relaxed max-w-xs">
+              Luxury menswear and womenswear shaped with quiet tailoring and composed palettes—expanding soon with Perfumes, Handbags &amp; Accessories.
             </p>
             <div className="flex flex-wrap items-center gap-4 pt-1">
               <a
                 href={getInstagramUrl(settings.instagramUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#C5A46D] hover:text-[#F6F2EA] luxury-transition"
+                className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#D4B77E] hover:text-[#F6F2EA] luxury-transition"
               >
                 <Instagram className="h-4 w-4" />
                 Instagram
@@ -39,7 +39,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
 
           {/* Collections */}
           <div>
-            <h2 className="text-[11px] uppercase tracking-[0.2em] text-[#C5A46D] mb-4">
+            <h2 className="text-xs uppercase tracking-[0.18em] text-[#D4B77E] mb-4 font-medium">
               Collections
             </h2>
             <ul className="space-y-2.5 text-sm text-[#F6F2EA]/75">
@@ -93,9 +93,9 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                         ?.scrollIntoView({ behavior: 'smooth' });
                     }, 120);
                   }}
-                  className="hover:text-[#C5A46D] cursor-pointer luxury-transition text-left"
+                  className="hover:text-[#D4B77E] cursor-pointer luxury-transition text-left"
                 >
-                  Perfumes, Handbags &amp; Accessories · Soon
+                  Upcoming Maison Lines
                 </button>
               </li>
             </ul>
@@ -103,7 +103,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
 
           {/* House */}
           <div>
-            <h2 className="text-[11px] uppercase tracking-[0.2em] text-[#C5A46D] mb-4">
+            <h2 className="text-xs uppercase tracking-[0.18em] text-[#D4B77E] mb-4 font-medium">
               The House
             </h2>
             <ul className="space-y-2.5 text-sm text-[#F6F2EA]/75">
@@ -144,7 +144,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
 
           {/* Policies */}
           <div>
-            <h2 className="text-[11px] uppercase tracking-[0.2em] text-[#C5A46D] mb-4">
+            <h2 className="text-xs uppercase tracking-[0.18em] text-[#D4B77E] mb-4 font-medium">
               Client Care &amp; Policies
             </h2>
             <ul className="space-y-2.5 text-sm text-[#F6F2EA]/75">

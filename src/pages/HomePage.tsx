@@ -181,7 +181,7 @@ export function HomePage({
 
         <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-14 pt-32 sm:pb-20 lg:px-8 animate-vv-fade flex flex-col sm:flex-row sm:items-end justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="text-[11px] uppercase tracking-[0.28em] text-[#C5A46D] mb-4">
+            <p className="text-xs uppercase tracking-[0.26em] text-[#D4B77E] mb-4 font-medium">
               Elevate Your Presence. Define Your Value.
             </p>
             <h1 className="font-editorial text-4xl sm:text-6xl lg:text-7xl font-medium text-[#F6F2EA] leading-[1.05] text-balance">
@@ -217,7 +217,7 @@ export function HomePage({
       <section className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
         <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/12 pb-6">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
+            <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
               Curated Wardrobe
             </p>
             <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium">
@@ -249,7 +249,7 @@ export function HomePage({
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
             <div className="relative z-10 mt-auto p-8">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-[#C5A46D]">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E] font-medium">
                 Menswear Atelier
               </p>
               <h3 className="mt-2 font-editorial text-4xl font-medium">Men</h3>
@@ -279,7 +279,7 @@ export function HomePage({
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
             <div className="relative z-10 mt-auto p-8">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-[#C5A46D]">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E] font-medium">
                 Limited Editorial Release
               </p>
               <h3 className="mt-2 font-editorial text-4xl font-medium">Signature Series</h3>
@@ -309,8 +309,8 @@ export function HomePage({
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15" />
             <div className="relative z-10 mt-auto p-8">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-[#C5A46D]">
-                Coming Soon · Inaugural Womenswear
+              <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E] font-medium">
+                Inaugural Womenswear
               </p>
               <h3 className="mt-2 font-editorial text-3xl sm:text-4xl font-medium leading-tight">
                 Woman
@@ -333,7 +333,7 @@ export function HomePage({
       <section id="upcoming-collections" className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
         <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/12 pb-6">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
+            <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
               Maison Expansion · Coming Soon
             </p>
             <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium text-balance">
@@ -368,7 +368,7 @@ export function HomePage({
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15" />
 
                 <div className="relative z-10 mt-auto p-8 flex flex-col items-start">
-                  <p className="text-[11px] uppercase tracking-[0.22em] text-[#C5A46D]">
+                  <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E] font-medium">
                     {item.kicker}
                   </p>
                   <h3 className="mt-2 font-editorial text-3xl sm:text-4xl font-medium leading-tight">
@@ -400,7 +400,7 @@ export function HomePage({
         {selectedUpcoming && (
           <div className="mt-8 border border-[#111111]/15 bg-[#ECE6DA]/65 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-vv-fade">
             <div className="max-w-lg">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
                 {selectedUpcoming} · Private Waitlist
               </p>
               <h3 className="mt-1 font-editorial text-2xl sm:text-3xl font-medium text-[#111111]">
@@ -463,7 +463,7 @@ export function HomePage({
             />
           </div>
           <div className="flex flex-col justify-center px-8 py-14 sm:px-14 lg:px-16">
-            <p className="text-[11px] uppercase tracking-[0.26em] text-[#C5A46D]">
+            <p className="text-xs uppercase tracking-[0.24em] text-[#D4B77E] font-medium">
               Signature Collection · Atelier Standard
             </p>
             <h2 className="mt-3 font-editorial text-4xl sm:text-5xl font-medium leading-[1.1] text-balance">
@@ -512,14 +512,14 @@ export function HomePage({
       {/* 5. Brand Philosophy & Why VALOREVITAE */}
       <section className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-[11px] uppercase tracking-[0.26em] text-[#7A5E2C]">
+          <p className="text-xs uppercase tracking-[0.24em] text-[#6E5221] font-medium">
             Brand Philosophy
           </p>
           <h2 className="mt-3 font-editorial text-4xl sm:text-5xl font-medium text-balance">
             Not Just What You Wear. Who You Are.
           </h2>
-          <p className="mt-6 text-sm sm:text-base text-[#292929]/80 leading-relaxed">
-            VALOREVITAE offers luxury outfits designed to make every customer feel truly elevated. Built on the conviction that true sophistication requires no excess, every piece unites thoughtfully selected fabrics, composed proportions, and enduring silhouettes for quiet permanence. Extending this ethos beyond tailored garments, VALOREVITAE will also introduce signature Perfumes, architectural Handbags, and refined Accessories soon.
+          <p className="mt-6 text-sm sm:text-base text-[#292929]/85 leading-relaxed">
+            Built on the conviction that true sophistication requires no excess, every VALOREVITAE silhouette pairs thoughtfully selected natural fabrics with balanced proportions and quiet permanence across menswear and womenswear.
           </p>
         </div>
 
@@ -530,66 +530,44 @@ export function HomePage({
             { num: '03', title: 'Timeless Design', desc: 'Composed palettes of terracotta, pine, slate indigo, and crimson that outlast fleeting trends.' },
             { num: '04', title: 'Attention to Detail', desc: 'Reinforced seams, tonal buttons, and the woven VALOREVITAE collar emblem.' },
             { num: '05', title: 'Everyday Comfort', desc: 'Pre-washed finishes engineered for long days from morning meetings to evening gatherings.' },
-            { num: '06', title: 'Complete Lifestyle Vision', desc: 'Soon expanding beyond apparel into fine Perfumes, structured calfskin Handbags, and curated Accessories.' },
+            { num: '06', title: 'Small-Batch Production', desc: 'Every release is produced in focused atelier runs to preserve fabric character and finish.' },
           ].map((item) => (
             <div key={item.num} className="space-y-2">
-              <span className="font-editorial text-xl text-[#7A5E2C] tabular-nums">{item.num}.</span>
+              <span className="font-editorial text-xl text-[#6E5221] tabular-nums">{item.num}.</span>
               <h3 className="font-editorial text-2xl font-medium text-[#111111]">{item.title}</h3>
-              <p className="text-sm text-[#292929]/75 leading-relaxed">{item.desc}</p>
+              <p className="text-sm text-[#292929]/80 leading-relaxed">{item.desc}</p>
             </div>
           ))}
-        </div>
-
-        <div className="mt-12 border border-[#111111]/15 bg-[#ECE6DA]/65 px-6 py-6 sm:px-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
-              Next Chapter · Private Preview
-            </p>
-            <p className="mt-1 font-editorial text-2xl font-medium text-[#111111]">
-              VALOREVITAE Perfumes, Handbags &amp; Accessories
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              document
-                .getElementById('upcoming-collections')
-                ?.scrollIntoView({ behavior: 'smooth' });
-            }}
-            className="inline-flex items-center gap-2 border border-[#111111] px-6 py-2.5 text-xs uppercase tracking-[0.2em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] whitespace-nowrap shrink-0 cursor-pointer luxury-transition"
-          >
-            Preview Upcoming Lines <ArrowRight className="h-3.5 w-3.5" />
-          </button>
         </div>
       </section>
 
       {/* 6. Privilege Membership Editorial Callout */}
       <section className="mx-auto max-w-7xl px-6 pb-20 lg:px-8">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-8 bg-[#111111] border border-[#C5A46D]/60 px-8 py-12 sm:px-12 text-[#F6F2EA]">
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-8 bg-[#111111] border border-[#D4B77E]/60 px-8 py-12 sm:px-12 text-[#F6F2EA]">
           <div className="max-w-xl">
-            <div className="flex items-center gap-2 text-[#C5A46D] mb-2">
+            <div className="flex items-center gap-2 text-[#D4B77E] mb-2">
               <Crown className="h-4 w-4" />
-              <span className="text-[11px] uppercase tracking-[0.22em]">
+              <span className="text-xs uppercase tracking-[0.22em] font-medium">
                 VALOREVITAE Privilege Club
               </span>
             </div>
             <h2 className="font-editorial text-3xl sm:text-4xl font-medium">
               Not Everyone Gets Access.
             </h2>
-            <p className="mt-3 text-sm text-[#F6F2EA]/75 leading-relaxed">
-              Enjoy a flat {settings.membershipDiscountPercent}% discount on eligible purchases, free home delivery, early access to new apparel, Perfumes, Handbags &amp; Accessories drops, and WhatsApp launch dispatches for {formatMembershipDuration(settings.membershipDurationMonths)}.
+            <p className="mt-3 text-sm text-[#F6F2EA]/80 leading-relaxed">
+              Enjoy a flat {settings.membershipDiscountPercent}% discount on eligible purchases, free home delivery, early access to new seasonal drops, and opt-in WhatsApp launch dispatches for {formatMembershipDuration(settings.membershipDurationMonths)}.
             </p>
           </div>
           <div className="flex flex-col items-start lg:items-end shrink-0 gap-3">
-            <p className="font-editorial text-3xl text-[#C5A46D] tabular-nums">
+            <p className="font-editorial text-3xl text-[#D4B77E] tabular-nums">
               ₹{settings.membershipPrice}{' '}
-              <span className="text-sm text-[#F6F2EA]/70 font-sans">
+              <span className="text-sm text-[#F6F2EA]/80 font-sans">
                 / {formatMembershipDuration(settings.membershipDurationMonths)}
               </span>
             </p>
             <button
               onClick={() => onNavigate('membership')}
-              className="bg-[#C5A46D] px-8 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
+              className="bg-[#D4B77E] px-8 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
             >
               Join The Privilege Club
             </button>
@@ -601,7 +579,7 @@ export function HomePage({
       <section className="mx-auto max-w-7xl px-6 pb-20 lg:px-8">
         <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
+            <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
               Editorial Journal · Shop The Look
             </p>
             <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium">
@@ -646,7 +624,7 @@ export function HomePage({
                   className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 group-hover:opacity-100 luxury-transition flex flex-col justify-end p-3">
-                  <p className="text-[9px] uppercase tracking-[0.18em] text-[#C5A46D]">
+                  <p className="text-xs uppercase tracking-[0.14em] text-[#D4B77E] font-medium">
                     Shop This Look
                   </p>
                   <p className="mt-0.5 text-xs font-medium text-[#F6F2EA] line-clamp-2">
@@ -660,16 +638,19 @@ export function HomePage({
       </section>
 
       {/* 8. Newsletter */}
-      <section className="border-t border-[#111111]/12 bg-[#ECE6DA]/60 px-6 py-20 lg:px-8">
+      <section
+        id="newsletter"
+        className="border-t border-[#111111]/12 bg-[#ECE6DA]/60 px-6 py-20 lg:px-8"
+      >
         <div className="mx-auto max-w-xl text-center">
-          <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
+          <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
             Private Dispatches
           </p>
           <h2 className="mt-2 font-editorial text-3xl sm:text-4xl font-medium">
             Enter The World of VALOREVITAE
           </h2>
-          <p className="mt-3 text-sm text-[#292929]/75">
-            Receive quiet notices for new collection releases, seasonal arrivals, and upcoming Perfumes, Handbags &amp; Accessories launches.
+          <p className="mt-3 text-sm text-[#292929]/80">
+            Receive quiet notices for new menswear and womenswear releases, limited atelier drops, and seasonal arrivals.
           </p>
           <form onSubmit={handleSubscribe} className="mt-8 flex flex-col sm:flex-row gap-3">
             <input

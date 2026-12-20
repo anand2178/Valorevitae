@@ -1,10 +1,10 @@
 import type { FirebaseApp } from 'firebase/app';
+import type { AppCheck } from 'firebase/app-check';
 import type { Auth, GoogleAuthProvider } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export const googleOAuthClientId = firebaseConfig.oAuthClientId || '';
-export const ADMIN_EMAIL = 'rajput8866492056@gmail.com';
 export const SESSION_HINT_KEY = 'vv_has_session';
 
 export enum OperationType {
@@ -34,6 +34,7 @@ export interface FirestoreErrorInfo {
 }
 
 let cachedAppPromise: Promise<FirebaseApp> | null = null;
+let cachedAppCheckPromise: Promise<AppCheck | null> | null = null;
 let cachedAuthInstance: Auth | null = null;
 let cachedAuthPromise: Promise<{
   auth: Auth;
@@ -50,9 +51,11 @@ export interface FirestoreBundle {
   getDocs: typeof import('firebase/firestore/lite').getDocs;
   limit: typeof import('firebase/firestore/lite').limit;
   query: typeof import('firebase/firestore/lite').query;
+  runTransaction: typeof import('firebase/firestore/lite').runTransaction;
   setDoc: typeof import('firebase/firestore/lite').setDoc;
   updateDoc: typeof import('firebase/firestore/lite').updateDoc;
   where: typeof import('firebase/firestore/lite').where;
+  writeBatch: typeof import('firebase/firestore/lite').writeBatch;
 }
 
 export function getFirebaseApp(): Promise<FirebaseApp> {
@@ -62,6 +65,52 @@ export function getFirebaseApp(): Promise<FirebaseApp> {
     );
   }
   return cachedAppPromise;
+}
+
+export function getAppCheckSiteKey(): string {
+  const envKey = (import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY || '').trim();
+  const configKey = (firebaseConfig.recaptchaSiteKey || '').trim();
+  return envKey || configKey;
+}
+
+/**
+ * Lazily initializes Firebase App Check (reCAPTCHA v3) when a site key is configured.
+ * Safe no-op if the site key has not been added yet so local preview keeps working.
+ */
+export function initAppCheck(): Promise<AppCheck | null> {
+  if (typeof window === 'undefined') {
+    return Promise.resolve(null);
+  }
+  if (!cachedAppCheckPromise) {
+    const siteKey = getAppCheckSiteKey();
+    if (!siteKey) {
+      cachedAppCheckPromise = Promise.resolve(null);
+      return cachedAppCheckPromise;
+    }
+
+    cachedAppCheckPromise = Promise.all([
+      getFirebaseApp(),
+      import('firebase/app-check'),
+    ])
+      .then(([app, appCheckMod]) => {
+        if (import.meta.env.DEV) {
+          const debugToken = (import.meta.env.VITE_FIREBASE_APP_CHECK_DEBUG_TOKEN || '').trim();
+          const globalTarget = globalThis as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string | boolean };
+          if (debugToken) {
+            globalTarget.FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken;
+          }
+        }
+        return appCheckMod.initializeAppCheck(app, {
+          provider: new appCheckMod.ReCaptchaV3Provider(siteKey),
+          isTokenAutoRefreshEnabled: true,
+        });
+      })
+      .catch((err) => {
+        console.warn('App Check initialization skipped:', err);
+        return null;
+      });
+  }
+  return cachedAppCheckPromise;
 }
 
 export function getFirebaseDb(): Promise<FirestoreBundle> {
@@ -78,9 +127,11 @@ export function getFirebaseDb(): Promise<FirestoreBundle> {
       getDocs: fs.getDocs,
       limit: fs.limit,
       query: fs.query,
+      runTransaction: fs.runTransaction,
       setDoc: fs.setDoc,
       updateDoc: fs.updateDoc,
       where: fs.where,
+      writeBatch: fs.writeBatch,
     }));
   }
   return cachedDbPromise;
@@ -186,4 +237,3 @@ export function handleFirestoreError(
   const errInfo = logFirestoreError(error, operationType, path);
   throw new Error(JSON.stringify(errInfo));
 }
-

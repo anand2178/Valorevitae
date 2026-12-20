@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, SlidersHorizontal } from 'lucide-react';
 import { MEN_CATEGORIES } from '../data/seed';
 import { Product, SiteSettings } from '../types';
 import { ProductCard } from '../components/ProductCard';
@@ -17,6 +17,8 @@ interface CatalogPageProps {
   onToggleWishlist: (id: string) => void;
   onQuickAdd: (product: Product, size: string, color?: string) => void;
   onViewProduct: (product: Product) => void;
+  onOpenMembership?: () => void;
+  onGoToNewsletter?: () => void;
 }
 
 export function CatalogPage({
@@ -32,11 +34,30 @@ export function CatalogPage({
   onToggleWishlist,
   onQuickAdd,
   onViewProduct,
+  onOpenMembership,
+  onGoToNewsletter,
 }: CatalogPageProps) {
   const [selectedSize, setSelectedSize] = useState<string>('ALL');
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'newest'>('featured');
   const [showFilters, setShowFilters] = useState(false);
+
+  const baseCount = useMemo(() => {
+    let list = [...products];
+    if (categoryFilter === 'men') {
+      list = list.filter(
+        (p) =>
+          p.category === 'men' &&
+          !p.subcategory.toLowerCase().includes('signature') &&
+          p.id !== 'vv-imperial-tusker-signature-shirt'
+      );
+    }
+    if (categoryFilter === 'new') list = list.filter((p) => p.isNewArrival);
+    if (categoryFilter === 'signature') {
+      list = list.filter((p) => p.subcategory === 'Signature Collection');
+    }
+    return list.length;
+  }, [products, categoryFilter]);
 
   const filtered = useMemo(() => {
     let list = [...products];
@@ -87,23 +108,25 @@ export function CatalogPage({
       : base;
   }, [products, categoryFilter]);
 
+  const showToolbar = baseCount >= 4;
+
   return (
     <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8 min-h-[65vh]">
       {/* Page header */}
       <div className="border-b border-[#111111]/15 pb-8">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C]">
+        <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
           VALOREVITAE Collection
         </p>
         <h1 className="mt-2 font-editorial text-4xl sm:text-5xl font-medium">{title}</h1>
-        <p className="mt-3 text-sm text-[#292929]/75 max-w-2xl">{subtitle}</p>
+        <p className="mt-3 text-sm text-[#292929]/80 max-w-2xl">{subtitle}</p>
         {searchQuery && (
           <div className="mt-4 flex items-center gap-3 text-xs">
-            <span className="text-[#292929]/70">
+            <span className="text-[#292929]/75">
               Showing results for &ldquo;{searchQuery}&rdquo;
             </span>
             <button
               onClick={onClearSearch}
-              className="underline text-[#7A5E2C] cursor-pointer"
+              className="underline text-[#6E5221] cursor-pointer"
             >
               Clear search
             </button>
@@ -111,95 +134,99 @@ export function CatalogPage({
         )}
       </div>
 
-      {/* Filter & Sort toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 py-6 border-b border-[#111111]/10">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            Filters
-          </button>
-          <span className="text-xs text-[#292929]/75 tabular-nums">
-            {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
-          </span>
-        </div>
-
-        <select
-          aria-label="Sort products"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-          className="border border-[#111111]/20 bg-transparent px-3 py-2 text-xs uppercase tracking-[0.14em] focus:outline-none focus:border-[#111111]"
-        >
-          <option value="featured">Sort: Featured</option>
-          <option value="newest">Sort: Newest</option>
-          <option value="price-asc">Price: Low to High</option>
-          <option value="price-desc">Price: High to Low</option>
-        </select>
-      </div>
-
-      {showFilters && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6 border-b border-[#111111]/10">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/70 mb-2.5">
-              Size
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {['ALL', 'S', 'M', 'L', 'XL', 'XXL', '26', '28', '30', '32', '34', '36'].map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setSelectedSize(s)}
-                  className={`border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
-                    selectedSize === s
-                      ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                      : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
-                  }`}
-                >
-                  {s === 'ALL' ? 'All Sizes' : s}
-                </button>
-              ))}
+      {/* Filter & Sort toolbar (shown only when collection has 4 or more pieces) */}
+      {showToolbar && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-4 py-6 border-b border-[#111111]/10">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => setShowFilters(!showFilters)}
+                className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#6E5221] cursor-pointer"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Filters
+              </button>
+              <span className="text-xs text-[#292929]/75 tabular-nums">
+                {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
+              </span>
             </div>
+
+            <select
+              aria-label="Sort products"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+              className="border border-[#111111]/20 bg-transparent px-3 py-2 text-xs uppercase tracking-[0.14em] focus:outline-none focus:border-[#111111]"
+            >
+              <option value="featured">Sort: Featured</option>
+              <option value="newest">Sort: Newest</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
           </div>
-          {categoryFilter !== 'signature' && (
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/70 mb-2.5">
-                Category
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setSelectedSubcategory('ALL')}
-                  className={`border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
-                    selectedSubcategory === 'ALL'
-                      ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                      : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
-                  }`}
-                >
-                  All
-                </button>
-                {subcategories.slice(0, 8).map((sub) => (
-                  <button
-                    key={sub}
-                    onClick={() => setSelectedSubcategory(sub)}
-                    className={`border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
-                      selectedSubcategory === sub
-                        ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                        : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
-                    }`}
-                  >
-                    {sub}
-                  </button>
-                ))}
+
+          {showFilters && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6 border-b border-[#111111]/10">
+              <div>
+                <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/75 mb-2.5">
+                  Size
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {['ALL', 'S', 'M', 'L', 'XL', 'XXL', '26', '28', '30', '32', '34', '36'].map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => setSelectedSize(s)}
+                      className={`border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
+                        selectedSize === s
+                          ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
+                          : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
+                      }`}
+                    >
+                      {s === 'ALL' ? 'All Sizes' : s}
+                    </button>
+                  ))}
+                </div>
               </div>
+              {categoryFilter !== 'signature' && (
+                <div>
+                  <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/75 mb-2.5">
+                    Category
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => setSelectedSubcategory('ALL')}
+                      className={`border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
+                        selectedSubcategory === 'ALL'
+                          ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
+                          : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
+                      }`}
+                    >
+                      All
+                    </button>
+                    {subcategories.slice(0, 8).map((sub) => (
+                      <button
+                        key={sub}
+                        onClick={() => setSelectedSubcategory(sub)}
+                        className={`border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
+                          selectedSubcategory === sub
+                            ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
+                            : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
+                        }`}
+                      >
+                        {sub}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
-        </div>
+        </>
       )}
 
       {/* Results grid */}
       {filtered.length === 0 ? (
         <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/40 px-6">
-          <p className="text-[11px] uppercase tracking-[0.24em] text-[#7A5E2C] mb-2">
+          <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium mb-2">
             Catalog Notice
           </p>
           <h2 className="font-editorial text-3xl font-medium">
@@ -221,10 +248,35 @@ export function CatalogPage({
               onToggleWishlist={onToggleWishlist}
               onQuickAdd={onQuickAdd}
               onViewProduct={onViewProduct}
+              onOpenMembership={onOpenMembership}
             />
           ))}
         </div>
       )}
+
+      {/* Upcoming pieces notice */}
+      <div className="mt-16 border border-[#111111]/15 bg-[#ECE6DA]/55 px-6 py-8 sm:px-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="space-y-1.5">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#6E5221] font-medium">
+            Atelier Releases
+          </p>
+          <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#111111]">
+            More pieces arriving soon
+          </h2>
+          <p className="text-sm text-[#292929]/80 max-w-xl">
+            Join our private dispatches for early notice when new menswear and womenswear drops go live.
+          </p>
+        </div>
+        {onGoToNewsletter && (
+          <button
+            type="button"
+            onClick={onGoToNewsletter}
+            className="inline-flex items-center justify-center gap-2 border border-[#111111] bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition shrink-0"
+          >
+            Join Newsletter <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
     </div>
   );
 }
