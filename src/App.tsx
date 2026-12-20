@@ -7,6 +7,7 @@ import {
   INITIAL_COUPONS,
   INITIAL_PRODUCTS,
   isMembershipActive,
+  MAX_ITEM_QUANTITY,
   optimizeLocalImageUrl,
 } from './data/seed';
 import {
@@ -15,6 +16,7 @@ import {
   getFirebaseDb,
   handleFirestoreError,
   hasLikelyAuthSession,
+  logFirestoreError,
   OperationType,
   setAuthSessionHint,
 } from './lib/firebase';
@@ -136,7 +138,7 @@ function parseSafeCart(raw: string | null): CartItem[] {
         !obj.color ||
         typeof obj.price !== 'number' ||
         !Number.isFinite(obj.price) ||
-        obj.price < 0 ||
+        obj.price <= 0 ||
         typeof obj.quantity !== 'number' ||
         !Number.isFinite(obj.quantity) ||
         obj.quantity < 1
@@ -152,7 +154,7 @@ function parseSafeCart(raw: string | null): CartItem[] {
         price: Math.round(obj.price),
         size: obj.size.slice(0, 20),
         color: obj.color.slice(0, 60),
-        quantity: Math.min(20, Math.max(1, Math.round(obj.quantity))),
+        quantity: Math.min(MAX_ITEM_QUANTITY, Math.max(1, Math.round(obj.quantity))),
         membershipEligible: Boolean(obj.membershipEligible),
       });
       if (safe.length >= 40) break;
@@ -309,9 +311,11 @@ export default function App() {
               } else if (prod.id === 'vv-imperial-tusker-signature-shirt') {
                 normalized = { ...prod, subcategory: 'Signature Collection' };
               }
-              const optimizedImages = Array.isArray(normalized.images)
+              const rawImages = Array.isArray(normalized.images)
                 ? normalized.images.map(optimizeLocalImageUrl)
-                : normalized.images;
+                : [];
+              const optimizedImages =
+                rawImages.length > 0 ? rawImages : seedMatch?.images || [];
               const optimizedColors = Array.isArray(normalized.colors)
                 ? normalized.colors.map((c) =>
                     c.images ? { ...c, images: c.images.map(optimizeLocalImageUrl) } : c
@@ -327,10 +331,13 @@ export default function App() {
                 : normalized;
             })
             .filter((prod) => !removedIds.has(prod.id));
-          const deletedIds = parseSafeStringArray(
-            localStorage.getItem('vv_deleted_seed_ids'),
-            100
-          );
+          let rawDeletedIds: string | null = null;
+          try {
+            rawDeletedIds = localStorage.getItem('vv_deleted_seed_ids');
+          } catch {
+            rawDeletedIds = null;
+          }
+          const deletedIds = parseSafeStringArray(rawDeletedIds, 100);
           const missingSeeds = INITIAL_PRODUCTS.filter(
             (seedProd) =>
               !removedIds.has(seedProd.id) &&
@@ -345,7 +352,7 @@ export default function App() {
 
       if (reviewsRes.status === 'fulfilled') {
         const list = reviewsRes.value.docs.map((d) => d.data() as ProductReview);
-        list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         setReviews(list);
       } else {
         console.warn('Unable to fetch reviews right now.', reviewsRes.reason);
@@ -649,7 +656,7 @@ export default function App() {
             : query(collection(db, 'orders'), where('userId', '==', user.uid), limit(50));
           const oSnap = await getDocs(oQuery);
           const list = oSnap.docs.map((d) => d.data() as Order);
-          list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
           setOrders(list);
         } catch (err) {
           logCollectionError(err, OperationType.LIST, 'orders');
@@ -663,7 +670,7 @@ export default function App() {
             : query(collection(db, 'memberships'), where('userId', '==', user.uid), limit(20));
           const mSnap = await getDocs(mQuery);
           const list = mSnap.docs.map((d) => d.data() as Membership);
-          list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
           setMemberships(list);
         } catch (err) {
           logCollectionError(err, OperationType.LIST, 'memberships');
@@ -765,11 +772,16 @@ export default function App() {
       showToast(`Size ${size} is currently out of stock`);
       return;
     }
+    const maxAllowed = Math.min(availableStock, MAX_ITEM_QUANTITY);
     const existingItem = cart.find(
       (i) => i.productId === product.id && i.size === size && i.color === color
     );
-    if (existingItem && existingItem.quantity >= availableStock) {
-      showToast(`Maximum available stock (${availableStock}) reached for size ${size}`);
+    if (existingItem && existingItem.quantity >= maxAllowed) {
+      showToast(
+        availableStock > MAX_ITEM_QUANTITY
+          ? `Maximum ${MAX_ITEM_QUANTITY} units per item allowed per order`
+          : `Maximum available stock (${availableStock}) reached for size ${size}`
+      );
       setCartOpen(true);
       return;
     }
@@ -791,7 +803,7 @@ export default function App() {
         const copy = [...prev];
         copy[idx] = {
           ...copy[idx],
-          quantity: Math.min(availableStock, copy[idx].quantity + quantity),
+          quantity: Math.min(maxAllowed, copy[idx].quantity + quantity),
         };
         return copy;
       }
@@ -804,7 +816,7 @@ export default function App() {
           price: unitPrice,
           size,
           color,
-          quantity: Math.min(availableStock, Math.max(1, quantity)),
+          quantity: Math.min(maxAllowed, Math.max(1, quantity)),
           membershipEligible: product.membershipEligible,
         },
       ];
@@ -898,7 +910,8 @@ export default function App() {
       setSavedAddresses(clamped);
       showToast('Delivery addresses updated');
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+      logFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+      throw new Error("We couldn't save your address right now. Please try again.");
     }
   };
 
@@ -923,6 +936,7 @@ export default function App() {
         skippedCount++;
         continue;
       }
+      const maxAllowed = Math.min(availableStock, MAX_ITEM_QUANTITY);
       const unitPrice =
         catalogProd.discountPrice && catalogProd.discountPrice < catalogProd.price
           ? catalogProd.discountPrice
@@ -934,7 +948,7 @@ export default function App() {
           c.color === item.color
       );
       if (idx >= 0) {
-        const clampedQty = Math.min(availableStock, next[idx].quantity + item.quantity);
+        const clampedQty = Math.min(maxAllowed, next[idx].quantity + item.quantity);
         if (clampedQty > next[idx].quantity) addedCount++;
         next[idx] = {
           ...next[idx],
@@ -952,7 +966,7 @@ export default function App() {
           price: unitPrice,
           size: chosenSize,
           color: item.color,
-          quantity: Math.min(availableStock, Math.max(1, item.quantity)),
+          quantity: Math.min(maxAllowed, Math.max(1, item.quantity)),
           membershipEligible: catalogProd.membershipEligible,
         });
       }
@@ -1005,7 +1019,8 @@ export default function App() {
       setReviews((prev) => [review, ...prev]);
       showToast('Thank you for sharing your fit review');
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `reviews/${id}`);
+      logFirestoreError(err, OperationType.CREATE, `reviews/${id}`);
+      throw new Error("We couldn't submit your review right now. Please try again.");
     }
   };
 
@@ -1024,25 +1039,28 @@ export default function App() {
   }): Promise<Order> => {
     if (!user) throw new Error('Authentication required');
     if (cart.length === 0) throw new Error('Your shopping bag is empty.');
+    if (cart.length > 40) {
+      throw new Error('You can order up to 40 different items per order.');
+    }
     if (payload.paymentMethod === 'cod' && !settings.codEnabled) {
       throw new Error('Cash on Delivery is currently unavailable.');
     }
 
     const cleanName = payload.customerName.trim().slice(0, 120);
     const cleanEmail = payload.email.trim().slice(0, 200);
-    const cleanPhone = payload.phone.trim().slice(0, 30);
+    const cleanPhone = payload.phone.replace(/\D/g, '').slice(0, 10);
     const cleanAddress = payload.address.trim().slice(0, 500);
     const cleanCity = payload.city.trim().slice(0, 80);
     const cleanState = payload.state.trim().slice(0, 80);
-    const cleanPin = payload.pinCode.trim().slice(0, 20);
+    const cleanPin = payload.pinCode.replace(/\D/g, '').slice(0, 6);
     if (
       !cleanName ||
       !EMAIL_REGEX.test(cleanEmail) ||
-      cleanPhone.replace(/\D/g, '').length < 7 ||
+      !/^\d{10}$/.test(cleanPhone) ||
       !cleanAddress ||
       !cleanCity ||
       !cleanState ||
-      cleanPin.length < 4
+      !/^\d{6}$/.test(cleanPin)
     ) {
       throw new Error('Please check all delivery and contact fields before placing your order.');
     }
@@ -1064,7 +1082,13 @@ export default function App() {
       if (availableStock <= 0) {
         throw new Error(`"${catalogProd.name}" (${item.size}) is currently out of stock.`);
       }
-      if (item.quantity < 1 || item.quantity > availableStock) {
+      const requestedQty = Math.round(item.quantity);
+      if (!Number.isFinite(requestedQty) || requestedQty < 1 || requestedQty > MAX_ITEM_QUANTITY) {
+        throw new Error(
+          `You can order up to ${MAX_ITEM_QUANTITY} units of "${catalogProd.name}" per order.`
+        );
+      }
+      if (requestedQty > availableStock) {
         throw new Error(
           `Only ${availableStock} unit(s) available for "${catalogProd.name}" in size ${item.size}.`
         );
@@ -1073,6 +1097,9 @@ export default function App() {
         catalogProd.discountPrice && catalogProd.discountPrice < catalogProd.price
           ? catalogProd.discountPrice
           : catalogProd.price;
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+        throw new Error(`"${catalogProd.name}" has an invalid price and cannot be ordered right now.`);
+      }
       verifiedItems.push({
         productId: catalogProd.id,
         name: catalogProd.name.slice(0, 140),
@@ -1080,12 +1107,15 @@ export default function App() {
         price: unitPrice,
         size: item.size.slice(0, 20),
         color: item.color.slice(0, 60),
-        quantity: Math.round(item.quantity),
+        quantity: requestedQty,
         membershipEligible: catalogProd.membershipEligible,
       });
     }
 
     const subtotal = verifiedItems.reduce((s, i) => s + i.price * i.quantity, 0);
+    if (!Number.isFinite(subtotal) || subtotal <= 0 || subtotal > 5000000) {
+      throw new Error('Your order total is outside the allowed range.');
+    }
     const eligibleSubtotal = verifiedItems
       .filter((i) => i.membershipEligible)
       .reduce((s, i) => s + i.price * i.quantity, 0);
@@ -1123,12 +1153,12 @@ export default function App() {
       deliveryInstructions: payload.deliveryInstructions.trim().slice(0, 400),
       items: verifiedItems.map((i) => ({
         productId: i.productId,
-        name: i.name,
-        image: i.image,
-        price: i.price,
-        size: i.size,
-        color: i.color,
-        quantity: i.quantity,
+        name: i.name.slice(0, 140),
+        image: i.image.slice(0, 500),
+        price: Number(i.price),
+        size: i.size.slice(0, 20),
+        color: i.color.slice(0, 60),
+        quantity: Math.round(Number(i.quantity)),
       })),
       subtotal,
       membershipDiscount,
@@ -1178,7 +1208,10 @@ export default function App() {
       showToast(`Order ${id} placed`);
       return order;
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `orders/${id}`);
+      logFirestoreError(err, OperationType.CREATE, `orders/${id}`);
+      throw new Error(
+        "We couldn't place your order. Please try again or message us on WhatsApp."
+      );
     }
   };
 
@@ -1197,7 +1230,8 @@ export default function App() {
       );
       showToast(`Order ${orderId} cancelled`);
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `orders/${orderId}`);
+      logFirestoreError(err, OperationType.UPDATE, `orders/${orderId}`);
+      throw new Error("We couldn't cancel your order right now. Please try again or message us on WhatsApp.");
     }
   };
 
@@ -1213,15 +1247,15 @@ export default function App() {
     if (!user) throw new Error('Please sign in first.');
     const cleanName = data.customerName.trim().slice(0, 120);
     const cleanEmail = data.email.trim().slice(0, 200);
-    const cleanPhone = data.phone.trim().slice(0, 30);
-    const cleanWhatsapp = data.whatsappNumber.trim().slice(0, 30);
+    const cleanPhone = data.phone.replace(/\D/g, '').slice(0, 10);
+    const cleanWhatsapp = data.whatsappNumber.replace(/\D/g, '').slice(0, 10);
     if (
       !cleanName ||
       !EMAIL_REGEX.test(cleanEmail) ||
-      cleanPhone.replace(/\D/g, '').length < 7 ||
-      cleanWhatsapp.replace(/\D/g, '').length < 7
+      !/^\d{10}$/.test(cleanPhone) ||
+      !/^\d{10}$/.test(cleanWhatsapp)
     ) {
-      throw new Error('Please provide valid name, email, phone, and WhatsApp numbers.');
+      throw new Error('Please provide valid name, email, and 10-digit mobile & WhatsApp numbers.');
     }
     const id = generateSafeId('VV-PRIV');
     const now = new Date().toISOString();
@@ -1249,7 +1283,8 @@ export default function App() {
       showToast('Membership request recorded — awaiting payment verification');
       return record;
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `memberships/${id}`);
+      logFirestoreError(err, OperationType.CREATE, `memberships/${id}`);
+      throw new Error("We couldn't submit your membership request. Please try again or message us on WhatsApp.");
     }
   };
 
@@ -1269,7 +1304,8 @@ export default function App() {
       );
       showToast(next ? 'Opted in to WhatsApp updates' : 'Opted out of WhatsApp updates');
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `memberships/${m.id}`);
+      logFirestoreError(err, OperationType.UPDATE, `memberships/${m.id}`);
+      throw new Error("We couldn't update your WhatsApp preference right now. Please try again.");
     }
   };
 
@@ -1279,12 +1315,17 @@ export default function App() {
       throw new Error('Please enter a valid email address.');
     }
     const id = generateSafeId('sub');
-    const { db, doc, setDoc } = await getFirebaseDb();
-    await setDoc(doc(db, 'newsletter', id), {
-      email: cleanEmail,
-      createdAt: new Date().toISOString(),
-    });
-    showToast('Subscribed to VALOREVITAE dispatches');
+    try {
+      const { db, doc, setDoc } = await getFirebaseDb();
+      await setDoc(doc(db, 'newsletter', id), {
+        email: cleanEmail,
+        createdAt: new Date().toISOString(),
+      });
+      showToast('Subscribed to VALOREVITAE dispatches');
+    } catch (err) {
+      logFirestoreError(err, OperationType.CREATE, `newsletter/${id}`);
+      throw new Error("We couldn't save your email right now. Please try again.");
+    }
   };
 
   const handleSubmitInquiry = async (data: {
@@ -1300,16 +1341,21 @@ export default function App() {
       throw new Error('Please fill in your name, valid email, and message.');
     }
     const id = generateSafeId('inq');
-    const { db, doc, setDoc } = await getFirebaseDb();
-    await setDoc(doc(db, 'inquiries', id), {
-      id,
-      name: cleanName,
-      email: cleanEmail,
-      phone: data.phone.trim().slice(0, 30),
-      message: cleanMessage,
-      createdAt: new Date().toISOString(),
-    });
-    showToast('Inquiry sent to VALOREVITAE support');
+    try {
+      const { db, doc, setDoc } = await getFirebaseDb();
+      await setDoc(doc(db, 'inquiries', id), {
+        id,
+        name: cleanName,
+        email: cleanEmail,
+        phone: data.phone.trim().slice(0, 30),
+        message: cleanMessage,
+        createdAt: new Date().toISOString(),
+      });
+      showToast('Inquiry sent to VALOREVITAE support');
+    } catch (err) {
+      logFirestoreError(err, OperationType.CREATE, `inquiries/${id}`);
+      throw new Error("We couldn't send your message right now. Please try again or message us on WhatsApp.");
+    }
   };
 
   // Admin handlers
@@ -1495,7 +1541,7 @@ export default function App() {
           <CatalogPage
             key={route}
             title="The Complete Collection"
-            subtitle="Contemporary casualwear and limited-release Signature Collection tailoring for men."
+            subtitle="Contemporary casualwear and limited-release Signature Collection tailoring for men and women."
             categoryFilter="all"
             products={products}
             settings={settings}
@@ -1843,6 +1889,7 @@ export default function App() {
           <CartDrawer
         isOpen={cartOpen}
         items={cart}
+        products={products}
         isMember={isMember}
         settings={settings}
         appliedCoupon={appliedCoupon}
@@ -1851,14 +1898,19 @@ export default function App() {
           const item = cart[idx];
           if (!item) return;
           const prod = products.find((p) => p.id === item.productId);
-          const maxAvail = prod
+          const rawAvail = prod
             ? prod.sizeStock && typeof prod.sizeStock[item.size] === 'number'
               ? prod.sizeStock[item.size]
               : prod.stock
-            : 99;
+            : MAX_ITEM_QUANTITY;
+          const maxAvail = Math.min(rawAvail, MAX_ITEM_QUANTITY);
           const nextQty = item.quantity + delta;
           if (delta > 0 && maxAvail > 0 && nextQty > maxAvail) {
-            showToast(`Only ${maxAvail} available in size ${item.size}`);
+            showToast(
+              rawAvail > MAX_ITEM_QUANTITY
+                ? `Maximum ${MAX_ITEM_QUANTITY} units per item allowed per order`
+                : `Only ${maxAvail} available in size ${item.size}`
+            );
             setCart((prev) =>
               prev.map((entry, i) => (i === idx ? { ...entry, quantity: maxAvail } : entry))
             );
@@ -1878,11 +1930,12 @@ export default function App() {
             showToast(`Size ${size} is unavailable for this piece`);
             return;
           }
-          const maxAvail = prod
+          const rawAvail = prod
             ? prod.sizeStock && typeof prod.sizeStock[size] === 'number'
               ? prod.sizeStock[size]
               : prod.stock
-            : 99;
+            : MAX_ITEM_QUANTITY;
+          const maxAvail = Math.min(rawAvail, MAX_ITEM_QUANTITY);
           if (maxAvail <= 0) {
             showToast(`Size ${size} is currently out of stock`);
             return;

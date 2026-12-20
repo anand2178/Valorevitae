@@ -57,7 +57,7 @@ const UPCOMING_MAISON_LINES = [
   {
     id: 'Perfumes',
     title: 'Perfumes',
-    kicker: 'Fine Fragrance · Coming Soon',
+    kicker: 'Fine Fragrance',
     subtitle: 'Architectural glass flacons housing smoky oud, neroli, and warm amber extracts.',
     image: '/assets/optimized/valorevitae_perfumes_editorial_1797463757592.webp',
     alt: 'VALOREVITAE faceted crystal perfume flacon with matte obsidian cap on travertine stone',
@@ -65,7 +65,7 @@ const UPCOMING_MAISON_LINES = [
   {
     id: 'Handbags',
     title: 'Handbags',
-    kicker: 'Leather Goods · Coming Soon',
+    kicker: 'Leather Goods',
     subtitle: 'Structured full-grain calfskin silhouettes finished with brushed champagne hardware.',
     image: '/assets/optimized/valorevitae_handbags_editorial_1797463758377.webp',
     alt: 'VALOREVITAE structured black leather top-handle handbag on warm travertine plinth',
@@ -73,7 +73,7 @@ const UPCOMING_MAISON_LINES = [
   {
     id: 'Accessories',
     title: 'Accessories',
-    kicker: 'Atelier Accents · Coming Soon',
+    kicker: 'Atelier Accents',
     subtitle: 'Printed silk-twill scarves, obsidian leather belts, and sculpted acetate eyewear.',
     image: '/assets/optimized/valorevitae_accessories_editorial_1797463759673.webp',
     alt: 'VALOREVITAE silk scarf, obsidian leather belt with brass buckle, and tortoiseshell sunglasses',
@@ -334,7 +334,7 @@ export function HomePage({
         <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/12 pb-6">
           <div>
             <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
-              Maison Expansion · Arriving Soon
+              Maison Expansion · Coming Soon
             </p>
             <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium text-balance">
               Perfumes, Handbags &amp; Accessories
@@ -389,7 +389,7 @@ export function HomePage({
                         : 'border-[#C5A46D]/75 bg-[#111111]/80 text-[#C5A46D] hover:bg-[#C5A46D] hover:text-[#111111]'
                     }`}
                   >
-                    Coming Soon <ArrowRight className="h-3.5 w-3.5" />
+                    Notify Me <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </article>
@@ -401,7 +401,7 @@ export function HomePage({
           <div className="mt-8 border border-[#111111]/15 bg-[#ECE6DA]/65 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-vv-fade">
             <div className="max-w-lg">
               <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
-                {selectedUpcoming} · Coming Soon
+                {selectedUpcoming} · Private Waitlist
               </p>
               <h3 className="mt-1 font-editorial text-2xl sm:text-3xl font-medium text-[#111111]">
                 Notify Me When {selectedUpcoming} Launches
@@ -543,7 +543,7 @@ export function HomePage({
         <div className="mt-12 border border-[#111111]/15 bg-[#ECE6DA]/65 px-6 py-6 sm:px-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A5E2C]">
-              Next Chapter · Coming Soon
+              Next Chapter · Private Preview
             </p>
             <p className="mt-1 font-editorial text-2xl font-medium text-[#111111]">
               VALOREVITAE Perfumes, Handbags &amp; Accessories

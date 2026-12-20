@@ -68,26 +68,26 @@ export function Navbar({
 
       {/* Main sticky navigation */}
       <div className="border-b border-[#111111]/12 bg-[#F6F2EA]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-8">
           {/* Left: Mobile menu + Brand */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink-0">
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle navigation menu"
-              className="lg:hidden p-1.5 text-[#111111] cursor-pointer"
+              className="lg:hidden p-1.5 text-[#111111] cursor-pointer shrink-0"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
 
             <button
               onClick={() => handleNav('home')}
-              className="flex items-center gap-2.5 cursor-pointer shrink-0"
+              className="flex items-center gap-2 sm:gap-2.5 cursor-pointer shrink-0"
               aria-label="VALOREVITAE Home"
             >
-              <BrandMark variant="monogram" className="h-8 w-8" />
+              <BrandMark variant="monogram" className="h-7 w-7 sm:h-8 sm:w-8" />
               <BrandMark
                 variant="wordmark"
-                className="text-base sm:text-lg tracking-[0.22em] text-[#111111]"
+                className="text-sm sm:text-lg tracking-[0.14em] sm:tracking-[0.22em] text-[#111111]"
               />
             </button>
           </div>
@@ -113,11 +113,11 @@ export function Navbar({
           </nav>
 
           {/* Right: Functional icons */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-3 shrink-0">
             <button
               onClick={() => setSearchOpen(!searchOpen)}
               aria-label="Search collection"
-              className="p-2 text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition"
+              className="p-1.5 sm:p-2 text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition"
             >
               <Search className="h-[18px] w-[18px]" />
             </button>
@@ -126,7 +126,7 @@ export function Navbar({
               onClick={() => handleNav('membership')}
               aria-label="VALOREVITAE Privilege Membership"
               title="VALOREVITAE Privilege Membership"
-              className="p-2 text-[#7A5E2C] hover:text-[#111111] cursor-pointer luxury-transition relative"
+              className="p-1.5 sm:p-2 text-[#7A5E2C] hover:text-[#111111] cursor-pointer luxury-transition relative"
             >
               <Crown className={`h-[19px] w-[19px] ${isMember ? 'fill-[#C5A46D]/30' : ''}`} />
             </button>
@@ -138,7 +138,7 @@ export function Navbar({
             >
               <Heart className="h-[18px] w-[18px]" />
               {wishlistCount > 0 && (
-                <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#111111] text-[9px] text-[#F6F2EA] tabular-nums">
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#111111] text-[9px] text-[#F6F2EA] tabular-nums">
                   {wishlistCount}
                 </span>
               )}
@@ -166,11 +166,11 @@ export function Navbar({
             <button
               onClick={onOpenCart}
               aria-label="Open shopping bag"
-              className="relative p-2 text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition"
+              className="relative p-1.5 sm:p-2 text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition"
             >
               <ShoppingBag className="h-[18px] w-[18px]" />
               {cartCount > 0 && (
-                <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#C5A46D] text-[9px] font-semibold text-[#111111] tabular-nums">
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#C5A46D] text-[9px] font-semibold text-[#111111] tabular-nums">
                   {cartCount}
                 </span>
               )}

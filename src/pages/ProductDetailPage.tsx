@@ -18,7 +18,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { formatINR } from '../data/seed';
+import { formatDisplayDate, formatINR, MAX_ITEM_QUANTITY } from '../data/seed';
 import { FitFeedback, Product, ProductReview, SiteSettings } from '../types';
 import { SizeGuideModal } from '../components/SizeGuideModal';
 import { ProductCard } from '../components/ProductCard';
@@ -127,7 +127,7 @@ export function ProductDetailPage({
   const handleSizeSelect = (size: string) => {
     setSelectedSize(size);
     const avail = getSizeStock(size);
-    setQuantity((q) => (avail > 0 ? Math.min(q, avail) : 1));
+    setQuantity((q) => (avail > 0 ? Math.min(q, avail, MAX_ITEM_QUANTITY) : 1));
     setRestockStatus('idle');
     setRestockError(null);
   };
@@ -197,15 +197,31 @@ export function ProductDetailPage({
     activeColorObj?.images && activeColorObj.images.length > 0
       ? activeColorObj.images
       : product.images;
+  const safeActiveImage = activeGallery[activeImage] ? activeImage : 0;
 
   const getFullScreenSrc = (url: string): string => {
     if (!url || hdFailedSrcs[url]) return url;
-    const match = url.match(/^\/assets\/optimized\/([A-Za-z0-9_-]+)\.webp$/);
+    const match = url.match(/^\/assets\/(?:optimized\/([A-Za-z0-9_-]+)\.webp|aistudio\/([A-Za-z0-9_-]+)\.(?:jpg|jpeg|png))$/i);
     if (match) {
-      return `/assets/hd/${match[1]}.webp`;
+      const base = match[1] || match[2];
+      return `/assets/hd/${base}.webp`;
     }
     return url;
   };
+
+  // Preload adjacent HD images while the full-screen viewer is open so switching angles is instant.
+  useEffect(() => {
+    if (!fullscreenOpen || activeGallery.length <= 1) return;
+    const nextUrl = activeGallery[(safeActiveImage + 1) % activeGallery.length];
+    const prevUrl = activeGallery[(safeActiveImage - 1 + activeGallery.length) % activeGallery.length];
+    [nextUrl, prevUrl].forEach((u) => {
+      const hd = getFullScreenSrc(u);
+      if (hd && hd !== u) {
+        const pre = new Image();
+        pre.src = hd;
+      }
+    });
+  }, [fullscreenOpen, safeActiveImage, activeGallery]);
 
   useEffect(() => {
     if (!fullscreenOpen) return;
@@ -264,7 +280,7 @@ export function ProductDetailPage({
                   setFullscreenZoom(false);
                 }}
                 className={`relative aspect-[3/4] w-16 sm:w-full shrink-0 overflow-hidden bg-[#ECE6DA] border cursor-pointer ${
-                  activeImage === idx ? 'border-[#111111]' : 'border-transparent opacity-70 hover:opacity-100'
+                  safeActiveImage === idx ? 'border-[#111111]' : 'border-transparent opacity-70 hover:opacity-100'
                 }`}
               >
                 <img
@@ -284,7 +300,7 @@ export function ProductDetailPage({
           {/* Main stage */}
           <div className="relative flex-1 aspect-[3/4] overflow-hidden bg-[#ECE6DA] group">
             <img
-              src={activeGallery[activeImage] || activeGallery[0] || product.images[0]}
+              src={activeGallery[safeActiveImage] || activeGallery[0] || product.images[0]}
               alt={`${product.name} — ${selectedColor}`}
               width={720}
               height={960}
@@ -459,7 +475,9 @@ export function ProductDetailPage({
                 type="button"
                 onClick={() =>
                   setQuantity((q) =>
-                    selectedSizeStock > 0 ? Math.min(selectedSizeStock, q + 1) : 1
+                    selectedSizeStock > 0
+                      ? Math.min(Math.min(selectedSizeStock, MAX_ITEM_QUANTITY), q + 1)
+                      : 1
                   )
                 }
                 aria-label="Increase quantity"
@@ -793,11 +811,7 @@ export function ProductDetailPage({
                       </span>
                     </div>
                     <span className="text-xs text-[#292929]/75">
-                      {new Date(rev.createdAt).toLocaleDateString('en-IN', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
+                      {formatDisplayDate(rev.createdAt)}
                     </span>
                   </div>
                   <div className="flex items-center gap-0.5">
@@ -854,7 +868,7 @@ export function ProductDetailPage({
 
       {/* Full-Screen High-Resolution Image Lightbox */}
       {fullscreenOpen && (() => {
-        const currentUrl = activeGallery[activeImage] || activeGallery[0] || product.images[0];
+        const currentUrl = activeGallery[safeActiveImage] || activeGallery[0] || product.images[0];
         const fullSrc = getFullScreenSrc(currentUrl);
         return (
           <div
@@ -876,7 +890,7 @@ export function ProductDetailPage({
                   {product.name}
                 </p>
                 <p className="text-[11px] uppercase tracking-[0.18em] text-[#C5A46D] tabular-nums">
-                  {selectedColor} · {activeImage + 1} / {activeGallery.length}
+                  {selectedColor} · {safeActiveImage + 1} / {activeGallery.length}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -905,7 +919,9 @@ export function ProductDetailPage({
 
             {/* Center Image Stage */}
             <div
-              className="relative flex-1 flex items-center justify-center overflow-auto p-3 sm:p-6"
+              className={`relative flex-1 overflow-auto p-3 sm:p-6 ${
+                fullscreenZoom ? 'block' : 'flex items-center justify-center'
+              }`}
               onClick={(e) => {
                 if (e.target === e.currentTarget) {
                   setFullscreenOpen(false);
@@ -929,7 +945,8 @@ export function ProductDetailPage({
 
               <img
                 src={fullSrc}
-                alt={`${product.name} — ${selectedColor} photo ${activeImage + 1}`}
+                alt={`${product.name} — ${selectedColor} photo ${safeActiveImage + 1}`}
+                decoding="sync"
                 referrerPolicy="no-referrer"
                 onError={() => {
                   if (fullSrc !== currentUrl && !hdFailedSrcs[currentUrl]) {
@@ -937,9 +954,9 @@ export function ProductDetailPage({
                   }
                 }}
                 onClick={() => setFullscreenZoom((z) => !z)}
-                className={`select-none transition-transform duration-300 ${
+                className={`select-none mx-auto ${
                   fullscreenZoom
-                    ? 'max-h-none max-w-none w-[160vw] sm:w-auto sm:max-w-[1800px] scale-100 cursor-zoom-out'
+                    ? 'block max-h-none max-w-none w-[190vw] sm:w-[1792px] h-auto cursor-zoom-out'
                     : 'max-h-full max-w-full object-contain cursor-zoom-in'
                 }`}
               />
@@ -972,7 +989,7 @@ export function ProductDetailPage({
                     }}
                     aria-label={`View photo ${idx + 1}`}
                     className={`h-14 w-11 shrink-0 overflow-hidden border cursor-pointer luxury-transition ${
-                      activeImage === idx
+                      safeActiveImage === idx
                         ? 'border-[#C5A46D] opacity-100'
                         : 'border-white/20 opacity-55 hover:opacity-90'
                     }`}

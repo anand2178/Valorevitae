@@ -74,7 +74,9 @@ html {
     visibility: hidden;
   }
   #vv-printable-invoice,
-  #vv-printable-invoice * {
+  #vv-printable-invoice *,
+  #vv-printable-card,
+  #vv-printable-card * {
     visibility: visible;
   }
   #vv-printable-invoice {
@@ -87,6 +89,17 @@ html {
     border: none;
     box-shadow: none;
     padding: 24px;
+  }
+  #vv-printable-card {
+    position: fixed;
+    left: 50%;
+    top: 40px;
+    transform: translateX(-50%);
+    width: 460px;
+    max-width: 92vw;
+    box-shadow: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .no-print {
     display: none !important;

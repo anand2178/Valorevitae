@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Printer, X } from 'lucide-react';
-import { formatINR, formatPaymentMethod } from '../data/seed';
+import { formatDisplayDate, formatINR, formatPaymentMethod } from '../data/seed';
 import { Order, SiteSettings } from '../types';
 import { BrandMark } from './BrandMark';
 
@@ -82,12 +82,7 @@ export function OrderInvoiceModal({
               </p>
               <p className="font-semibold text-sm tabular-nums">{order.id}</p>
               <p className="text-[#292929]/75">
-                Date:{' '}
-                {new Date(order.createdAt).toLocaleDateString('en-IN', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                })}
+                Date: {formatDisplayDate(order.createdAt)}
               </p>
               <p className="uppercase tracking-[0.12em] text-[#7A5E2C] font-semibold">
                 Order: {order.orderStatus}

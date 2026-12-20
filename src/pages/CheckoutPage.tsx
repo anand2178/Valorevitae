@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Crown, Lock, MapPin } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { formatINR, formatPaymentMethod } from '../data/seed';
+import { formatINR, formatPaymentMethod, INDIAN_STATES } from '../data/seed';
 import {
   CartItem,
   Coupon,
@@ -11,6 +11,9 @@ import {
   SiteSettings,
 } from '../types';
 import { PaymentMethodSelector, UPI_ID_REGEX } from '../components/PaymentMethodSelector';
+
+const ORDER_FAILURE_MESSAGE =
+  "We couldn't place your order. Please try again or message us on WhatsApp.";
 
 interface CheckoutPageProps {
   user: User | null;
@@ -72,14 +75,27 @@ export function CheckoutPage({
     setEmail((prev) => prev || user.email || '');
   }, [user]);
 
+  useEffect(() => {
+    if (!settings.codEnabled && paymentMethod === 'cod') {
+      setPaymentMethod('upi');
+    }
+  }, [settings.codEnabled, paymentMethod]);
+
   const applySavedAddress = (saved: SavedAddress) => {
+    const rawDigits = saved.phone.replace(/\D/g, '');
+    const normalizedPhone =
+      rawDigits.length === 12 && rawDigits.startsWith('91')
+        ? rawDigits.slice(2)
+        : rawDigits.slice(0, 10);
+    const matchedState =
+      INDIAN_STATES.find((s) => s.toLowerCase() === saved.state.trim().toLowerCase()) || '';
     setSelectedAddressId(saved.id);
     setCustomerName(saved.fullName);
-    setPhone(saved.phone);
+    setPhone(normalizedPhone);
     setAddress(saved.address);
     setCity(saved.city);
-    setState(saved.state);
-    setPinCode(saved.pinCode);
+    setState(matchedState);
+    setPinCode(saved.pinCode.replace(/\D/g, '').slice(0, 6));
     setSaveAddress(false);
   };
 
@@ -92,6 +108,7 @@ export function CheckoutPage({
     : 0;
   const couponEligible = Boolean(
     appliedCoupon &&
+      appliedCoupon.active &&
       (!isMember || appliedCoupon.stackableWithMembership) &&
       subtotal >= appliedCoupon.minOrderAmount
   );
@@ -119,27 +136,31 @@ export function CheckoutPage({
       return;
     }
     const cleanName = customerName.trim().slice(0, 120);
-    const cleanPhone = phone.trim().slice(0, 30);
+    const cleanPhone = phone.replace(/\D/g, '').slice(0, 10);
     const cleanEmail = email.trim().slice(0, 200);
     const cleanAddress = address.trim().slice(0, 300);
     const cleanCity = city.trim().slice(0, 80);
     const cleanState = state.trim().slice(0, 80);
-    const cleanPin = pinCode.trim().slice(0, 20);
+    const cleanPin = pinCode.replace(/\D/g, '').slice(0, 6);
 
     if (!cleanName) {
       setError('Please enter your full name.');
       return;
     }
-    if (cleanPhone.replace(/[^\d]/g, '').length < 7) {
-      setError('Please enter a valid contact phone number.');
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      setError('Please enter a valid 10-digit phone number.');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setError('Please enter a valid email address.');
       return;
     }
-    if (!cleanAddress || !cleanCity || !cleanState || cleanPin.length < 4) {
-      setError('Please complete your full street address, city, state, and PIN code.');
+    if (!cleanAddress || !cleanCity || !cleanState) {
+      setError('Please complete your full street address, city, and state.');
+      return;
+    }
+    if (!/^\d{6}$/.test(cleanPin)) {
+      setError('Please enter a valid 6-digit PIN code.');
       return;
     }
 
@@ -169,7 +190,18 @@ export function CheckoutPage({
       });
       setConfirmedOrder(order);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to place order.');
+      console.error('Order placement failed:', err);
+      const msg = err instanceof Error ? err.message : '';
+      const isFriendlyBusinessError =
+        msg === ORDER_FAILURE_MESSAGE ||
+        msg.includes('out of stock') ||
+        msg.includes('no longer available') ||
+        msg.includes('no longer offered') ||
+        msg.includes('unit(s) available') ||
+        msg.includes('Cash on Delivery is currently unavailable') ||
+        msg.includes('shopping bag is empty') ||
+        msg.includes('check all delivery');
+      setError(isFriendlyBusinessError ? msg : ORDER_FAILURE_MESSAGE);
     } finally {
       setSubmitting(false);
     }
@@ -331,11 +363,15 @@ export function CheckoutPage({
                   <input
                     required
                     type="tel"
-                    maxLength={30}
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="[0-9]{10}"
+                    placeholder="10-digit mobile number"
+                    title="Enter a valid 10-digit mobile number"
                     value={phone}
                     onChange={(e) => {
                       setSelectedAddressId(null);
-                      setPhone(e.target.value);
+                      setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
                     }}
                     className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
                   />
@@ -390,16 +426,22 @@ export function CheckoutPage({
                   <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                     State *
                   </label>
-                  <input
+                  <select
                     required
-                    maxLength={80}
                     value={state}
                     onChange={(e) => {
                       setSelectedAddressId(null);
                       setState(e.target.value);
                     }}
-                    className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
-                  />
+                    className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm text-[#111111] focus:outline-none focus:border-[#111111]"
+                  >
+                    <option value="">Select State / UT</option>
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
@@ -407,11 +449,16 @@ export function CheckoutPage({
                   </label>
                   <input
                     required
-                    maxLength={20}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    pattern="[0-9]{6}"
+                    placeholder="6-digit PIN code"
+                    title="Enter a valid 6-digit PIN code"
                     value={pinCode}
                     onChange={(e) => {
                       setSelectedAddressId(null);
-                      setPinCode(e.target.value);
+                      setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6));
                     }}
                     className="w-full border border-[#111111]/25 bg-white/70 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
                   />
@@ -502,6 +549,11 @@ export function CheckoutPage({
                 {appliedCoupon && !couponEligible && subtotal < appliedCoupon.minOrderAmount && (
                   <p className="text-[11px] text-red-700">
                     Coupon {appliedCoupon.code} requires minimum {formatINR(appliedCoupon.minOrderAmount)} subtotal.
+                  </p>
+                )}
+                {appliedCoupon && !couponEligible && isMember && !appliedCoupon.stackableWithMembership && (
+                  <p className="text-[11px] text-red-700">
+                    Coupon {appliedCoupon.code} cannot be combined with your Privilege Membership discount.
                   </p>
                 )}
                 {couponDiscount > 0 && (

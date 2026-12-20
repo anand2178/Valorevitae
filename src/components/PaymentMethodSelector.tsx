@@ -31,7 +31,7 @@ const NETBANKING_BANKS = [
 ];
 const WALLET_PROVIDERS = ['Paytm Wallet', 'PhonePe Wallet', 'Amazon Pay'];
 
-export const UPI_ID_REGEX = /^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/;
+export const UPI_ID_REGEX = /^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9]{2,}$/;
 
 export function PaymentMethodSelector({
   value,

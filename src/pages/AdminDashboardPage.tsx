@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   addCalendarMonths,
+  formatDisplayDate,
   formatINR,
   formatPaymentMethod,
   generateSafeId,
@@ -267,7 +268,12 @@ export function AdminDashboardPage({
       setAdminError('Product image must be a relative path (/assets/...) or https:// URL.');
       return;
     }
-    const safePrice = Math.max(0, Math.min(1000000, Number(newPrice) || 0));
+    const parsedPrice = Number(newPrice);
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 1 || parsedPrice > 1000000) {
+      setAdminError('Product price must be between ₹1 and ₹10,00,000.');
+      return;
+    }
+    const safePrice = Math.round(parsedPrice);
     const safeStock = Math.max(0, Math.min(100000, Math.round(Number(newStock) || 0)));
     const id = generateSafeId('vv-prod').toLowerCase();
     const now = new Date().toISOString();
@@ -454,7 +460,7 @@ export function AdminDashboardPage({
                     <div key={s.id} className="py-2 flex justify-between">
                       <span>{s.email}</span>
                       <span className="text-xs text-[#292929]/75">
-                        {new Date(s.createdAt).toLocaleDateString('en-IN')}
+                        {formatDisplayDate(s.createdAt)}
                       </span>
                     </div>
                   ))
@@ -517,6 +523,8 @@ export function AdminDashboardPage({
               <input
                 required
                 type="number"
+                min={1}
+                max={1000000}
                 placeholder="Price (INR)"
                 value={newPrice}
                 onChange={(e) => setNewPrice(e.target.value)}
@@ -525,6 +533,8 @@ export function AdminDashboardPage({
               <input
                 required
                 type="number"
+                min={0}
+                max={100000}
                 placeholder="Stock"
                 value={newStock}
                 onChange={(e) => setNewStock(e.target.value)}
@@ -807,21 +817,45 @@ export function AdminDashboardPage({
               setAdminError('Instagram URL must start with https:// or http://.');
               return;
             }
+            const cleanAnnouncement = draftSettings.announcementText.trim().slice(0, 240);
+            if (!cleanAnnouncement) {
+              setAdminError('Announcement text cannot be empty.');
+              return;
+            }
+            const cleanBusinessEmail = draftSettings.businessEmail.trim().slice(0, 200);
+            if (
+              cleanBusinessEmail &&
+              !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanBusinessEmail)
+            ) {
+              setAdminError('Please enter a valid business email address.');
+              return;
+            }
+            const cleanMembershipPrice = Math.round(Number(draftSettings.membershipPrice) || 0);
+            if (cleanMembershipPrice < 1 || cleanMembershipPrice > 100000) {
+              setAdminError('Membership price must be between ₹1 and ₹1,00,000.');
+              return;
+            }
             setSavingSettings(true);
             try {
               await onSaveSettings({
                 ...draftSettings,
                 whatsappNumber: draftSettings.whatsappNumber.trim().slice(0, 40),
                 supportPhone: draftSettings.supportPhone.trim().slice(0, 40),
-                businessEmail: draftSettings.businessEmail.trim().slice(0, 200),
+                businessEmail: cleanBusinessEmail,
                 instagramUrl: cleanInsta,
                 serviceHours: draftSettings.serviceHours.trim().slice(0, 160),
-                announcementText: draftSettings.announcementText.trim().slice(0, 240),
+                announcementText: cleanAnnouncement,
                 heroHeadline: draftSettings.heroHeadline.trim().slice(0, 160),
                 heroSubheadline: draftSettings.heroSubheadline.trim().slice(0, 280),
-                standardShippingFee: Math.max(0, Number(draftSettings.standardShippingFee) || 0),
-                freeShippingThreshold: Math.max(0, Number(draftSettings.freeShippingThreshold) || 0),
-                membershipPrice: Math.max(0, Number(draftSettings.membershipPrice) || 0),
+                standardShippingFee: Math.max(
+                  0,
+                  Math.min(10000, Number(draftSettings.standardShippingFee) || 0)
+                ),
+                freeShippingThreshold: Math.max(
+                  0,
+                  Math.min(1000000, Number(draftSettings.freeShippingThreshold) || 0)
+                ),
+                membershipPrice: cleanMembershipPrice,
                 membershipDiscountPercent: Math.max(
                   0,
                   Math.min(90, Number(draftSettings.membershipDiscountPercent) || 0)
@@ -915,11 +949,12 @@ export function AdminDashboardPage({
               <input
                 type="number"
                 min={0}
+                max={10000}
                 value={draftSettings.standardShippingFee}
                 onChange={(e) =>
                   setDraftSettings({
                     ...draftSettings,
-                    standardShippingFee: Math.max(0, Number(e.target.value) || 0),
+                    standardShippingFee: Math.max(0, Math.min(10000, Number(e.target.value) || 0)),
                   })
                 }
                 className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
@@ -931,12 +966,13 @@ export function AdminDashboardPage({
               </label>
               <input
                 type="number"
-                min={0}
+                min={1}
+                max={100000}
                 value={draftSettings.membershipPrice}
                 onChange={(e) =>
                   setDraftSettings({
                     ...draftSettings,
-                    membershipPrice: Math.max(0, Number(e.target.value) || 0),
+                    membershipPrice: Math.max(1, Math.min(100000, Number(e.target.value) || 1)),
                   })
                 }
                 className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
@@ -967,11 +1003,12 @@ export function AdminDashboardPage({
               <input
                 type="number"
                 min={1}
+                max={120}
                 value={draftSettings.membershipDurationMonths}
                 onChange={(e) =>
                   setDraftSettings({
                     ...draftSettings,
-                    membershipDurationMonths: Math.max(1, Number(e.target.value) || 12),
+                    membershipDurationMonths: Math.max(1, Math.min(120, Number(e.target.value) || 12)),
                   })
                 }
                 className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"

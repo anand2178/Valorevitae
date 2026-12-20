@@ -8,6 +8,30 @@ interface ErrorBoundaryState {
   hasError: boolean;
 }
 
+const RECOVERY_STORAGE_KEY = 'vv_stale_module_reload_at';
+const RECOVERY_COOLDOWN_MS = 15_000;
+
+function isStaleModuleError(error: Error): boolean {
+  const message = `${error?.name ?? ''} ${error?.message ?? ''}`;
+  return /Invalid hook call|reading '(?:useState|useEffect|useContext|useMemo|useRef|useCallback)'|Outdated Optimize Dep|Failed to fetch dynamically imported module|Importing a module script failed/i.test(
+    message
+  );
+}
+
+function tryAutoRecover(): boolean {
+  try {
+    const lastAttempt = Number(window.sessionStorage.getItem(RECOVERY_STORAGE_KEY) || '0');
+    if (Date.now() - lastAttempt > RECOVERY_COOLDOWN_MS) {
+      window.sessionStorage.setItem(RECOVERY_STORAGE_KEY, String(Date.now()));
+      window.location.reload();
+      return true;
+    }
+  } catch {
+    // Ignore storage access errors and fall back to manual reload UI.
+  }
+  return false;
+}
+
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { hasError: false };
 
@@ -16,8 +40,20 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    if (isStaleModuleError(error) && tryAutoRecover()) {
+      return;
+    }
     console.error('VALOREVITAE runtime error:', error, info);
   }
+
+  private handleManualReload = () => {
+    try {
+      window.sessionStorage.removeItem(RECOVERY_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
+    window.location.reload();
+  };
 
   render() {
     if (this.state.hasError) {
@@ -35,7 +71,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </p>
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={this.handleManualReload}
               className="bg-[#111111] px-7 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
             >
               Reload Storefront

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Crown, Minus, Plus, Trash2, X } from 'lucide-react';
 import { formatINR } from '../data/seed';
-import { CartItem, Coupon, SiteSettings } from '../types';
+import { CartItem, Coupon, Product, SiteSettings } from '../types';
 
 interface CartDrawerProps {
   isOpen: boolean;
   items: CartItem[];
+  products: Product[];
   isMember: boolean;
   settings: SiteSettings;
   appliedCoupon: Coupon | null;
@@ -22,6 +23,7 @@ interface CartDrawerProps {
 export function CartDrawer({
   isOpen,
   items,
+  products,
   isMember,
   settings,
   appliedCoupon,
@@ -59,7 +61,7 @@ export function CartDrawer({
     : 0;
 
   let couponDiscount = 0;
-  if (appliedCoupon && (!isMember || appliedCoupon.stackableWithMembership)) {
+  if (appliedCoupon && appliedCoupon.active && (!isMember || appliedCoupon.stackableWithMembership)) {
     if (subtotal >= appliedCoupon.minOrderAmount) {
       couponDiscount = Math.round(subtotal * (appliedCoupon.discountPercent / 100));
     }
@@ -181,11 +183,26 @@ export function CartDrawer({
                             onChange={(e) => onUpdateSize(idx, e.target.value)}
                             className="border border-[#111111]/25 bg-transparent px-2 py-1 text-xs focus:outline-none focus:border-[#111111]"
                           >
-                            {Array.from(new Set(['S', 'M', 'L', 'XL', 'XXL', item.size])).map((s) => (
-                              <option key={s} value={s}>
-                                {s}
-                              </option>
-                            ))}
+                            {(() => {
+                              const matchedProd = products.find((p) => p.id === item.productId);
+                              const availableSizes = matchedProd
+                                ? Array.from(new Set([...matchedProd.sizes, item.size]))
+                                : [item.size];
+                              return availableSizes.map((s) => {
+                                const sizeAvail = matchedProd
+                                  ? matchedProd.sizeStock &&
+                                    typeof matchedProd.sizeStock[s] === 'number'
+                                    ? matchedProd.sizeStock[s]
+                                    : matchedProd.stock
+                                  : 1;
+                                const isOutOfStock = s !== item.size && sizeAvail <= 0;
+                                return (
+                                  <option key={s} value={s} disabled={isOutOfStock}>
+                                    {isOutOfStock ? `${s} (Out of stock)` : s}
+                                  </option>
+                                );
+                              });
+                            })()}
                           </select>
 
                           <div className="flex items-center border border-[#111111]/25">
@@ -233,7 +250,7 @@ export function CartDrawer({
                     disabled={applying}
                     className="border border-[#111111] px-4 py-2 text-[11px] uppercase tracking-[0.14em] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
                   >
-                    Apply
+                    {applying ? 'Applying...' : 'Apply'}
                   </button>
                 </form>
                 {couponMsg && <p className="mt-1.5 text-xs text-red-700">{couponMsg}</p>}
@@ -253,6 +270,11 @@ export function CartDrawer({
                     {subtotal < appliedCoupon.minOrderAmount && (
                       <p className="text-[11px] text-red-700">
                         Add {formatINR(appliedCoupon.minOrderAmount - subtotal)} more to activate {appliedCoupon.code}.
+                      </p>
+                    )}
+                    {isMember && !appliedCoupon.stackableWithMembership && (
+                      <p className="text-[11px] text-red-700">
+                        Coupon {appliedCoupon.code} cannot be combined with your Privilege Membership discount.
                       </p>
                     )}
                   </div>

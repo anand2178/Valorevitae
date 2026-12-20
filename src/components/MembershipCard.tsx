@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Download, Printer } from 'lucide-react';
-import { BRAND_LOGO_URL } from '../data/seed';
+import { BRAND_LOGO_URL, formatDisplayDate } from '../data/seed';
 import { Membership } from '../types';
 
 interface MembershipCardProps {
@@ -27,24 +27,16 @@ export function MembershipCard({
   const id = membership?.membershipId || 'VV-PRIV-PREVIEW';
   const status = membership?.status || 'preview';
   const activated = membership?.activatedAt
-    ? new Date(membership.activatedAt).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      })
+    ? formatDisplayDate(membership.activatedAt)
     : 'ON ACTIVATION';
   const expires = membership?.expiresAt
-    ? new Date(membership.expiresAt).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      })
+    ? formatDisplayDate(membership.expiresAt)
     : '1 YEAR TERM';
 
   const verifyUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/#membership-verify?id=${encodeURIComponent(id)}`
-      : `https://valorevitae.com/#membership-verify?id=${encodeURIComponent(id)}`;
+      : `https://valorevitae.vercel.app/#membership-verify?id=${encodeURIComponent(id)}`;
 
   const handleDownloadJson = () => {
     const summary = [
@@ -68,6 +60,7 @@ export function MembershipCard({
   return (
     <div className="w-full max-w-[460px] shrink-0">
       <div
+        id="vv-printable-card"
         ref={cardRef}
         className="relative min-h-[215px] sm:aspect-[1.6/1] w-full overflow-hidden bg-[#111111] border border-[#C5A46D] p-5 sm:p-7 flex flex-col justify-between shadow-2xl"
       >

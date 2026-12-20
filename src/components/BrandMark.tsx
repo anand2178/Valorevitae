@@ -46,9 +46,9 @@ export function BrandMark({ variant = 'wordmark', className = '', onClick }: Bra
   return (
     <span
       onClick={onClick}
-      className={`font-editorial tracking-[0.26em] uppercase font-semibold whitespace-nowrap shrink-0 select-none ${
-        onClick ? 'cursor-pointer' : ''
-      } ${className}`}
+      className={`font-editorial uppercase font-semibold whitespace-nowrap shrink-0 select-none ${
+        /tracking-/.test(className) ? '' : 'tracking-[0.26em]'
+      } ${onClick ? 'cursor-pointer' : ''} ${className}`}
     >
       VALOREVITAE
     </span>

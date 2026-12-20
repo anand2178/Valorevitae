@@ -74,7 +74,14 @@ function loadGoogleIdentityScript(): Promise<boolean> {
       existing.addEventListener('load', () => resolve(Boolean(window.google?.accounts?.id)), {
         once: true,
       });
-      existing.addEventListener('error', () => resolve(false), { once: true });
+      existing.addEventListener(
+        'error',
+        () => {
+          gisScriptPromise = null;
+          resolve(false);
+        },
+        { once: true }
+      );
       return;
     }
 
@@ -83,7 +90,10 @@ function loadGoogleIdentityScript(): Promise<boolean> {
     script.async = true;
     script.defer = true;
     script.onload = () => resolve(Boolean(window.google?.accounts?.id));
-    script.onerror = () => resolve(false);
+    script.onerror = () => {
+      gisScriptPromise = null;
+      resolve(false);
+    };
     document.head.appendChild(script);
   });
 

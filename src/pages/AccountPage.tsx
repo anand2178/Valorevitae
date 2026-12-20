@@ -18,10 +18,12 @@ import {
 import { User } from 'firebase/auth';
 import {
   daysRemaining,
+  formatDisplayDate,
   formatINR,
   formatMembershipDuration,
   formatPaymentMethod,
   generateSafeId,
+  INDIAN_STATES,
 } from '../data/seed';
 import {
   AppRoute,
@@ -143,13 +145,21 @@ export function AccountPage({
     e.preventDefault();
     setAccountError(null);
     const cleanName = (addrName.trim() || user.displayName || 'Client').slice(0, 120);
-    const cleanPhone = addrPhone.trim().slice(0, 30);
+    const cleanPhone = addrPhone.replace(/\D/g, '').slice(0, 10);
     const cleanLine = addrLine.trim().slice(0, 300);
     const cleanCity = addrCity.trim().slice(0, 80);
     const cleanState = addrState.trim().slice(0, 80);
-    const cleanPin = addrPin.trim().slice(0, 20);
-    if (cleanPhone.replace(/[^\d]/g, '').length < 7 || !cleanLine || !cleanCity || !cleanState || cleanPin.length < 4) {
-      setAccountError('Please complete valid phone, street address, city, state, and PIN code.');
+    const cleanPin = addrPin.replace(/\D/g, '').slice(0, 6);
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      setAccountError('Please enter a valid 10-digit phone number.');
+      return;
+    }
+    if (!cleanLine || !cleanCity || !cleanState) {
+      setAccountError('Please complete street address, city, and state.');
+      return;
+    }
+    if (!/^\d{6}$/.test(cleanPin)) {
+      setAccountError('Please enter a valid 6-digit PIN code.');
       return;
     }
     setSavingAddress(true);
@@ -372,11 +382,7 @@ export function AccountPage({
                     <div>
                       <p className="font-medium tabular-nums">{order.id}</p>
                       <p className="text-xs text-[#292929]/75">
-                        {new Date(order.createdAt).toLocaleDateString('en-IN', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
+                        {formatDisplayDate(order.createdAt)}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-4 text-xs uppercase tracking-[0.14em]">
@@ -551,9 +557,14 @@ export function AccountPage({
                     </div>
                     <button
                       type="button"
-                      onClick={() =>
-                        onSaveAddresses(savedAddresses.filter((a) => a.id !== addr.id))
-                      }
+                      onClick={async () => {
+                        setAccountError(null);
+                        try {
+                          await onSaveAddresses(savedAddresses.filter((a) => a.id !== addr.id));
+                        } catch {
+                          setAccountError('Unable to remove address right now. Please try again.');
+                        }
+                      }}
                       className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-red-700 hover:underline cursor-pointer self-start"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -594,10 +605,13 @@ export function AccountPage({
                 <input
                   required
                   type="tel"
-                  maxLength={30}
+                  inputMode="numeric"
+                  maxLength={10}
+                  pattern="[0-9]{10}"
                   value={addrPhone}
-                  onChange={(e) => setAddrPhone(e.target.value)}
-                  placeholder="+91"
+                  onChange={(e) => setAddrPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="10-digit mobile"
+                  title="Enter a valid 10-digit phone number"
                   className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
                 />
               </div>
@@ -644,13 +658,19 @@ export function AccountPage({
                 <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                   State *
                 </label>
-                <input
+                <select
                   required
-                  maxLength={80}
                   value={addrState}
                   onChange={(e) => setAddrState(e.target.value)}
-                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
-                />
+                  className="w-full border border-[#111111]/25 bg-white px-2 py-2 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+                >
+                  <option value="">State / UT</option>
+                  {INDIAN_STATES.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
@@ -658,9 +678,14 @@ export function AccountPage({
                 </label>
                 <input
                   required
-                  maxLength={20}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  pattern="[0-9]{6}"
+                  placeholder="6 digits"
+                  title="Enter a valid 6-digit PIN code"
                   value={addrPin}
-                  onChange={(e) => setAddrPin(e.target.value)}
+                  onChange={(e) => setAddrPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
                 />
               </div>

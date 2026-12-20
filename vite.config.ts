@@ -228,9 +228,12 @@ export default defineConfig(({command}) => {
         },
       },
     },
-    // Pre-bundle all client runtime and lazy-route deps at boot so lazy discovery
-    // with HMR disabled cannot split React across mismatched .vite/deps hashes.
+    // Pre-bundle all client runtime and lazy-route deps at boot and disable
+    // runtime discovery so lazy routes with HMR disabled cannot re-hash deps
+    // or split React across mismatched .vite/deps instances.
     optimizeDeps: {
+      noDiscovery: true,
+      holdUntilCrawlEnd: false,
       include: [
         'react',
         'react-dom',

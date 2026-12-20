@@ -111,8 +111,8 @@ export function ProductCard({
           <p className="mb-1.5 text-[10px] uppercase tracking-[0.16em] text-[#F6F2EA]/70 text-center">
             Quick Add · {activeColor?.name || 'Size'}
           </p>
-          <div className="flex items-center justify-center gap-1.5">
-            {product.sizes.slice(0, 5).map((size) => {
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {product.sizes.map((size) => {
               const sizeAvail = product.stock > 0 ? getSizeStock(size) : 0;
               return (
                 <button
@@ -144,7 +144,7 @@ export function ProductCard({
               ? `${product.colors.length} Colors`
               : product.isLimitedStock && product.stock > 0
               ? `Only ${product.stock} Left`
-              : `${product.sizes.length} Sizes`}
+              : `${product.sizes.length} ${product.sizes.length === 1 ? 'Size' : 'Sizes'}`}
           </span>
         </div>
 

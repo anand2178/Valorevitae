@@ -60,7 +60,7 @@ export function SignatureCollectionPage({
 
     if (sortBy === 'price-asc') list.sort((a, b) => a.price - b.price);
     if (sortBy === 'price-desc') list.sort((a, b) => b.price - a.price);
-    if (sortBy === 'newest') list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    if (sortBy === 'newest') list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 
     return list;
   }, [products, activeCategoryFilter, searchQuery, selectedSize, sortBy]);

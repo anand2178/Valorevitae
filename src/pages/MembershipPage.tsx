@@ -92,11 +92,11 @@ export function MembershipPage({
       return;
     }
     const cleanName = customerName.trim().slice(0, 120);
-    const cleanPhone = phone.trim().slice(0, 30);
+    const cleanPhone = phone.replace(/\D/g, '').slice(0, 10);
     const cleanEmail = email.trim().slice(0, 200);
-    const cleanWhatsapp = whatsappNumber.trim().slice(0, 30);
-    if (!cleanName || cleanPhone.replace(/[^\d]/g, '').length < 7 || cleanWhatsapp.replace(/[^\d]/g, '').length < 7) {
-      setError('Please enter your full name and valid mobile & WhatsApp numbers.');
+    const cleanWhatsapp = whatsappNumber.replace(/\D/g, '').slice(0, 10);
+    if (!cleanName || !/^\d{10}$/.test(cleanPhone) || !/^\d{10}$/.test(cleanWhatsapp)) {
+      setError('Please enter your full name and valid 10-digit mobile & WhatsApp numbers.');
       return;
     }
     const methodPart = paymentReference.split(' · UTR ')[0];
@@ -288,9 +288,13 @@ export function MembershipPage({
                       <input
                         type="tel"
                         required
+                        inputMode="numeric"
+                        maxLength={10}
+                        pattern="[0-9]{10}"
+                        title="Enter a valid 10-digit mobile number"
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+91"
+                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="10-digit mobile number"
                         className="w-full border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#C5A46D]"
                       />
                     </div>
@@ -316,9 +320,13 @@ export function MembershipPage({
                       <input
                         type="tel"
                         required
+                        inputMode="numeric"
+                        maxLength={10}
+                        pattern="[0-9]{10}"
+                        title="Enter a valid 10-digit WhatsApp number"
                         value={whatsappNumber}
-                        onChange={(e) => setWhatsappNumber(e.target.value)}
-                        placeholder="+91"
+                        onChange={(e) => setWhatsappNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="10-digit WhatsApp number"
                         className="w-full border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#C5A46D]"
                       />
                     </div>
