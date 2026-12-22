@@ -13,6 +13,7 @@ import {
   optimizeLocalImageUrl,
 } from './data/seed';
 import {
+  clearPendingAuthRedirect,
   getFirebaseAuth,
   getFirebaseDb,
   handleFirestoreError,
@@ -22,6 +23,7 @@ import {
   OperationType,
   setAuthSessionHint,
 } from './lib/firebase';
+import { getFriendlyAuthError, takePendingProfileName } from './lib/authErrors';
 import { isSafeHttpUrl } from './lib/socialLinks';
 import {
   AppRoute,
@@ -541,6 +543,7 @@ export default function App() {
 
       getRedirectResult(auth)
         .then((result) => {
+          clearPendingAuthRedirect();
           if (result?.user) {
             setAuthSessionHint(true);
             setAuthRedirectError(null);
@@ -548,20 +551,19 @@ export default function App() {
           }
         })
         .catch((err: unknown) => {
+          clearPendingAuthRedirect();
           console.error('Redirect auth completion error:', err);
-          const code = (err as { code?: string })?.code;
-          if (code === 'auth/no-auth-event' || code === 'auth/null-user') {
+          const friendly = getFriendlyAuthError(err);
+          if (friendly.type === 'silent') {
             return;
           }
-          const message =
-            code === 'auth/unauthorized-domain'
-              ? `Domain "${window.location.hostname}" is not authorized for Google Sign-In.`
-              : code === 'auth/account-exists-with-different-credential'
-              ? 'An account already exists with this email using Email & Password.'
-              : `Google redirect sign-in could not complete${code ? ` (${code})` : ''}. Try the alternate Google sign-in button or Email & Password below.`;
-          setAuthRedirectError(message);
+          if (friendly.type === 'cancelled') {
+            showToast(friendly.message);
+            return;
+          }
+          setAuthRedirectError(friendly.message);
           setAuthModalOpen(true);
-          showToast('Google sign-in needs attention');
+          showToast('Unable to sign in right now');
         });
 
       authUnsubRef.current = onAuthStateChanged(auth, (currentUser) => {
@@ -652,20 +654,27 @@ export default function App() {
           const uSnap = await getDoc(uRef);
           if (!uSnap.exists()) {
             const now = new Date().toISOString();
+            const pendingName = takePendingProfileName();
+            const resolvedName = (
+              (user.displayName || '').trim() ||
+              pendingName ||
+              'Customer'
+            ).slice(0, 120);
             await setDoc(uRef, {
               uid: user.uid,
               email: (user.email || '').slice(0, 200),
-              displayName: (user.displayName || 'Customer').slice(0, 120),
+              displayName: resolvedName,
               phone: '',
               whatsappNumber: '',
               whatsappConsent: false,
               addresses: [],
-              wishlist,
+              wishlist: wishlist.slice(0, 100),
               role: 'customer',
               createdAt: now,
               updatedAt: now,
             });
           } else {
+            takePendingProfileName();
             const data = uSnap.data();
             const remoteWishlist = Array.isArray(data.wishlist) ? (data.wishlist as string[]) : [];
             if (remoteWishlist.length > 0 || wishlist.length > 0) {
@@ -800,15 +809,20 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
-    const [{ auth }, { signOut }] = await Promise.all([
-      getFirebaseAuth(),
-      import('firebase/auth'),
-    ]);
-    await signOut(auth);
-    setAuthSessionHint(false);
-    setIsAdmin(false);
-    showToast('Signed out');
-    navigate('home');
+    try {
+      const [{ auth }, { signOut }] = await Promise.all([
+        getFirebaseAuth(),
+        import('firebase/auth'),
+      ]);
+      await signOut(auth);
+      setAuthSessionHint(false);
+      setIsAdmin(false);
+      showToast('Signed out');
+      navigate('home');
+    } catch (err) {
+      console.error('Sign-out error:', err);
+      showToast('Something went wrong. Please try again.');
+    }
   };
 
   const handleToggleWishlist = (productId: string) => {

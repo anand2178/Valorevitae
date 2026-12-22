@@ -11,7 +11,20 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { ExternalLink, Eye, EyeOff, Lock, Mail, X } from 'lucide-react';
-import { getFirebaseAuth, googleOAuthClientId } from '../lib/firebase';
+import {
+  clearPendingAuthRedirect,
+  getFirebaseAuth,
+  googleOAuthClientId,
+  markPendingAuthRedirect,
+} from '../lib/firebase';
+import {
+  clearPendingProfileName,
+  getAuthErrorCode,
+  getFriendlyAuthError,
+  isMobileBrowser,
+  setPendingProfileName,
+  shouldFallbackToRedirectOnMobile,
+} from '../lib/authErrors';
 
 interface AuthPanelProps {
   onSuccess?: () => void;
@@ -131,10 +144,24 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
 
   const currentHref = typeof window !== 'undefined' ? window.location.href : '/';
 
+  const applyFriendlyAuthError = (err: unknown) => {
+    const friendly = getFriendlyAuthError(err);
+    if (friendly.type === 'silent') {
+      setError(null);
+      setNotice(null);
+    } else if (friendly.type === 'cancelled') {
+      setError(null);
+      setNotice(friendly.message);
+    } else {
+      setNotice(null);
+      setError(friendly.message);
+    }
+  };
+
   useEffect(() => {
     if (initialError) {
       setError(initialError);
-      setGoogleFallbackVisible(true);
+      setNotice(null);
     }
   }, [initialError]);
 
@@ -153,7 +180,8 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
           use_fedcm_for_prompt: true,
           callback: async (response: GoogleCredentialResponse) => {
             if (!response?.credential) {
-              setError('Google did not return a sign-in credential. Please try again.');
+              console.error('Google Identity Services returned no credential.');
+              setError('Something went wrong. Please try again.');
               return;
             }
             setError(null);
@@ -166,10 +194,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
               onSuccessRef.current?.();
             } catch (credErr: unknown) {
               console.error('Google credential sign-in error:', credErr);
-              const code = (credErr as { code?: string })?.code;
-              setError(
-                `Unable to complete Google sign-in${code ? ` (${code})` : ''}. Please try Email & Password below.`
-              );
+              applyFriendlyAuthError(credErr);
             } finally {
               setLoading('idle');
             }
@@ -201,84 +226,69 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
     setError(null);
     setNotice(null);
     setLoading('google');
+    let redirecting = false;
     try {
       const { auth, googleProvider } = await getFirebaseAuth();
       await signInWithPopup(auth, googleProvider);
       onSuccess?.();
     } catch (err: unknown) {
       console.error('Google sign-in error:', err);
-      const code = (err as { code?: string })?.code;
+      const code = getAuthErrorCode(err);
+
+      // On mobile browsers (outside iframes), automatically fall back to redirect when popup fails
+      if (isMobileBrowser() && !isInIframe && shouldFallbackToRedirectOnMobile(code)) {
+        try {
+          const { auth, googleProvider } = await getFirebaseAuth();
+          markPendingAuthRedirect();
+          redirecting = true;
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr: unknown) {
+          redirecting = false;
+          clearPendingAuthRedirect();
+          console.error('Google redirect fallback error:', redirectErr);
+          applyFriendlyAuthError(redirectErr);
+          return;
+        }
+      }
 
       const supportsRecovery =
-        code === 'auth/popup-blocked' ||
+        shouldFallbackToRedirectOnMobile(code) ||
         code === 'auth/popup-closed-by-user' ||
-        code === 'auth/cancelled-popup-request' ||
-        code === 'auth/internal-error' ||
-        code === 'auth/web-storage-unsupported' ||
-        code === 'auth/operation-not-supported-in-this-environment';
+        code === 'auth/cancelled-popup-request';
 
       if (supportsRecovery) {
         setGoogleFallbackVisible(true);
       }
 
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setError(
-          isInIframe
-            ? 'Google sign-in popup was closed or blocked inside this embedded preview. Use the alternate Google button or Open in New Tab below.'
-            : 'Google sign-in popup closed before finishing. Try the alternate Google sign-in button below or Email & Password.'
-        );
-      } else if (code === 'auth/popup-blocked') {
-        setError(
-          isInIframe
-            ? 'Your browser blocked the sign-in popup. Use the alternate Google button below or open in a new tab.'
-            : 'Your browser blocked the Google sign-in popup. Allow popups or use one of the sign-in options below.'
-        );
-      } else if (
-        code === 'auth/internal-error' ||
-        code === 'auth/web-storage-unsupported' ||
-        code === 'auth/operation-not-supported-in-this-environment'
-      ) {
-        setError(
-          'Your browser restricted popup storage or third-party cookies. Use the alternate Google button below or Email & Password.'
-        );
-      } else if (code === 'auth/unauthorized-domain') {
-        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
-        setError(
-          `Domain "${host}" is not authorized in Firebase Authentication Authorized domains.`
-        );
-      } else if (code === 'auth/operation-not-allowed') {
-        setError(
-          'Google sign-in is not yet enabled in Firebase Console (Authentication -> Sign-in method -> Google).'
-        );
-      } else if (code === 'auth/account-exists-with-different-credential') {
-        setError('An account already exists with this email using Email & Password.');
-      } else if (code === 'auth/network-request-failed') {
-        setError('Network error while connecting. Please check your internet connection and try again.');
-      } else {
-        setGoogleFallbackVisible(true);
-        setError(
-          `Unable to sign in with Google${code ? ` (${code})` : ''}. Try the alternate Google button below or Email & Password.`
-        );
-      }
+      applyFriendlyAuthError(err);
     } finally {
-      setLoading('idle');
+      if (!redirecting) {
+        setLoading('idle');
+      }
     }
   };
 
   const handleRedirectFallback = async () => {
     if (isInIframe || loading !== 'idle') return;
     setError(null);
+    setNotice(null);
     setLoading('google');
+    let redirecting = false;
     try {
       const { auth, googleProvider } = await getFirebaseAuth();
+      markPendingAuthRedirect();
+      redirecting = true;
       await signInWithRedirect(auth, googleProvider);
     } catch (err: unknown) {
+      redirecting = false;
+      clearPendingAuthRedirect();
       console.error('Redirect sign-in error:', err);
-      const code = (err as { code?: string })?.code;
-      setError(
-        `Redirect sign-in failed${code ? ` (${code})` : ''}. Please use the Google button above or Email & Password.`
-      );
-      setLoading('idle');
+      applyFriendlyAuthError(err);
+    } finally {
+      if (!redirecting) {
+        setLoading('idle');
+      }
     }
   };
 
@@ -307,32 +317,21 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
       if (mode === 'signin') {
         await signInWithEmailAndPassword(auth, normalizedEmail, password);
       } else {
+        const cleanName = fullName.trim().slice(0, 120);
+        setPendingProfileName(cleanName);
         const cred = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
-        await updateProfile(cred.user, { displayName: fullName.trim() }).catch(() => {});
-        await sendEmailVerification(cred.user).catch(() => {});
+        await updateProfile(cred.user, { displayName: cleanName }).catch((profileErr) => {
+          console.error('Profile name update error:', profileErr);
+        });
+        await sendEmailVerification(cred.user).catch((verifyErr) => {
+          console.error('Email verification send error:', verifyErr);
+        });
       }
       onSuccess?.();
     } catch (err: unknown) {
-      const code = (err as { code?: string })?.code;
-      if (
-        code === 'auth/invalid-credential' ||
-        code === 'auth/wrong-password' ||
-        code === 'auth/user-not-found'
-      ) {
-        setError('Invalid email or password. Please check your details and try again.');
-      } else if (code === 'auth/email-already-in-use') {
-        setError('An account with this email already exists. Switch to Sign In.');
-      } else if (code === 'auth/weak-password') {
-        setError('Please choose a stronger password (at least 6 characters).');
-      } else if (code === 'auth/operation-not-allowed') {
-        setError(
-          'Email/Password sign-in is not yet enabled in Firebase Console (Authentication -> Sign-in method -> Email/Password).'
-        );
-      } else if (code === 'auth/too-many-requests') {
-        setError('Too many attempts. Please wait a few minutes before trying again.');
-      } else {
-        setError('Authentication failed. Please try again.');
-      }
+      clearPendingProfileName();
+      console.error(mode === 'signin' ? 'Email sign-in error:' : 'Email sign-up error:', err);
+      applyFriendlyAuthError(err);
     } finally {
       setLoading('idle');
     }
@@ -343,7 +342,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
     setNotice(null);
     const normalizedEmail = email.trim();
     if (!EMAIL_REGEX.test(normalizedEmail)) {
-      setError('Enter your email address above, then click Forgot Password.');
+      setError('Please enter a valid email address.');
       return;
     }
     setLoading('reset');
@@ -352,13 +351,12 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
       await sendPasswordResetEmail(auth, normalizedEmail);
       setNotice('If an account exists for that email, a password reset link has been sent.');
     } catch (err: unknown) {
-      const code = (err as { code?: string })?.code;
-      if (code === 'auth/operation-not-allowed') {
-        setError(
-          'Email/Password sign-in is not yet enabled in Firebase Console (Authentication -> Sign-in method -> Email/Password).'
-        );
-      } else {
+      console.error('Password reset error:', err);
+      const code = getAuthErrorCode(err);
+      if (code === 'auth/user-not-found') {
         setNotice('If an account exists for that email, a password reset link has been sent.');
+      } else {
+        applyFriendlyAuthError(err);
       }
     } finally {
       setLoading('idle');
@@ -480,7 +478,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
       </div>
 
       {/* Email & Password Form */}
-      <form onSubmit={handleEmailSubmit} className="space-y-3.5">
+      <form onSubmit={handleEmailSubmit} noValidate className="space-y-3.5">
         {mode === 'signup' && (
           <div>
             <label className="block text-[11px] uppercase tracking-[0.16em] text-[#292929]/75 mb-1">

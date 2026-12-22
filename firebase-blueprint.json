@@ -89,7 +89,7 @@
     },
     "Membership": {
       "title": "Membership",
-      "description": "VALOREVITAE Privilege Membership record (1 year, ₹400).",
+      "description": "VALOREVITAE Privilege Membership record (1 year, ₹499).",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },

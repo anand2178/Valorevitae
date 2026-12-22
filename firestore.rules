@@ -495,7 +495,7 @@ service cloud.firestore {
         !('expiresAt' in incoming()) &&
         (exists(/databases/$(database)/documents/settings/global)
           ? incoming().pricePaid == get(/databases/$(database)/documents/settings/global).data.membershipPrice
-          : incoming().pricePaid == 400);
+          : incoming().pricePaid == 499);
       allow update: if isSignedIn() && isValidId(membershipDocId) && isValidMembership(incoming(), membershipDocId) && (
         (isAdmin() &&
           incoming().id == existing().id &&

@@ -53,7 +53,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   standardShippingFee: 149,
   freeShippingThreshold: 4000,
   codEnabled: true,
-  membershipPrice: 400,
+  membershipPrice: 499,
   membershipDiscountPercent: 25,
   membershipDurationMonths: 12,
   membershipBirthdayVoucherAmount: 300,

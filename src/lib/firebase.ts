@@ -6,6 +6,7 @@ import firebaseConfig from '../../firebase-applet-config.json';
 
 export const googleOAuthClientId = firebaseConfig.oAuthClientId || '';
 export const SESSION_HINT_KEY = 'vv_has_session';
+export const PENDING_REDIRECT_KEY = 'vv_pending_auth_redirect';
 
 export enum OperationType {
   CREATE = 'create',
@@ -171,8 +172,36 @@ export function getFirebaseAuth(): Promise<{
   return cachedAuthPromise;
 }
 
+export function markPendingAuthRedirect(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(PENDING_REDIRECT_KEY, '1');
+  } catch {
+    // ignore storage access issues
+  }
+}
+
+export function hasPendingAuthRedirect(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return sessionStorage.getItem(PENDING_REDIRECT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function clearPendingAuthRedirect(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(PENDING_REDIRECT_KEY);
+  } catch {
+    // ignore storage access issues
+  }
+}
+
 export function hasLikelyAuthSession(): boolean {
   if (typeof window === 'undefined') return false;
+  if (hasPendingAuthRedirect()) return true;
   try {
     if (localStorage.getItem(SESSION_HINT_KEY) === '1') {
       return true;
