@@ -123,6 +123,7 @@ export interface Order {
   courierName?: string;
   trackingNumber?: string;
   estimatedDelivery?: string;
+  stockDeducted?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -216,6 +217,8 @@ export interface SiteSettings {
   standardShippingFee: number;
   freeShippingThreshold: number;
   codEnabled: boolean;
+  upiId?: string;
+  upiQrUrl?: string;
   membershipPrice: number;
   membershipDiscountPercent: number;
   membershipDurationMonths: number;

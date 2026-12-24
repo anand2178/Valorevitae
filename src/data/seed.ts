@@ -34,9 +34,12 @@ const OPTIMIZED_LOCAL_IMAGES = new Set([
 ]);
 
 export function optimizeLocalImageUrl(url: string): string {
-  const match = url.match(/^\/assets\/aistudio\/([A-Za-z0-9_-]+)\.jpg$/);
-  if (match && OPTIMIZED_LOCAL_IMAGES.has(match[1])) {
-    return `/assets/optimized/${match[1]}.webp`;
+  const match = url.match(
+    /^\/assets\/(?:aistudio\/([A-Za-z0-9_-]+)\.jpg|optimized\/([A-Za-z0-9_-]+?)(?:-420)?\.webp)$/
+  );
+  const base = match?.[1] || match?.[2];
+  if (base && (OPTIMIZED_LOCAL_IMAGES.has(base) || base.startsWith('phoenix_'))) {
+    return `/assets/hd/${base}.webp`;
   }
   return url;
 }
@@ -53,12 +56,18 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   standardShippingFee: 149,
   freeShippingThreshold: 4000,
   codEnabled: true,
+  upiId: '',
+  upiQrUrl: '',
   membershipPrice: 499,
   membershipDiscountPercent: 25,
   membershipDurationMonths: 12,
   membershipBirthdayVoucherAmount: 300,
   membershipGuaranteeDays: 14,
   updatedAt: new Date().toISOString(),
+};
+
+export const LEGACY_PRODUCT_SLUGS: Record<string, string> = {
+  'phoenix-embroidered-signature-jeans': 'imperial-phoenix-signature-denim',
 };
 
 export const INITIAL_COUPONS: Coupon[] = [
@@ -86,51 +95,51 @@ export const INITIAL_PRODUCTS: Product[] = [
     fit: 'Tailored Regular Fit — Designed for structured comfort',
     care: 'Gentle cold machine wash separately. Dry in shade. Steam or iron inside out on low heat.',
     images: [
-      '/assets/optimized/IMG-20261216-WA0030_b019f252.webp',
-      '/assets/optimized/IMG-20261216-WA0033_baeafed6.webp',
-      '/assets/optimized/IMG-20261216-WA0031_9bc94043.webp',
-      '/assets/optimized/IMG-20261216-WA0034_733a3525.webp',
-      '/assets/optimized/IMG-20261216-WA0029_e266a6c2.webp',
+      '/assets/hd/IMG-20261216-WA0030_b019f252.webp',
+      '/assets/hd/IMG-20261216-WA0033_baeafed6.webp',
+      '/assets/hd/IMG-20261216-WA0031_9bc94043.webp',
+      '/assets/hd/IMG-20261216-WA0034_733a3525.webp',
+      '/assets/hd/IMG-20261216-WA0029_e266a6c2.webp',
     ],
     colors: [
       {
         name: 'Terracotta / Espresso',
         hex: '#8F3E28',
         images: [
-          '/assets/optimized/IMG-20261216-WA0030_b019f252.webp',
-          '/assets/optimized/IMG-20261216-WA0033_baeafed6.webp',
-          '/assets/optimized/IMG-20261216-WA0031_9bc94043.webp',
-          '/assets/optimized/IMG-20261216-WA0034_733a3525.webp',
-          '/assets/optimized/IMG-20261216-WA0029_e266a6c2.webp',
+          '/assets/hd/IMG-20261216-WA0030_b019f252.webp',
+          '/assets/hd/IMG-20261216-WA0033_baeafed6.webp',
+          '/assets/hd/IMG-20261216-WA0031_9bc94043.webp',
+          '/assets/hd/IMG-20261216-WA0034_733a3525.webp',
+          '/assets/hd/IMG-20261216-WA0029_e266a6c2.webp',
         ],
       },
       {
         name: 'Forest Green / Olive',
         hex: '#375342',
         images: [
-          '/assets/optimized/IMG-20261216-WA0028_1a41daa1.webp',
-          '/assets/optimized/IMG-20261216-WA0027_459d1358.webp',
-          '/assets/optimized/IMG-20261216-WA0026_193804cf.webp',
-          '/assets/optimized/IMG-20261216-WA0024_c029e1a1.webp',
+          '/assets/hd/IMG-20261216-WA0028_1a41daa1.webp',
+          '/assets/hd/IMG-20261216-WA0027_459d1358.webp',
+          '/assets/hd/IMG-20261216-WA0026_193804cf.webp',
+          '/assets/hd/IMG-20261216-WA0024_c029e1a1.webp',
         ],
       },
       {
         name: 'Slate Blue / Cocoa',
         hex: '#43556B',
         images: [
-          '/assets/optimized/IMG-20261216-WA0020_eee57135.webp',
-          '/assets/optimized/IMG-20261216-WA0021_d481cc73.webp',
-          '/assets/optimized/IMG-20261216-WA0017_4fdad844.webp',
-          '/assets/optimized/IMG-20261216-WA0018_4097d32a.webp',
+          '/assets/hd/IMG-20261216-WA0020_eee57135.webp',
+          '/assets/hd/IMG-20261216-WA0021_d481cc73.webp',
+          '/assets/hd/IMG-20261216-WA0017_4fdad844.webp',
+          '/assets/hd/IMG-20261216-WA0018_4097d32a.webp',
         ],
       },
       {
         name: 'Olive / Russet',
         hex: '#6F5841',
         images: [
-          '/assets/optimized/IMG-20261216-WA0022_c54d569d.webp',
-          '/assets/optimized/IMG-20261216-WA0023_e0ff92e5.webp',
-          '/assets/optimized/IMG-20261216-WA0025_0795c991.webp',
+          '/assets/hd/IMG-20261216-WA0022_c54d569d.webp',
+          '/assets/hd/IMG-20261216-WA0023_e0ff92e5.webp',
+          '/assets/hd/IMG-20261216-WA0025_0795c991.webp',
         ],
       },
     ],
@@ -158,9 +167,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     fit: 'Refined Tailored Fit — Clean drape worn open or buttoned',
     care: 'Dry clean recommended or cold gentle hand wash. Lay flat or hang to dry.',
     images: [
-      '/assets/optimized/IMG-20261216-WA0037_e2f09d47.webp',
-      '/assets/optimized/IMG-20261216-WA0036_7559c616.webp',
-      '/assets/optimized/IMG-20261216-WA0035_f2638ba4.webp',
+      '/assets/hd/IMG-20261216-WA0037_e2f09d47.webp',
+      '/assets/hd/IMG-20261216-WA0036_7559c616.webp',
+      '/assets/hd/IMG-20261216-WA0035_f2638ba4.webp',
     ],
     colors: [{ name: 'Crimson / Ivory', hex: '#7C2930' }],
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
@@ -187,11 +196,11 @@ export const INITIAL_PRODUCTS: Product[] = [
     fit: 'Tailored Evening Fit — Crisp collar & contoured cuffs',
     care: 'Dry clean recommended or cold gentle inside-out hand wash. Steam lightly on reverse.',
     images: [
-      '/assets/optimized/IMG-20261216-WA0015_8ed1afc8.webp',
-      '/assets/optimized/IMG-20261216-WA0016_f4cea4b8.webp',
-      '/assets/optimized/IMG-20261216-WA0014_8772320f.webp',
-      '/assets/optimized/IMG-20261216-WA0011_517441b0.webp',
-      '/assets/optimized/IMG-20261216-WA0012_d660a3b8.webp',
+      '/assets/hd/IMG-20261216-WA0015_8ed1afc8.webp',
+      '/assets/hd/IMG-20261216-WA0016_f4cea4b8.webp',
+      '/assets/hd/IMG-20261216-WA0014_8772320f.webp',
+      '/assets/hd/IMG-20261216-WA0011_517441b0.webp',
+      '/assets/hd/IMG-20261216-WA0012_d660a3b8.webp',
     ],
     colors: [{ name: 'Obsidian / Gold Motif', hex: '#111111' }],
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
@@ -208,68 +217,68 @@ export const INITIAL_PRODUCTS: Product[] = [
   },
   {
     id: 'vv-phoenix-embroidered-signature-jeans',
-    slug: 'phoenix-embroidered-signature-jeans',
+    slug: 'imperial-phoenix-signature-denim',
     name: 'Imperial Phoenix Signature Denim',
     category: 'women',
     subcategory: 'Signature Collection',
     price: 4100,
     description:
-      'A limited-edition VALOREVITAE Woman Signature Collection statement jean showcasing our hand-detailed embroidered rising phoenix, baroque floral scrollwork, and draped antique-brass chains across the left hip and thigh. Finished with curved antique-gold beaded stitching on the right pocket, artisan vintage fading, and the stitched saddle-tan VALORE VITAE Signature Series (Established in 2026) leather waistband label. Tailored in a high-waisted relaxed straight-leg silhouette across four archival denim washes.',
+      "A limited-edition VALOREVITAE Women's Signature Collection statement jean showcasing our hand-detailed embroidered rising phoenix, baroque floral scrollwork, and draped antique-brass chains across the left hip and thigh. Finished with curved antique-gold beaded stitching on the right pocket, artisan vintage fading, and the stitched saddle-tan VALORE VITAE Signature Series (Established in 2026) leather waistband label. Tailored in a high-waisted relaxed straight-leg silhouette across four archival denim washes.",
     fabric: 'Heavyweight 14 oz Washed Cotton Denim with Metallic-Thread Embroidery & Antique-Brass Chain Detailing',
     fit: 'Women’s Tailored Straight-Leg Fit — High-rise contoured waist with elongated vertical drape',
     care: 'Turn inside out and remove or secure chains before cold gentle hand wash. Do not bleach. Dry flat in shade.',
     images: [
-      '/assets/optimized/phoenix_top_espresso_main_1797643505215.webp',
-      '/assets/optimized/phoenix_top_espresso_closeup_1797643510405.webp',
-      '/assets/optimized/phoenix_top_espresso_front_1797643507324.webp',
-      '/assets/optimized/phoenix_w_lbl_espresso_1797642727405.webp',
-      '/assets/optimized/IMG-20261219-WA0006_040e3c91.webp',
-      '/assets/optimized/IMG-20261219-WA0001_4ba06d22.webp',
+      '/assets/hd/phoenix_top_espresso_main_1797643505215.webp',
+      '/assets/hd/phoenix_top_espresso_closeup_1797643510405.webp',
+      '/assets/hd/phoenix_top_espresso_front_1797643507324.webp',
+      '/assets/hd/phoenix_w_lbl_espresso_1797642727405.webp',
+      '/assets/hd/IMG-20261219-WA0006_040e3c91.webp',
+      '/assets/hd/IMG-20261219-WA0001_4ba06d22.webp',
     ],
     colors: [
       {
         name: 'Espresso Bronze',
         hex: '#523F32',
         images: [
-          '/assets/optimized/phoenix_top_espresso_main_1797643505215.webp',
-          '/assets/optimized/phoenix_top_espresso_closeup_1797643510405.webp',
-          '/assets/optimized/phoenix_top_espresso_front_1797643507324.webp',
-          '/assets/optimized/phoenix_w_lbl_espresso_1797642727405.webp',
-          '/assets/optimized/IMG-20261219-WA0006_040e3c91.webp',
-          '/assets/optimized/IMG-20261219-WA0001_4ba06d22.webp',
+          '/assets/hd/phoenix_top_espresso_main_1797643505215.webp',
+          '/assets/hd/phoenix_top_espresso_closeup_1797643510405.webp',
+          '/assets/hd/phoenix_top_espresso_front_1797643507324.webp',
+          '/assets/hd/phoenix_w_lbl_espresso_1797642727405.webp',
+          '/assets/hd/IMG-20261219-WA0006_040e3c91.webp',
+          '/assets/hd/IMG-20261219-WA0001_4ba06d22.webp',
         ],
       },
       {
         name: 'Obsidian Charcoal',
         hex: '#232325',
         images: [
-          '/assets/optimized/phoenix_top_obsidian_main_1797643946942.webp',
-          '/assets/optimized/phoenix_w_obsidian_closeup_1797641552541.webp',
-          '/assets/optimized/phoenix_top_obsidian_front_1797643946834.webp',
-          '/assets/optimized/IMG-20261219-WA0005_7baf087b.webp',
-          '/assets/optimized/phoenix_emb_obsidian_1797643503899.webp',
+          '/assets/hd/phoenix_top_obsidian_main_1797643946942.webp',
+          '/assets/hd/phoenix_w_obsidian_closeup_1797641552541.webp',
+          '/assets/hd/phoenix_top_obsidian_front_1797643946834.webp',
+          '/assets/hd/IMG-20261219-WA0005_7baf087b.webp',
+          '/assets/hd/phoenix_emb_obsidian_1797643503899.webp',
         ],
       },
       {
         name: 'Vintage Indigo',
         hex: '#2C4B70',
         images: [
-          '/assets/optimized/phoenix_top_indigo_main_1797643950548.webp',
-          '/assets/optimized/phoenix_w_indigo_closeup_1797641552943.webp',
-          '/assets/optimized/phoenix_top_indigo_front_1797643947778.webp',
-          '/assets/optimized/phoenix_w_lbl_indigo_1797642733461.webp',
-          '/assets/optimized/phoenix_emb_indigo_1797643502479.webp',
+          '/assets/hd/phoenix_top_indigo_main_1797643950548.webp',
+          '/assets/hd/phoenix_w_indigo_closeup_1797641552943.webp',
+          '/assets/hd/phoenix_top_indigo_front_1797643947778.webp',
+          '/assets/hd/phoenix_w_lbl_indigo_1797642733461.webp',
+          '/assets/hd/phoenix_emb_indigo_1797643502479.webp',
         ],
       },
       {
         name: 'Light Blue',
         hex: '#9BB7CE',
         images: [
-          '/assets/optimized/phoenix_top_lightblue_main_1797643952335.webp',
-          '/assets/optimized/phoenix_w_lightblue_closeup_1797641552524.webp',
-          '/assets/optimized/phoenix_top_lightblue_front_1797643948118.webp',
-          '/assets/optimized/phoenix_w_lbl_lightblue_1797642730790.webp',
-          '/assets/optimized/phoenix_emb_lightblue_1797643503749.webp',
+          '/assets/hd/phoenix_top_lightblue_main_1797643952335.webp',
+          '/assets/hd/phoenix_w_lightblue_closeup_1797641552524.webp',
+          '/assets/hd/phoenix_top_lightblue_front_1797643948118.webp',
+          '/assets/hd/phoenix_w_lbl_lightblue_1797642730790.webp',
+          '/assets/hd/phoenix_emb_lightblue_1797643503749.webp',
         ],
       },
     ],
@@ -343,43 +352,43 @@ export interface ShopTheLookItem {
 
 export const SHOP_THE_LOOK_GALLERY: ShopTheLookItem[] = [
   {
-    src: '/assets/optimized/IMG-20261216-WA0037_e2f09d47-420.webp',
+    src: '/assets/hd/IMG-20261216-WA0037_e2f09d47.webp',
     productId: 'vv-crimson-heritage-plaid-shirt',
     colorName: 'Crimson / Ivory',
     label: 'Crimson Heritage Plaid Shirt',
   },
   {
-    src: '/assets/optimized/IMG-20261216-WA0030_b019f252-420.webp',
+    src: '/assets/hd/IMG-20261216-WA0030_b019f252.webp',
     productId: 'vv-signature-check-linen-shirt',
     colorName: 'Terracotta / Espresso',
     label: 'Signature Check · Terracotta',
   },
   {
-    src: '/assets/optimized/IMG-20261216-WA0020_eee57135-420.webp',
+    src: '/assets/hd/IMG-20261216-WA0020_eee57135.webp',
     productId: 'vv-signature-check-linen-shirt',
     colorName: 'Slate Blue / Cocoa',
     label: 'Signature Check · Slate Blue',
   },
   {
-    src: '/assets/optimized/IMG-20261216-WA0028_1a41daa1-420.webp',
+    src: '/assets/hd/IMG-20261216-WA0028_1a41daa1.webp',
     productId: 'vv-signature-check-linen-shirt',
     colorName: 'Forest Green / Olive',
     label: 'Signature Check · Forest Green',
   },
   {
-    src: '/assets/optimized/IMG-20261216-WA0022_c54d569d-420.webp',
+    src: '/assets/hd/IMG-20261216-WA0022_c54d569d.webp',
     productId: 'vv-signature-check-linen-shirt',
     colorName: 'Olive / Russet',
     label: 'Signature Check · Olive',
   },
   {
-    src: '/assets/optimized/IMG-20261216-WA0015_8ed1afc8-420.webp',
+    src: '/assets/hd/IMG-20261216-WA0015_8ed1afc8.webp',
     productId: 'vv-imperial-tusker-signature-shirt',
     colorName: 'Obsidian / Gold Motif',
     label: 'Imperial Tusker Signature Shirt',
   },
   {
-    src: '/assets/optimized/phoenix_top_espresso_main_1797643505215-420.webp',
+    src: '/assets/hd/phoenix_top_espresso_main_1797643505215.webp',
     productId: 'vv-phoenix-embroidered-signature-jeans',
     colorName: 'Espresso Bronze',
     label: "Imperial Phoenix Women's Denim",

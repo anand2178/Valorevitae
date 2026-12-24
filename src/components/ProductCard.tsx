@@ -101,17 +101,19 @@ export function ProductCard({
         </button>
 
         {/* Subtle label */}
-        {(product.memberOnly ||
+        {(product.stock <= 0 ||
+          product.memberOnly ||
           product.isEarlyAccess ||
-          product.isLimitedStock ||
-          (product.stock > 0 && product.stock <= 10)) && (
+          (product.stock > 0 && product.stock <= 5)) && (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 bg-[#111111]/95 px-2.5 py-1 text-xs uppercase tracking-[0.16em] text-[#D4B77E]">
-            {product.memberOnly && <Crown className="h-3.5 w-3.5 shrink-0" />}
-            {product.memberOnly
+            {product.memberOnly && product.stock > 0 && <Crown className="h-3.5 w-3.5 shrink-0" />}
+            {product.stock <= 0
+              ? 'Out of stock'
+              : product.memberOnly
               ? 'Members only'
               : product.isEarlyAccess
               ? 'Early Access'
-              : 'Limited Stock'}
+              : `Only ${product.stock} left`}
           </span>
         )}
 
@@ -169,10 +171,12 @@ export function ProductCard({
         <div className="flex items-center justify-between gap-2 text-[11px] text-[#292929]/75 tracking-[0.12em] uppercase">
           <span className="truncate">{product.subcategory}</span>
           <span className="shrink-0">
-            {product.colors.length > 1
+            {product.stock <= 0
+              ? 'Out of stock'
+              : product.colors.length > 1
               ? `${product.colors.length} Colors`
-              : product.isLimitedStock && product.stock > 0
-              ? `Only ${product.stock} Left`
+              : product.stock <= 5
+              ? `Only ${product.stock} left`
               : `${product.sizes.length} ${product.sizes.length === 1 ? 'Size' : 'Sizes'}`}
           </span>
         </div>

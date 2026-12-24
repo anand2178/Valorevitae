@@ -254,8 +254,8 @@ service cloud.firestore {
         data.keys().hasOnly([
           'whatsappNumber', 'supportPhone', 'businessEmail', 'instagramUrl', 'serviceHours',
           'announcementText', 'heroHeadline', 'heroSubheadline', 'standardShippingFee',
-          'freeShippingThreshold', 'codEnabled', 'membershipPrice', 'membershipDiscountPercent',
-          'membershipDurationMonths', 'membershipBirthdayVoucherAmount',
+          'freeShippingThreshold', 'codEnabled', 'upiId', 'upiQrUrl', 'membershipPrice',
+          'membershipDiscountPercent', 'membershipDurationMonths', 'membershipBirthdayVoucherAmount',
           'membershipGuaranteeDays', 'updatedAt'
         ]) &&
         (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 40)) &&
@@ -269,6 +269,8 @@ service cloud.firestore {
         data.standardShippingFee is number && data.standardShippingFee >= 0 && data.standardShippingFee <= 10000 &&
         (!('freeShippingThreshold' in data) || (data.freeShippingThreshold is number && data.freeShippingThreshold >= 0 && data.freeShippingThreshold <= 1000000)) &&
         (!('codEnabled' in data) || data.codEnabled is bool) &&
+        (!('upiId' in data) || (data.upiId is string && data.upiId.size() <= 100)) &&
+        (!('upiQrUrl' in data) || (data.upiQrUrl is string && data.upiQrUrl.size() <= 500 && (data.upiQrUrl == '' || data.upiQrUrl.matches('^https?://.*') || data.upiQrUrl.matches('^/assets/.*')))) &&
         data.membershipPrice is number && data.membershipPrice >= 0 && data.membershipPrice <= 100000 &&
         data.membershipDiscountPercent is number && data.membershipDiscountPercent >= 0 && data.membershipDiscountPercent <= 90 &&
         (!('membershipDurationMonths' in data) || (data.membershipDurationMonths is int && data.membershipDurationMonths >= 1 && data.membershipDurationMonths <= 120)) &&
@@ -366,7 +368,7 @@ service cloud.firestore {
           'deliveryInstructions', 'items', 'subtotal', 'membershipDiscount', 'couponCode',
           'couponDiscount', 'shippingFee', 'total', 'paymentMethod', 'paymentStatus',
           'paymentReference', 'orderStatus', 'courierName', 'trackingNumber', 'estimatedDelivery',
-          'createdAt', 'updatedAt'
+          'stockDeducted', 'createdAt', 'updatedAt'
         ]) &&
         data.id == orderId &&
         isValidId(data.userId) &&
@@ -402,6 +404,7 @@ service cloud.firestore {
         (!('courierName' in data) || (data.courierName is string && data.courierName.size() <= 80)) &&
         (!('trackingNumber' in data) || (data.trackingNumber is string && data.trackingNumber.size() <= 80)) &&
         (!('estimatedDelivery' in data) || (data.estimatedDelivery is string && data.estimatedDelivery.size() <= 60)) &&
+        (!('stockDeducted' in data) || data.stockDeducted is bool) &&
         data.paymentStatus in ['pending', 'paid', 'failed', 'refunded'] &&
         data.orderStatus in ['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'] &&
         isValidTimestampStr(data.createdAt) &&
@@ -437,7 +440,8 @@ service cloud.firestore {
           incoming().id == existing().id &&
           incoming().userId == existing().userId &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'paymentStatus', 'orderStatus', 'courierName', 'trackingNumber', 'estimatedDelivery', 'updatedAt'
+            'paymentStatus', 'orderStatus', 'courierName', 'trackingNumber', 'estimatedDelivery',
+            'stockDeducted', 'updatedAt'
           ])) ||
         (existing().userId == request.auth.uid &&
           incoming().id == existing().id &&
@@ -446,7 +450,15 @@ service cloud.firestore {
           incoming().total == existing().total &&
           incoming().orderStatus == 'cancelled' &&
           existing().orderStatus in ['placed', 'confirmed'] &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt']))
+          incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt'])) ||
+        (existing().userId == request.auth.uid &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          existing().paymentStatus == 'pending' &&
+          incoming().paymentStatus == existing().paymentStatus &&
+          incoming().orderStatus == existing().orderStatus &&
+          incoming().total == existing().total &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['paymentReference', 'updatedAt']))
       );
       allow delete: if isAdmin() && isValidId(orderId);
     }

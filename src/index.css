@@ -22,6 +22,30 @@ html {
   color: #111111;
 }
 
+/* Visible keyboard focus outlines across all interactive controls */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid #C5A46D;
+  outline-offset: 2px;
+}
+
+/* Visible keyboard focus outlines across all interactive controls */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid #C5A46D;
+  outline-offset: 2px;
+}
+
 .font-editorial {
   font-family: var(--font-serif);
 }

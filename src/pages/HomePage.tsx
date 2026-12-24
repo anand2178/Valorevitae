@@ -9,28 +9,20 @@ import { AppRoute, Product, SiteSettings } from '../types';
 import { getInstagramUrl } from '../lib/socialLinks';
 const HERO_SLIDES = [
   {
-    src: '/assets/optimized/hero_couple_campaign_1797461442309-960.webp',
-    srcSet:
-      '/assets/optimized/hero_couple_campaign_1797461442309-640.webp 640w, /assets/optimized/hero_couple_campaign_1797461442309-960.webp 960w, /assets/optimized/hero_couple_campaign_1797461442309-1376.webp 1376w',
-    alt: 'VALOREVITAE luxury fashion duo in golden-hour stone colonnade',
+    src: '/assets/hd/hd_hero_slide_1.webp',
+    alt: 'VALOREVITAE luxury fashion duo in sunlit travertine stone colonnade',
   },
   {
-    src: '/assets/optimized/hero_couple_terrace_1797461644854-960.webp',
-    srcSet:
-      '/assets/optimized/hero_couple_terrace_1797461644854-640.webp 640w, /assets/optimized/hero_couple_terrace_1797461644854-960.webp 960w, /assets/optimized/hero_couple_terrace_1797461644854-1376.webp 1376w',
-    alt: 'VALOREVITAE sandstone terrace luxury couple campaign',
+    src: '/assets/hd/hd_hero_slide_2.webp',
+    alt: 'VALOREVITAE sandstone palace terrace luxury couple campaign at sunset',
   },
   {
-    src: '/assets/optimized/hero_couple_atelier_1797461643105-960.webp',
-    srcSet:
-      '/assets/optimized/hero_couple_atelier_1797461643105-640.webp 640w, /assets/optimized/hero_couple_atelier_1797461643105-960.webp 960w, /assets/optimized/hero_couple_atelier_1797461643105-1376.webp 1376w',
-    alt: 'VALOREVITAE minimalist travertine gallery luxury duo',
+    src: '/assets/hd/hd_hero_slide_3.webp',
+    alt: 'VALOREVITAE dark honed-travertine and brushed-brass gallery luxury duo',
   },
   {
-    src: '/assets/optimized/hero_couple_courtyard_1797461646191-960.webp',
-    srcSet:
-      '/assets/optimized/hero_couple_courtyard_1797461646191-640.webp 640w, /assets/optimized/hero_couple_courtyard_1797461646191-960.webp 960w, /assets/optimized/hero_couple_courtyard_1797461646191-1376.webp 1376w',
-    alt: 'VALOREVITAE dusk limestone courtyard luxury fashion editorial',
+    src: '/assets/hd/hd_hero_slide_4.webp',
+    alt: 'VALOREVITAE twilight limestone courtyard luxury fashion editorial',
   },
 ];
 
@@ -59,7 +51,7 @@ const UPCOMING_MAISON_LINES = [
     title: 'Perfumes',
     kicker: 'Fine Fragrance',
     subtitle: 'Architectural glass flacons housing smoky oud, neroli, and warm amber extracts.',
-    image: '/assets/optimized/valorevitae_perfumes_editorial_1797463757592.webp',
+    image: '/assets/hd/hd_perfumes_editorial.webp',
     alt: 'VALOREVITAE faceted crystal perfume flacon with matte obsidian cap on travertine stone',
   },
   {
@@ -67,7 +59,7 @@ const UPCOMING_MAISON_LINES = [
     title: 'Handbags',
     kicker: 'Leather Goods',
     subtitle: 'Structured full-grain calfskin silhouettes finished with brushed champagne hardware.',
-    image: '/assets/optimized/valorevitae_handbags_editorial_1797463758377.webp',
+    image: '/assets/hd/hd_handbags_editorial.webp',
     alt: 'VALOREVITAE structured black leather top-handle handbag on warm travertine plinth',
   },
   {
@@ -75,7 +67,7 @@ const UPCOMING_MAISON_LINES = [
     title: 'Accessories',
     kicker: 'Atelier Accents',
     subtitle: 'Printed silk-twill scarves, obsidian leather belts, and sculpted acetate eyewear.',
-    image: '/assets/optimized/valorevitae_accessories_editorial_1797463759673.webp',
+    image: '/assets/hd/hd_accessories_editorial.webp',
     alt: 'VALOREVITAE silk scarf, obsidian leather belt with brass buckle, and tortoiseshell sunglasses',
   },
 ] as const;
@@ -162,8 +154,6 @@ export function HomePage({
               {(idx === 0 || loadedSlides.includes(idx)) && (
                 <img
                   src={slide.src}
-                  srcSet={slide.srcSet}
-                  sizes="100vw"
                   alt={slide.alt}
                   width={1376}
                   height={768}
@@ -236,12 +226,10 @@ export function HomePage({
           {/* Men's Casual Shirts */}
           <div className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[420px]">
             <img
-              src="/assets/optimized/IMG-20261216-WA0030_b019f252.webp"
-              srcSet="/assets/optimized/IMG-20261216-WA0030_b019f252-420.webp 420w, /assets/optimized/IMG-20261216-WA0030_b019f252.webp 720w"
-              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              src="/assets/hd/hd_men_featured.webp"
               alt="VALOREVITAE Men's Casualwear Collection"
-              width={720}
-              height={959}
+              width={896}
+              height={1050}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
@@ -268,14 +256,14 @@ export function HomePage({
           {/* Heritage Signature Shirts */}
           <div className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[420px]">
             <img
-              src="/assets/optimized/IMG-20261217-WA0001_b3b77868.webp"
+              src="/assets/hd/hd_signature_series.webp"
               alt="VALOREVITAE Signature Series luxury editorial campaign"
-              width={800}
-              height={450}
+              width={896}
+              height={1200}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
-              className="absolute inset-0 h-full w-full object-cover object-[56%_15%] transition-transform duration-700 group-hover:scale-[1.03]"
+              className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
             <div className="relative z-10 mt-auto p-8">
@@ -295,13 +283,13 @@ export function HomePage({
             </div>
           </div>
 
-          {/* Woman Exclusive Collection — Coming Soon */}
+          {/* Women's Exclusive Collection */}
           <div className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[420px] md:col-span-2 lg:col-span-1">
             <img
-              src="/assets/optimized/woman_monochrome_coord_1797457005997.webp"
-              alt="VALOREVITAE Woman tailored monochrome monogram co-ord set preview"
-              width={720}
-              height={964}
+              src="/assets/hd/woman_monochrome_coord_hd.webp"
+              alt="VALOREVITAE Women's tailored monochrome monogram co-ord set preview"
+              width={896}
+              height={1200}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
@@ -310,19 +298,19 @@ export function HomePage({
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15" />
             <div className="relative z-10 mt-auto p-8">
               <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E] font-medium">
-                Inaugural Womenswear
+                Womenswear Collection
               </p>
               <h3 className="mt-2 font-editorial text-3xl sm:text-4xl font-medium leading-tight">
-                Woman
+                Women
               </h3>
               <p className="mt-3 text-xs text-[#F6F2EA]/75 leading-relaxed">
-                Tailored blazers, silk-linen shirts, architectural dresses, and monochrome co-ord sets—arriving soon.
+                Explore signature women&apos;s denim now, with tailored blazers, silk-linen shirts, and co-ord sets expanding soon.
               </p>
               <button
                 onClick={() => onNavigate('women-exclusive')}
                 className="mt-6 inline-flex items-center gap-2 border-b border-[#C5A46D] pb-1 text-xs uppercase tracking-[0.2em] text-[#C5A46D] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
               >
-                Join Private Waitlist <ArrowRight className="h-3.5 w-3.5" />
+                Explore Women&apos;s <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -357,8 +345,8 @@ export function HomePage({
                   <img
                     src={item.image}
                     alt={item.alt}
-                    width={720}
-                    height={964}
+                    width={896}
+                    height={1200}
                     loading="lazy"
                     decoding="async"
                     referrerPolicy="no-referrer"
@@ -419,6 +407,7 @@ export function HomePage({
                 <input
                   type="email"
                   required
+                  aria-label={`Email address for ${selectedUpcoming} launch updates`}
                   value={waitlistEmail}
                   onChange={(e) => setWaitlistEmail(e.target.value)}
                   placeholder="Your email address"
@@ -452,10 +441,10 @@ export function HomePage({
         <div className="mx-auto grid max-w-7xl grid-cols-1 lg:grid-cols-2 items-stretch">
           <div className="relative min-h-[380px] lg:min-h-[520px] overflow-hidden">
             <img
-              src="/assets/optimized/signature_white_collar_shirt_1797461798273.webp"
-              alt="VALOREVITAE pure white tailored shirt with woven obsidian-and-gold collar brand label"
-              width={720}
-              height={720}
+              src="/assets/hd/hd_signature_banner.webp"
+              alt="VALOREVITAE warm ivory tailored cotton-linen shirt with obsidian-and-gold collar label"
+              width={1024}
+              height={1024}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
@@ -616,8 +605,8 @@ export function HomePage({
                 <img
                   src={look.src}
                   alt={`VALOREVITAE ${look.label} editorial look ${idx + 1}`}
-                  width={420}
-                  height={560}
+                  width={896}
+                  height={1200}
                   loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
@@ -656,6 +645,7 @@ export function HomePage({
             <input
               type="email"
               required
+              aria-label="Email address for newsletter"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Your email address"

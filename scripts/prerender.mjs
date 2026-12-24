@@ -16,7 +16,7 @@ const PRODUCTS = [
     subcategory: 'Casual Shirts',
     price: 1500,
     inStock: true,
-    image: `${SITE_URL}/assets/optimized/IMG-20261216-WA0030_b019f252.webp`,
+    image: `${SITE_URL}/assets/hd/IMG-20261216-WA0030_b019f252.webp`,
     description:
       'Our signature tailored casual shirt woven in breathable cotton-linen checks in Terracotta, Forest Emerald, Slate Indigo, and Earth Olive.',
     fabric: 'Breathable Cotton-Linen Blend (Pre-Washed Editorial Finish)',
@@ -30,7 +30,7 @@ const PRODUCTS = [
     subcategory: 'Casual Shirts',
     price: 1500,
     inStock: true,
-    image: `${SITE_URL}/assets/optimized/IMG-20261216-WA0037_e2f09d47.webp`,
+    image: `${SITE_URL}/assets/hd/IMG-20261216-WA0037_e2f09d47.webp`,
     description:
       'Royal burgundy and warm parchment ivory plaid shirt crafted in a brushed heritage cotton flannel-linen blend.',
     fabric: 'Brushed Heritage Cotton Flannel-Linen Blend',
@@ -44,7 +44,7 @@ const PRODUCTS = [
     subcategory: 'Signature Collection',
     price: 2000,
     inStock: true,
-    image: `${SITE_URL}/assets/optimized/IMG-20261216-WA0015_8ed1afc8.webp`,
+    image: `${SITE_URL}/assets/hd/IMG-20261216-WA0015_8ed1afc8.webp`,
     description:
       'Limited-batch obsidian tailored shirt showcasing metallic-gold geometric tusker artwork in mercerized cotton-sateen.',
     fabric: 'Luxury Mercerized Cotton-Sateen Blend',
@@ -52,13 +52,13 @@ const PRODUCTS = [
   },
   {
     id: 'vv-phoenix-embroidered-signature-jeans',
-    slug: 'phoenix-embroidered-signature-jeans',
+    slug: 'imperial-phoenix-signature-denim',
     name: 'Imperial Phoenix Signature Denim',
     category: 'Womenswear',
     subcategory: 'Signature Collection',
     price: 4100,
     inStock: true,
-    image: `${SITE_URL}/assets/optimized/phoenix_top_espresso_main_1797643505215.webp`,
+    image: `${SITE_URL}/assets/hd/phoenix_top_espresso_main_1797643505215.webp`,
     description:
       'Limited-edition women’s straight-leg denim featuring hand-detailed embroidered rising phoenix artwork and antique-brass chain detailing.',
     fabric: 'Heavyweight 14 oz Washed Cotton Denim',

@@ -328,15 +328,17 @@ export function ProductDetailPage({
             </button>
             {(product.memberOnly ||
               product.isEarlyAccess ||
-              product.isLimitedStock ||
-              (product.stock > 0 && product.stock <= 10)) && (
+              product.stock <= 0 ||
+              (product.stock > 0 && product.stock <= 5)) && (
               <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 bg-[#111111]/95 px-3 py-1 text-xs uppercase tracking-[0.18em] text-[#D4B77E]">
                 {product.memberOnly && <Crown className="h-3.5 w-3.5 shrink-0" />}
-                {product.memberOnly
+                {product.stock <= 0
+                  ? 'Out of stock'
+                  : product.memberOnly
                   ? 'Members only'
                   : product.isEarlyAccess
                   ? 'Early Access'
-                  : 'Limited Stock'}
+                  : `Only ${product.stock} left`}
               </span>
             )}
           </div>
@@ -498,16 +500,16 @@ export function ProductDetailPage({
               className={`text-xs tabular-nums ${
                 selectedSizeStock <= 0
                   ? 'text-red-700 font-medium'
-                  : selectedSizeStock <= 5 || product.isLimitedStock
+                  : selectedSizeStock <= 5
                   ? 'text-[#7A5E2C] font-medium'
                   : 'text-[#292929]/70'
               }`}
             >
               {selectedSizeStock <= 0
-                ? `Size ${selectedSize} Out of Stock`
-                : selectedSizeStock <= 5 || product.isLimitedStock
-                ? `Limited Stock — Only ${selectedSizeStock} left in ${selectedSize}`
-                : `In Stock (${selectedSizeStock} in size ${selectedSize})`}
+                ? 'Out of stock'
+                : selectedSizeStock <= 5
+                ? `Only ${selectedSizeStock} left`
+                : 'In Stock'}
             </span>
           </div>
 
@@ -599,6 +601,7 @@ export function ProductDetailPage({
                     <input
                       type="email"
                       required
+                      aria-label="Email address for restock alert"
                       value={restockEmail}
                       onChange={(e) => setRestockEmail(e.target.value)}
                       placeholder="Your email address"
@@ -784,10 +787,14 @@ export function ProductDetailPage({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase tracking-[0.16em] text-[#292929]/70 mb-1.5">
+                  <label
+                    htmlFor="vv-review-comment"
+                    className="block text-[10px] uppercase tracking-[0.16em] text-[#292929]/70 mb-1.5"
+                  >
                     Your Review
                   </label>
                   <textarea
+                    id="vv-review-comment"
                     required
                     rows={3}
                     maxLength={600}

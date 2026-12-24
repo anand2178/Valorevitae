@@ -194,6 +194,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <input
               required
+              aria-label="Full Name"
               placeholder="Full Name *"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -201,6 +202,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
             />
             <input
               required
+              aria-label="Email Address"
               type="email"
               placeholder="Email Address *"
               value={email}
@@ -209,6 +211,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
             />
           </div>
           <input
+            aria-label="Phone or WhatsApp (Optional)"
             type="tel"
             placeholder="Phone / WhatsApp (Optional)"
             value={phone}
@@ -217,6 +220,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
           />
           <textarea
             required
+            aria-label="Your message"
             rows={5}
             placeholder="How can our support team assist you? *"
             value={message}

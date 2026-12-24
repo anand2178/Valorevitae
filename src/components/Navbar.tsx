@@ -44,7 +44,7 @@ export function Navbar({
 
   const navLinks: { label: string; route: AppRoute }[] = [
     { label: 'Men', route: 'men' },
-    { label: 'Woman', route: 'women-exclusive' },
+    { label: 'Women', route: 'women-exclusive' },
     { label: 'New Arrivals', route: 'new-arrivals' },
     { label: 'Signature Collection', route: 'collections' },
     { label: 'About', route: 'about' },
@@ -193,6 +193,7 @@ export function Navbar({
               <input
                 type="text"
                 autoFocus
+                aria-label="Search collection"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Search shirts, linen, heritage plaid..."

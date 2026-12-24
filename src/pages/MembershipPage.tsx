@@ -571,10 +571,11 @@ export function MembershipPage({
                 <form onSubmit={handleSubmit} className="mt-8 space-y-5">
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs uppercase tracking-[0.14em] text-[#F6F2EA]/80 mb-1.5">
+                      <label htmlFor="vv-mem-name" className="block text-xs uppercase tracking-[0.14em] text-[#F6F2EA]/80 mb-1.5">
                         Full Name *
                       </label>
                       <input
+                        id="vv-mem-name"
                         type="text"
                         required
                         value={customerName}
@@ -583,10 +584,11 @@ export function MembershipPage({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs uppercase tracking-[0.14em] text-[#F6F2EA]/80 mb-1.5">
+                      <label htmlFor="vv-mem-phone" className="block text-xs uppercase tracking-[0.14em] text-[#F6F2EA]/80 mb-1.5">
                         Registered Mobile *
                       </label>
                       <input
+                        id="vv-mem-phone"
                         type="tel"
                         required
                         inputMode="numeric"
@@ -603,10 +605,11 @@ export function MembershipPage({
 
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs uppercase tracking-[0.14em] text-[#F6F2EA]/80 mb-1.5">
+                      <label htmlFor="vv-mem-email" className="block text-xs uppercase tracking-[0.14em] text-[#F6F2EA]/80 mb-1.5">
                         Email Address *
                       </label>
                       <input
+                        id="vv-mem-email"
                         type="email"
                         required
                         value={email}
@@ -615,10 +618,11 @@ export function MembershipPage({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs uppercase tracking-[0.14em] text-[#F6F2EA]/80 mb-1.5">
+                      <label htmlFor="vv-mem-wa" className="block text-xs uppercase tracking-[0.14em] text-[#F6F2EA]/80 mb-1.5">
                         WhatsApp Number *
                       </label>
                       <input
+                        id="vv-mem-wa"
                         type="tel"
                         required
                         inputMode="numeric"

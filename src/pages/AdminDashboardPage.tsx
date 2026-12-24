@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
   BarChart3,
+  Bell,
   Crown,
+  Mail,
+  MessageCircle,
   Package,
   Plus,
   Settings,
@@ -84,12 +87,51 @@ function AdminOrderRow({
     }
   };
 
+  const waDigits = (order.phone || '').replace(/\D/g, '');
+  const fullWa = waDigits.length === 10 ? `91${waDigits}` : waDigits;
+  const confirmText = encodeURIComponent(
+    `Hello ${order.customerName}, your VALOREVITAE order ${order.id} (${formatINR(order.total)}) is currently ${order.orderStatus.toUpperCase()} / payment ${order.paymentStatus.toUpperCase()}.`
+  );
+  const mailSubject = encodeURIComponent(`VALOREVITAE Order Update — ${order.id}`);
+  const mailBody = encodeURIComponent(
+    `Hello ${order.customerName},\n\nYour VALOREVITAE order ${order.id} (${formatINR(order.total)}) is ${order.orderStatus.toUpperCase()} with payment status ${order.paymentStatus.toUpperCase()}.\n\nThank you for choosing VALOREVITAE.`
+  );
+
   return (
     <tr>
-      <td className="p-4 font-medium align-top">{order.id}</td>
+      <td className="p-4 font-medium align-top">
+        <div>{order.id}</div>
+        {order.stockDeducted && (
+          <div className="mt-1 text-[10px] uppercase tracking-[0.12em] text-emerald-800">
+            Stock deducted
+          </div>
+        )}
+      </td>
       <td className="p-4 align-top">
         <div>{order.customerName}</div>
         <div className="text-xs text-[#292929]/75">{order.phone}</div>
+        <div className="mt-1.5 flex items-center gap-2 text-xs">
+          {fullWa && (
+            <a
+              href={`https://wa.me/${fullWa}?text=${confirmText}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[#6E5221] hover:underline"
+              aria-label={`Message ${order.customerName} on WhatsApp about order ${order.id}`}
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              WhatsApp
+            </a>
+          )}
+          <a
+            href={`mailto:${encodeURIComponent(order.email)}?subject=${mailSubject}&body=${mailBody}`}
+            className="inline-flex items-center gap-1 text-[#6E5221] hover:underline"
+            aria-label={`Email ${order.customerName} about order ${order.id}`}
+          >
+            <Mail className="h-3.5 w-3.5" />
+            Email
+          </a>
+        </div>
       </td>
       <td className="p-4 align-top">{formatINR(order.total)}</td>
       <td className="p-4 space-y-1 align-top">
@@ -98,6 +140,7 @@ function AdminOrderRow({
           {order.paymentReference ? ` · ${order.paymentReference}` : ''}
         </div>
         <select
+          aria-label={`Payment status for order ${order.id}`}
           value={order.paymentStatus}
           onChange={async (e) => {
             try {
@@ -119,6 +162,7 @@ function AdminOrderRow({
       </td>
       <td className="p-4 align-top">
         <select
+          aria-label={`Order status for order ${order.id}`}
           value={order.orderStatus}
           onChange={async (e) => {
             try {
@@ -141,6 +185,7 @@ function AdminOrderRow({
       <td className="p-4 align-top">
         <div className="flex flex-col gap-1.5 min-w-[200px]">
           <input
+            aria-label={`Courier name for order ${order.id}`}
             placeholder="Courier (e.g. Blue Dart)"
             maxLength={80}
             value={courierName}
@@ -148,6 +193,7 @@ function AdminOrderRow({
             className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
           />
           <input
+            aria-label={`Tracking number for order ${order.id}`}
             placeholder="Tracking / AWB Number"
             maxLength={80}
             value={trackingNumber}
@@ -156,6 +202,7 @@ function AdminOrderRow({
           />
           <div className="flex gap-1.5">
             <input
+              aria-label={`Estimated delivery for order ${order.id}`}
               placeholder="Est. Delivery"
               maxLength={60}
               value={estimatedDelivery}
@@ -245,6 +292,9 @@ export function AdminDashboardPage({
   const paidRevenue = orders
     .filter((o) => o.paymentStatus === 'paid')
     .reduce((s, o) => s + o.total, 0);
+  const pendingOrdersCount = orders.filter(
+    (o) => o.paymentStatus === 'pending' && o.orderStatus !== 'cancelled'
+  ).length;
   const membershipRevenue = memberships
     .filter((m) => m.paymentStatus === 'paid')
     .reduce((s, m) => s + m.pricePaid, 0);
@@ -389,12 +439,35 @@ export function AdminDashboardPage({
         </div>
       )}
 
+      {pendingOrdersCount > 0 && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-[#C5A46D] bg-[#111111] px-4 py-3 text-xs text-[#F6F2EA]">
+          <span className="inline-flex items-center gap-2">
+            <Bell className="h-4 w-4 text-[#D4B77E] shrink-0" />
+            <span>
+              <strong>{pendingOrdersCount}</strong> new/pending{' '}
+              {pendingOrdersCount === 1 ? 'order awaits' : 'orders await'} payment verification.
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setTab('orders')}
+            className="border border-[#D4B77E] px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-[#D4B77E] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer luxury-transition"
+          >
+            Review Orders
+          </button>
+        </div>
+      )}
+
       {/* Tabs */}
       <div className="flex gap-1 border-b border-[#111111]/12 mt-6 mb-8 overflow-x-auto no-scrollbar">
         {[
           { id: 'overview', label: 'Analytics', icon: BarChart3 },
           { id: 'products', label: 'Products', icon: Package },
-          { id: 'orders', label: 'Orders', icon: ShoppingBag },
+          {
+            id: 'orders',
+            label: pendingOrdersCount > 0 ? `Orders (${pendingOrdersCount})` : 'Orders',
+            icon: ShoppingBag,
+          },
           { id: 'memberships', label: 'Privilege Members', icon: Crown },
           { id: 'coupons', label: 'Coupons', icon: Tag },
           { id: 'settings', label: 'Site Settings', icon: Settings },
@@ -505,12 +578,14 @@ export function AdminDashboardPage({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <input
                 required
+                aria-label="Product Name"
                 placeholder="Product Name"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
               />
               <select
+                aria-label="Product Category"
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value as 'men' | 'women')}
                 className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
@@ -519,6 +594,7 @@ export function AdminDashboardPage({
                 <option value="women">Women</option>
               </select>
               <input
+                aria-label="Product Subcategory"
                 placeholder="Subcategory (e.g. Casual Shirts)"
                 value={newSubcategory}
                 onChange={(e) => setNewSubcategory(e.target.value)}
@@ -526,6 +602,7 @@ export function AdminDashboardPage({
               />
               <input
                 required
+                aria-label="Product Price in INR"
                 type="number"
                 min={1}
                 max={1000000}
@@ -536,6 +613,7 @@ export function AdminDashboardPage({
               />
               <input
                 required
+                aria-label="Product Stock Quantity"
                 type="number"
                 min={0}
                 max={100000}
@@ -545,6 +623,7 @@ export function AdminDashboardPage({
                 className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
               />
               <input
+                aria-label="Product Color Name"
                 placeholder="Color Name"
                 value={newColor}
                 onChange={(e) => setNewColor(e.target.value)}
@@ -553,13 +632,15 @@ export function AdminDashboardPage({
             </div>
             <input
               required
-              placeholder="Image URL or /assets/aistudio/..."
+              aria-label="Product Image URL"
+              placeholder="Image URL or /assets/hd/..."
               value={newImage}
               onChange={(e) => setNewImage(e.target.value)}
               className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
             />
             <textarea
               rows={2}
+              aria-label="Product Description"
               placeholder="Description"
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
@@ -697,6 +778,7 @@ export function AdminDashboardPage({
       {tab === 'memberships' && (
         <div className="space-y-4">
           <input
+            aria-label="Search memberships"
             placeholder="Search by Membership ID, name, or email..."
             value={memberSearch}
             onChange={(e) => setMemberSearch(e.target.value)}
@@ -792,6 +874,7 @@ export function AdminDashboardPage({
           <form onSubmit={handleAddCoupon} className="flex flex-wrap gap-3">
             <input
               required
+              aria-label="Coupon Code"
               maxLength={40}
               placeholder="CODE (e.g. WELCOME10)"
               value={couponCode}
@@ -800,6 +883,7 @@ export function AdminDashboardPage({
             />
             <input
               required
+              aria-label="Coupon Discount Percentage"
               type="number"
               min={1}
               max={90}
@@ -810,6 +894,7 @@ export function AdminDashboardPage({
             />
             <input
               required
+              aria-label="Coupon Minimum Order Amount"
               type="number"
               min={0}
               placeholder="Min Order ₹"
@@ -875,6 +960,12 @@ export function AdminDashboardPage({
               setAdminError('Please enter a valid business email address.');
               return;
             }
+            const cleanUpiId = (draftSettings.upiId || '').trim().slice(0, 100);
+            const cleanUpiQrUrl = (draftSettings.upiQrUrl || '').trim().slice(0, 500);
+            if (cleanUpiQrUrl && !isSafeHttpUrl(cleanUpiQrUrl) && !cleanUpiQrUrl.startsWith('/assets/')) {
+              setAdminError('UPI QR URL must start with https://, http://, or /assets/.');
+              return;
+            }
             const cleanMembershipPrice = Math.round(Number(draftSettings.membershipPrice) || 0);
             if (cleanMembershipPrice < 1 || cleanMembershipPrice > 100000) {
               setAdminError('Membership price must be between ₹1 and ₹1,00,000.');
@@ -888,6 +979,8 @@ export function AdminDashboardPage({
                 supportPhone: draftSettings.supportPhone.trim().slice(0, 40),
                 businessEmail: cleanBusinessEmail,
                 instagramUrl: cleanInsta,
+                upiId: cleanUpiId,
+                upiQrUrl: cleanUpiQrUrl,
                 serviceHours: draftSettings.serviceHours.trim().slice(0, 160),
                 announcementText: cleanAnnouncement,
                 heroHeadline: draftSettings.heroHeadline.trim().slice(0, 160),
@@ -930,10 +1023,11 @@ export function AdminDashboardPage({
           <h2 className="font-editorial text-2xl font-medium">Website &amp; Contact Settings</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <label htmlFor="vv-set-wa" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                 WhatsApp Number (with country code)
               </label>
               <input
+                id="vv-set-wa"
                 value={draftSettings.whatsappNumber}
                 onChange={(e) =>
                   setDraftSettings({ ...draftSettings, whatsappNumber: e.target.value })
@@ -943,10 +1037,11 @@ export function AdminDashboardPage({
               />
             </div>
             <div>
-              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <label htmlFor="vv-set-phone" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                 Customer Support Phone
               </label>
               <input
+                id="vv-set-phone"
                 value={draftSettings.supportPhone}
                 onChange={(e) =>
                   setDraftSettings({ ...draftSettings, supportPhone: e.target.value })
@@ -956,10 +1051,11 @@ export function AdminDashboardPage({
               />
             </div>
             <div>
-              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <label htmlFor="vv-set-email" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                 Business Email
               </label>
               <input
+                id="vv-set-email"
                 value={draftSettings.businessEmail}
                 onChange={(e) =>
                   setDraftSettings({ ...draftSettings, businessEmail: e.target.value })
@@ -968,10 +1064,11 @@ export function AdminDashboardPage({
               />
             </div>
             <div>
-              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <label htmlFor="vv-set-insta" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                 Instagram Profile URL
               </label>
               <input
+                id="vv-set-insta"
                 value={draftSettings.instagramUrl}
                 onChange={(e) =>
                   setDraftSettings({ ...draftSettings, instagramUrl: e.target.value })
@@ -979,13 +1076,42 @@ export function AdminDashboardPage({
                 className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
               />
             </div>
+            <div>
+              <label htmlFor="vv-set-upi-id" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                Merchant UPI ID (shown after order)
+              </label>
+              <input
+                id="vv-set-upi-id"
+                value={draftSettings.upiId || ''}
+                onChange={(e) =>
+                  setDraftSettings({ ...draftSettings, upiId: e.target.value })
+                }
+                placeholder="valorevitae@okicici"
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="vv-set-upi-qr" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                UPI QR Code Image URL (Optional)
+              </label>
+              <input
+                id="vv-set-upi-qr"
+                value={draftSettings.upiQrUrl || ''}
+                onChange={(e) =>
+                  setDraftSettings({ ...draftSettings, upiQrUrl: e.target.value })
+                }
+                placeholder="https://... or leave blank for auto QR"
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
           </div>
 
           <div>
-            <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+            <label htmlFor="vv-set-announcement" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
               Announcement Bar Text
             </label>
             <input
+              id="vv-set-announcement"
               value={draftSettings.announcementText}
               onChange={(e) =>
                 setDraftSettings({ ...draftSettings, announcementText: e.target.value })
@@ -996,10 +1122,11 @@ export function AdminDashboardPage({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <label htmlFor="vv-set-shipping" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                 Standard Shipping (₹)
               </label>
               <input
+                id="vv-set-shipping"
                 type="number"
                 min={0}
                 max={10000}
@@ -1014,10 +1141,11 @@ export function AdminDashboardPage({
               />
             </div>
             <div>
-              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <label htmlFor="vv-set-mem-price" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                 Membership Price (₹)
               </label>
               <input
+                id="vv-set-mem-price"
                 type="number"
                 min={1}
                 max={100000}
@@ -1032,10 +1160,11 @@ export function AdminDashboardPage({
               />
             </div>
             <div>
-              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <label htmlFor="vv-set-mem-disc" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                 Member Discount (%)
               </label>
               <input
+                id="vv-set-mem-disc"
                 type="number"
                 min={0}
                 max={90}
@@ -1050,10 +1179,11 @@ export function AdminDashboardPage({
               />
             </div>
             <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#292929]/75 mb-1">
+              <label htmlFor="vv-set-mem-months" className="block text-xs uppercase tracking-[0.14em] text-[#292929]/75 mb-1">
                 Validity (Months)
               </label>
               <input
+                id="vv-set-mem-months"
                 type="number"
                 min={1}
                 max={120}
@@ -1071,10 +1201,11 @@ export function AdminDashboardPage({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#292929]/75 mb-1">
+              <label htmlFor="vv-set-free-ship" className="block text-xs uppercase tracking-[0.14em] text-[#292929]/75 mb-1">
                 Free Shipping Above (₹)
               </label>
               <input
+                id="vv-set-free-ship"
                 type="number"
                 min={0}
                 max={1000000}
@@ -1089,10 +1220,11 @@ export function AdminDashboardPage({
               />
             </div>
             <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#292929]/75 mb-1">
+              <label htmlFor="vv-set-bday" className="block text-xs uppercase tracking-[0.14em] text-[#292929]/75 mb-1">
                 Birthday Voucher (₹)
               </label>
               <input
+                id="vv-set-bday"
                 type="number"
                 min={0}
                 max={100000}
@@ -1110,10 +1242,11 @@ export function AdminDashboardPage({
               />
             </div>
             <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#292929]/75 mb-1">
+              <label htmlFor="vv-set-guarantee" className="block text-xs uppercase tracking-[0.14em] text-[#292929]/75 mb-1">
                 Refund Guarantee (Days)
               </label>
               <input
+                id="vv-set-guarantee"
                 type="number"
                 min={0}
                 max={365}

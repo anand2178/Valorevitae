@@ -717,10 +717,11 @@ export function AccountPage({
             </h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                <label htmlFor="vv-addr-label" className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                   Label *
                 </label>
                 <input
+                  id="vv-addr-label"
                   required
                   maxLength={30}
                   value={addrLabel}
@@ -730,10 +731,11 @@ export function AccountPage({
                 />
               </div>
               <div>
-                <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                <label htmlFor="vv-addr-phone" className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                   Phone *
                 </label>
                 <input
+                  id="vv-addr-phone"
                   required
                   type="tel"
                   inputMode="numeric"
@@ -748,10 +750,11 @@ export function AccountPage({
               </div>
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <label htmlFor="vv-addr-name" className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                 Recipient Full Name *
               </label>
               <input
+                id="vv-addr-name"
                 required
                 maxLength={120}
                 value={addrName}
@@ -760,10 +763,11 @@ export function AccountPage({
               />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+              <label htmlFor="vv-addr-line" className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                 Street Address *
               </label>
               <textarea
+                id="vv-addr-line"
                 required
                 rows={2}
                 maxLength={300}
@@ -774,10 +778,11 @@ export function AccountPage({
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                <label htmlFor="vv-addr-city" className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                   City *
                 </label>
                 <input
+                  id="vv-addr-city"
                   required
                   maxLength={80}
                   value={addrCity}
@@ -786,10 +791,11 @@ export function AccountPage({
                 />
               </div>
               <div>
-                <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                <label htmlFor="vv-addr-state" className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                   State *
                 </label>
                 <select
+                  id="vv-addr-state"
                   required
                   value={addrState}
                   onChange={(e) => setAddrState(e.target.value)}
@@ -804,10 +810,11 @@ export function AccountPage({
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                <label htmlFor="vv-addr-pin" className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                   PIN Code *
                 </label>
                 <input
+                  id="vv-addr-pin"
                   required
                   type="text"
                   inputMode="numeric"

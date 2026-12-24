@@ -481,10 +481,11 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
       <form onSubmit={handleEmailSubmit} noValidate className="space-y-3.5">
         {mode === 'signup' && (
           <div>
-            <label className="block text-[11px] uppercase tracking-[0.16em] text-[#292929]/75 mb-1">
+            <label htmlFor="vv-auth-name" className="block text-[11px] uppercase tracking-[0.16em] text-[#292929]/75 mb-1">
               Full Name *
             </label>
             <input
+              id="vv-auth-name"
               type="text"
               required
               maxLength={100}
@@ -497,12 +498,13 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
         )}
 
         <div>
-          <label className="block text-[11px] uppercase tracking-[0.16em] text-[#292929]/75 mb-1">
+          <label htmlFor="vv-auth-email" className="block text-[11px] uppercase tracking-[0.16em] text-[#292929]/75 mb-1">
             Email Address *
           </label>
           <div className="relative">
             <Mail className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#292929]/75" />
             <input
+              id="vv-auth-email"
               type="email"
               required
               autoComplete="email"
@@ -517,7 +519,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
 
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="block text-[11px] uppercase tracking-[0.16em] text-[#292929]/75">
+            <label htmlFor="vv-auth-password" className="block text-[11px] uppercase tracking-[0.16em] text-[#292929]/75">
               Password *
             </label>
             {mode === 'signin' && (
@@ -534,6 +536,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
           <div className="relative">
             <Lock className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#292929]/75" />
             <input
+              id="vv-auth-password"
               type={showPassword ? 'text' : 'password'}
               required
               minLength={6}

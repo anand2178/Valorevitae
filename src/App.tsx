@@ -8,6 +8,7 @@ import {
   INITIAL_COUPONS,
   INITIAL_PRODUCTS,
   isMembershipActive,
+  LEGACY_PRODUCT_SLUGS,
   MAX_ITEM_QUANTITY,
   MAX_ORDER_DISTINCT_ITEMS,
   optimizeLocalImageUrl,
@@ -191,8 +192,9 @@ export default function App() {
   });
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(() => {
     if (typeof window !== 'undefined' && window.location.pathname.startsWith('/products/')) {
-      const slug = window.location.pathname.replace(/^\/products\//, '').replace(/\/+$/, '');
-      return INITIAL_PRODUCTS.find((p) => p.slug === slug || p.id === slug) || null;
+      const rawSlug = window.location.pathname.replace(/^\/products\//, '').replace(/\/+$/, '');
+      const slug = LEGACY_PRODUCT_SLUGS[rawSlug] || rawSlug;
+      return INITIAL_PRODUCTS.find((p) => p.slug === slug || p.id === rawSlug) || null;
     }
     return null;
   });
@@ -337,6 +339,9 @@ export default function App() {
                 : normalized.colors;
               normalized = {
                 ...normalized,
+                slug: normalized.slug && LEGACY_PRODUCT_SLUGS[normalized.slug]
+                  ? LEGACY_PRODUCT_SLUGS[normalized.slug]
+                  : normalized.slug,
                 images: optimizedImages,
                 colors: optimizedColors,
               };
@@ -402,6 +407,8 @@ export default function App() {
               typeof remote.membershipBirthdayVoucherAmount === 'number'
                 ? remote.membershipBirthdayVoucherAmount
                 : DEFAULT_SETTINGS.membershipBirthdayVoucherAmount,
+            upiId: typeof remote.upiId === 'string' ? remote.upiId : DEFAULT_SETTINGS.upiId,
+            upiQrUrl: typeof remote.upiQrUrl === 'string' ? remote.upiQrUrl : DEFAULT_SETTINGS.upiQrUrl,
             membershipGuaranteeDays:
               typeof remote.membershipGuaranteeDays === 'number'
                 ? remote.membershipGuaranteeDays
@@ -511,7 +518,7 @@ export default function App() {
         home: 'VALOREVITAE — Luxury Menswear & Womenswear',
         shop: 'Complete Collection — Luxury Menswear & Womenswear | VALOREVITAE',
         men: "Men's Collection — VALOREVITAE",
-        'women-exclusive': 'Woman Exclusive · Coming Soon — VALOREVITAE',
+        'women-exclusive': "Women's Exclusive Collection — VALOREVITAE",
         'new-arrivals': 'New Arrivals — VALOREVITAE',
         collections: 'Signature Collection — VALOREVITAE',
         product: 'Collection Piece — VALOREVITAE',
@@ -1362,6 +1369,31 @@ export default function App() {
     }
   };
 
+  const handleSubmitOrderUtr = async (order: Order, utr: string): Promise<Order> => {
+    const cleanUtr = utr.trim().replace(/\s+/g, '').slice(0, 40);
+    if (!cleanUtr || cleanUtr.length < 6) {
+      throw new Error('Please enter a valid UTR / transaction reference (at least 6 characters).');
+    }
+    const existingBase = (order.paymentReference || '').split(' · UTR ')[0].trim();
+    const nextReference = (existingBase ? `${existingBase} · UTR ${cleanUtr}` : `UTR ${cleanUtr}`).slice(0, 120);
+    const now = new Date().toISOString();
+    try {
+      const { db, doc, updateDoc } = await getFirebaseDb();
+      await updateDoc(doc(db, 'orders', order.id), {
+        paymentReference: nextReference,
+        updatedAt: now,
+      });
+      const updatedOrder: Order = { ...order, paymentReference: nextReference, updatedAt: now };
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? updatedOrder : o)));
+      showToast('UTR reference submitted for verification');
+      return updatedOrder;
+    } catch (err) {
+      console.error('UTR submission error:', err);
+      logFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
+      throw new Error("We couldn't save your UTR reference right now. Please message it to us on WhatsApp.");
+    }
+  };
+
   const handleCancelOrder = async (orderId: string) => {
     try {
       const { db, doc, updateDoc } = await getFirebaseDb();
@@ -1612,12 +1644,93 @@ export default function App() {
     if (patch.estimatedDelivery !== undefined) {
       cleanPatch.estimatedDelivery = patch.estimatedDelivery.slice(0, 60);
     }
+
+    const nextPaymentStatus = patch.paymentStatus ?? order.paymentStatus;
+    const nextOrderStatus = patch.orderStatus ?? order.orderStatus;
+    const shouldDeductStock =
+      !order.stockDeducted &&
+      (nextPaymentStatus === 'paid' || nextOrderStatus === 'confirmed');
+
     try {
-      const { db, doc, updateDoc } = await getFirebaseDb();
-      await updateDoc(doc(db, 'orders', order.id), cleanPatch);
-      const updated = { ...order, ...cleanPatch };
-      setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
-      showToast(`Updated order ${order.id}`);
+      const { db, doc, runTransaction } = await getFirebaseDb();
+      const productPatches = new Map<string, Product>();
+
+      const updatedOrder = await runTransaction(db, async (tx) => {
+        const orderRef = doc(db, 'orders', order.id);
+        const orderSnap = await tx.get(orderRef);
+        const serverOrder = orderSnap.exists() ? (orderSnap.data() as Order) : order;
+        const doDeduct = shouldDeductStock && !serverOrder.stockDeducted;
+
+        if (doDeduct && Array.isArray(order.items) && order.items.length > 0) {
+          // Read all unique product documents before any writes
+          const uniqueProductIds = Array.from(new Set(order.items.map((i) => i.productId)));
+          const productMap = new Map<string, Product>();
+          for (const pid of uniqueProductIds) {
+            const pRef = doc(db, 'products', pid);
+            const pSnap = await tx.get(pRef);
+            if (pSnap.exists()) {
+              productMap.set(pid, pSnap.data() as Product);
+            }
+          }
+
+          for (const item of order.items) {
+            const currentProd = productMap.get(item.productId);
+            if (!currentProd) continue;
+            const qty = Math.max(0, Math.round(Number(item.quantity) || 0));
+            if (qty <= 0) continue;
+
+            if (currentProd.sizeStock && typeof currentProd.sizeStock === 'object') {
+              const nextSizeStock: Record<string, number> = { ...currentProd.sizeStock };
+              if (typeof nextSizeStock[item.size] === 'number') {
+                nextSizeStock[item.size] = Math.max(0, nextSizeStock[item.size] - qty);
+              }
+              const nextTotalStock = Object.values(nextSizeStock).reduce(
+                (sum, val) => sum + (typeof val === 'number' ? Math.max(0, val) : 0),
+                0
+              );
+              const nextProd: Product = {
+                ...currentProd,
+                sizeStock: nextSizeStock,
+                stock: nextTotalStock,
+                updatedAt: now,
+              };
+              productMap.set(item.productId, nextProd);
+              productPatches.set(item.productId, nextProd);
+            } else {
+              const nextProd: Product = {
+                ...currentProd,
+                stock: Math.max(0, (currentProd.stock || 0) - qty),
+                updatedAt: now,
+              };
+              productMap.set(item.productId, nextProd);
+              productPatches.set(item.productId, nextProd);
+            }
+          }
+
+          for (const [pid, nextProd] of productPatches.entries()) {
+            tx.update(doc(db, 'products', pid), {
+              stock: nextProd.stock,
+              ...(nextProd.sizeStock ? { sizeStock: nextProd.sizeStock } : {}),
+              updatedAt: now,
+            });
+          }
+
+          cleanPatch.stockDeducted = true;
+        }
+
+        tx.update(orderRef, cleanPatch);
+        return { ...order, ...cleanPatch };
+      });
+
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? updatedOrder : o)));
+      if (productPatches.size > 0) {
+        setProducts((prev) =>
+          prev.map((p) => productPatches.get(p.id) || p)
+        );
+        showToast(`Updated order ${order.id} & deducted product stock`);
+      } else {
+        showToast(`Updated order ${order.id}`);
+      }
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
     }
@@ -2002,6 +2115,7 @@ export default function App() {
             appliedCoupon={appliedCoupon}
             onSignIn={handleSignIn}
             onPlaceOrder={handlePlaceOrder}
+            onSubmitOrderUtr={handleSubmitOrderUtr}
             onContinueShopping={() => navigate('shop')}
             onViewOrders={() => navigate('account')}
             onOpenMembership={() => navigate('membership')}

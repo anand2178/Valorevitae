@@ -253,6 +253,7 @@ export function CartDrawer({
                 <form onSubmit={handleApply} className="flex gap-2">
                   <input
                     type="text"
+                    aria-label="Coupon code"
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value)}
                     placeholder="Enter coupon code"

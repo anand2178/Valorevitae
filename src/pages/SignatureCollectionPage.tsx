@@ -18,7 +18,7 @@ interface SignatureCollectionPageProps {
   onGoToNewsletter?: () => void;
 }
 
-type SignatureTab = 'mens-exclusive' | 'woman-exclusive';
+type SignatureTab = 'mens-exclusive' | 'womens-exclusive';
 
 export function SignatureCollectionPage({
   products,
@@ -114,23 +114,23 @@ export function SignatureCollectionPage({
                 : 'border-[#111111]/25 bg-transparent text-[#111111] hover:border-[#111111]'
             }`}
           >
-            Mens Exclusive Collection
+            Men&apos;s Exclusive Collection
           </button>
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === 'woman-exclusive'}
+            aria-selected={activeTab === 'womens-exclusive'}
             onClick={() => {
-              setActiveTab('woman-exclusive');
+              setActiveTab('womens-exclusive');
               setSelectedSize('ALL');
             }}
             className={`border px-6 py-3 text-xs uppercase tracking-[0.18em] font-medium cursor-pointer luxury-transition ${
-              activeTab === 'woman-exclusive'
+              activeTab === 'womens-exclusive'
                 ? 'border-[#111111] bg-[#111111] text-[#D4B77E]'
                 : 'border-[#111111]/25 bg-transparent text-[#111111] hover:border-[#111111]'
             }`}
           >
-            Woman Exclusive Collection
+            Women&apos;s Exclusive Collection
           </button>
         </div>
 
@@ -213,8 +213,8 @@ export function SignatureCollectionPage({
           <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/40 px-6">
             <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium mb-2">
               {activeTab === 'mens-exclusive'
-                ? 'Mens Exclusive Collection'
-                : 'Woman Exclusive Collection'}
+                ? "Men's Exclusive Collection"
+                : "Women's Exclusive Collection"}
             </p>
             <h2 className="font-editorial text-3xl font-medium">
               No pieces match your current filter

@@ -82,6 +82,7 @@
         "courierName": { "type": "string", "maxLength": 80 },
         "trackingNumber": { "type": "string", "maxLength": 80 },
         "estimatedDelivery": { "type": "string", "maxLength": 60 },
+        "stockDeducted": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -167,6 +168,8 @@
         "standardShippingFee": { "type": "number" },
         "freeShippingThreshold": { "type": "number" },
         "codEnabled": { "type": "boolean" },
+        "upiId": { "type": "string", "maxLength": 100 },
+        "upiQrUrl": { "type": "string", "maxLength": 500 },
         "membershipPrice": { "type": "number" },
         "membershipDiscountPercent": { "type": "number" },
         "membershipDurationMonths": { "type": "number" },

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Crown, Lock, MapPin } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Crown, Lock, Mail, MapPin, MessageCircle, QrCode } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { User } from 'firebase/auth';
 import {
   calculateCartPrivilegeSavings,
@@ -53,6 +54,7 @@ interface CheckoutPageProps {
     paymentReference?: string;
     saveAddress?: boolean;
   }) => Promise<Order>;
+  onSubmitOrderUtr: (order: Order, utr: string) => Promise<Order>;
   onContinueShopping: () => void;
   onViewOrders: () => void;
   onOpenMembership: () => void;
@@ -67,6 +69,7 @@ export function CheckoutPage({
   appliedCoupon,
   onSignIn,
   onPlaceOrder,
+  onSubmitOrderUtr,
   onContinueShopping,
   onViewOrders,
   onOpenMembership,
@@ -88,6 +91,12 @@ export function CheckoutPage({
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<CheckoutFieldErrors>({});
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const [showUtrForm, setShowUtrForm] = useState(false);
+  const [utrInput, setUtrInput] = useState('');
+  const [utrSaving, setUtrSaving] = useState(false);
+  const [utrError, setUtrError] = useState<string | null>(null);
+  const [utrSaved, setUtrSaved] = useState(false);
+  const [copiedField, setCopiedField] = useState<'upi' | 'orderId' | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -261,8 +270,88 @@ export function CheckoutPage({
   };
 
   if (confirmedOrder) {
+    const merchantUpiId = (settings.upiId || '').trim();
+    const merchantQrUrl = (settings.upiQrUrl || '').trim();
+    const isUpiOrder = confirmedOrder.paymentMethod === 'upi';
+    const upiPayUri = merchantUpiId
+      ? `upi://pay?pa=${encodeURIComponent(merchantUpiId)}&pn=${encodeURIComponent(
+          'VALOREVITAE'
+        )}&am=${encodeURIComponent(
+          String(confirmedOrder.total)
+        )}&cu=INR&tn=${encodeURIComponent(confirmedOrder.id)}`
+      : '';
+    const adminWaDigits = (settings.whatsappNumber || '').replace(/[^\d]/g, '');
+    const customerEmail = confirmedOrder.email;
+    const itemSummary = confirmedOrder.items
+      .map((i) => `${i.name} (${i.size}, x${i.quantity})`)
+      .join(', ');
+    const orderMessage = [
+      `Hello VALOREVITAE,`,
+      `Order ID: ${confirmedOrder.id}`,
+      `Customer: ${confirmedOrder.customerName} (${confirmedOrder.phone})`,
+      `Items: ${itemSummary}`,
+      `Total: ${formatINR(confirmedOrder.total)}`,
+      `Payment: ${formatPaymentMethod(confirmedOrder.paymentMethod)} (${confirmedOrder.paymentStatus.toUpperCase()})`,
+      confirmedOrder.paymentReference ? `Ref: ${confirmedOrder.paymentReference}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    const waNotifyUrl = adminWaDigits
+      ? `https://wa.me/${adminWaDigits}?text=${encodeURIComponent(orderMessage)}`
+      : '';
+    const customerMailtoUrl = `mailto:${encodeURIComponent(
+      customerEmail
+    )}?subject=${encodeURIComponent(
+      `VALOREVITAE Order Confirmation — ${confirmedOrder.id}`
+    )}&body=${encodeURIComponent(
+      `${orderMessage}\n\nThank you for shopping with VALOREVITAE. Your payment will be confirmed after verification.`
+    )}`;
+    const adminMailtoUrl = settings.businessEmail
+      ? `mailto:${encodeURIComponent(
+          settings.businessEmail
+        )}?subject=${encodeURIComponent(
+          `New Order Placed — ${confirmedOrder.id} (${formatINR(confirmedOrder.total)})`
+        )}&body=${encodeURIComponent(orderMessage)}`
+      : '';
+
+    const copyText = async (value: string, field: 'upi' | 'orderId') => {
+      try {
+        await navigator.clipboard.writeText(value);
+        setCopiedField(field);
+        window.setTimeout(() => setCopiedField(null), 1800);
+      } catch {
+        // clipboard unavailable
+      }
+    };
+
+    const handleUtrSubmit = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setUtrError(null);
+      const cleanUtr = utrInput.trim().replace(/\s+/g, '');
+      if (cleanUtr.length < 6 || cleanUtr.length > 40) {
+        setUtrError('Please enter a valid UTR / transaction reference (6–40 characters).');
+        return;
+      }
+      setUtrSaving(true);
+      try {
+        const updatedOrder = await onSubmitOrderUtr(confirmedOrder, cleanUtr);
+        setConfirmedOrder(updatedOrder);
+        setUtrSaved(true);
+        setShowUtrForm(false);
+        setUtrInput('');
+      } catch (err) {
+        setUtrError(
+          err instanceof Error
+            ? err.message
+            : "We couldn't save your UTR reference. Please share it on WhatsApp."
+        );
+      } finally {
+        setUtrSaving(false);
+      }
+    };
+
     return (
-      <div className="mx-auto max-w-2xl px-6 py-20 pb-28 text-center">
+      <div className="mx-auto max-w-2xl px-6 py-16 pb-28 text-center">
         <CheckCircle2 className="mx-auto h-12 w-12 text-[#6E5221] mb-4" />
         <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
           Order Recorded
@@ -280,6 +369,139 @@ export function CheckoutPage({
           Payment status: <strong>{confirmedOrder.paymentStatus.toUpperCase()}</strong> ({formatPaymentMethod(confirmedOrder.paymentMethod)}
           {confirmedOrder.paymentReference ? ` · ${confirmedOrder.paymentReference}` : ''}). Orders remain Pending until verified.
         </p>
+
+        {/* UPI Payment Instructions, QR Code & UTR Submission */}
+        {isUpiOrder && (
+          <div className="mt-8 border border-[#C5A46D] bg-[#111111] text-[#F6F2EA] p-6 sm:p-8 text-left space-y-5">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#D4B77E]">
+              <QrCode className="h-4 w-4 shrink-0" />
+              Complete Your UPI Payment
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center gap-6">
+              <div className="bg-[#F6F2EA] p-3 shrink-0">
+                {merchantQrUrl ? (
+                  <img
+                    src={merchantQrUrl}
+                    alt={`VALOREVITAE UPI QR code for order ${confirmedOrder.id}`}
+                    className="h-40 w-40 object-contain"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : upiPayUri ? (
+                  <QRCodeSVG
+                    value={upiPayUri}
+                    size={160}
+                    bgColor="#F6F2EA"
+                    fgColor="#111111"
+                    level="M"
+                  />
+                ) : (
+                  <div className="h-40 w-40 flex items-center justify-center text-center text-xs text-[#111111] px-2">
+                    UPI QR is being configured. Message us on WhatsApp to receive the payment QR.
+                  </div>
+                )}
+              </div>
+
+              <div className="flex-1 w-full space-y-3 text-sm tabular-nums">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.14em] text-[#D4B77E]">
+                    Exact Amount to Pay
+                  </p>
+                  <p className="font-editorial text-3xl font-medium text-[#F6F2EA]">
+                    {formatINR(confirmedOrder.total)}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs uppercase tracking-[0.14em] text-[#D4B77E]">
+                    Merchant UPI ID
+                  </p>
+                  <div className="mt-1 flex items-center justify-between gap-2 border border-[#F6F2EA]/20 bg-[#181818] px-3 py-2">
+                    <span className="text-xs sm:text-sm break-all">
+                      {merchantUpiId || 'Will be shared on WhatsApp'}
+                    </span>
+                    {merchantUpiId && (
+                      <button
+                        type="button"
+                        onClick={() => copyText(merchantUpiId, 'upi')}
+                        className="inline-flex items-center gap-1 text-xs text-[#D4B77E] hover:text-[#F6F2EA] cursor-pointer shrink-0"
+                        aria-label="Copy Merchant UPI ID"
+                      >
+                        {copiedField === 'upi' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                        {copiedField === 'upi' ? 'Copied' : 'Copy'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-xs uppercase tracking-[0.14em] text-[#D4B77E]">
+                    Payment Note (Enter Order ID)
+                  </p>
+                  <div className="mt-1 flex items-center justify-between gap-2 border border-[#F6F2EA]/20 bg-[#181818] px-3 py-2">
+                    <span className="text-xs sm:text-sm font-medium">{confirmedOrder.id}</span>
+                    <button
+                      type="button"
+                      onClick={() => copyText(confirmedOrder.id, 'orderId')}
+                      className="inline-flex items-center gap-1 text-xs text-[#D4B77E] hover:text-[#F6F2EA] cursor-pointer shrink-0"
+                      aria-label="Copy Order ID for payment note"
+                    >
+                      {copiedField === 'orderId' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedField === 'orderId' ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {utrSaved ? (
+              <div className="border border-[#C5A46D]/60 bg-[#181818] px-4 py-3 text-xs text-[#D4B77E]">
+                Thank you — your UTR reference has been recorded. We will verify your payment and confirm your order on WhatsApp shortly.
+              </div>
+            ) : !showUtrForm ? (
+              <button
+                type="button"
+                onClick={() => setShowUtrForm(true)}
+                className="w-full bg-[#C5A46D] py-3 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
+              >
+                I have paid
+              </button>
+            ) : (
+              <form onSubmit={handleUtrSubmit} className="space-y-3 border-t border-[#F6F2EA]/15 pt-4">
+                <label
+                  htmlFor="vv-postorder-utr"
+                  className="block text-xs uppercase tracking-[0.14em] text-[#D4B77E]"
+                >
+                  Enter 12-Digit UTR / Transaction Reference *
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    id="vv-postorder-utr"
+                    type="text"
+                    required
+                    maxLength={40}
+                    value={utrInput}
+                    onChange={(e) => setUtrInput(e.target.value)}
+                    placeholder="e.g. 432198765432"
+                    className="flex-1 box-border border border-[#F6F2EA]/30 bg-[#181818] px-3.5 py-2.5 text-sm text-[#F6F2EA] placeholder:text-[#F6F2EA]/50 focus:outline-none focus:border-[#D4B77E]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={utrSaving}
+                    className="bg-[#C5A46D] px-6 py-2.5 text-xs uppercase tracking-[0.18em] font-semibold text-[#111111] hover:bg-[#F6F2EA] disabled:opacity-60 cursor-pointer luxury-transition whitespace-nowrap"
+                  >
+                    {utrSaving ? 'Saving...' : 'Submit UTR'}
+                  </button>
+                </div>
+                {utrError && (
+                  <p className="text-xs text-red-400" role="alert">
+                    {utrError}
+                  </p>
+                )}
+              </form>
+            )}
+          </div>
+        )}
 
         <div className="mt-8 border border-[#111111]/15 bg-[#ECE6DA]/50 p-6 text-left text-sm space-y-2 tabular-nums">
           <div className="flex justify-between">
@@ -306,6 +528,37 @@ export function CheckoutPage({
             <span>Total</span>
             <span>{formatINR(confirmedOrder.total)}</span>
           </div>
+        </div>
+
+        {/* Customer confirmation & admin notification links */}
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {waNotifyUrl && (
+            <a
+              href={waNotifyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 border border-[#111111] bg-[#ECE6DA] px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] luxury-transition"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              Send Confirmation on WhatsApp
+            </a>
+          )}
+          <a
+            href={customerMailtoUrl}
+            className="inline-flex items-center gap-2 border border-[#111111]/30 px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:border-[#111111] luxury-transition"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            Email Order Summary
+          </a>
+          {adminMailtoUrl && (
+            <a
+              href={adminMailtoUrl}
+              className="inline-flex items-center gap-2 border border-[#111111]/30 px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:border-[#111111] luxury-transition"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              Notify Store Admin
+            </a>
+          )}
         </div>
 
         <div className="mt-8 flex flex-wrap justify-center gap-4">
@@ -411,10 +664,11 @@ export function CheckoutPage({
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="min-w-0">
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
+                  <label htmlFor="vv-co-name" className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                     Full Name *
                   </label>
                   <input
+                    id="vv-co-name"
                     required
                     maxLength={120}
                     value={customerName}
@@ -432,10 +686,11 @@ export function CheckoutPage({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
+                  <label htmlFor="vv-co-phone" className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                     Phone Number *
                   </label>
                   <input
+                    id="vv-co-phone"
                     required
                     type="tel"
                     inputMode="numeric"
@@ -457,10 +712,11 @@ export function CheckoutPage({
                 </div>
               </div>
               <div className="min-w-0">
-                <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
+                <label htmlFor="vv-co-email" className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                   Email Address *
                 </label>
                 <input
+                  id="vv-co-email"
                   required
                   type="email"
                   maxLength={200}
@@ -478,10 +734,11 @@ export function CheckoutPage({
                 )}
               </div>
               <div className="min-w-0">
-                <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
+                <label htmlFor="vv-co-address" className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                   Street Address *
                 </label>
                 <textarea
+                  id="vv-co-address"
                   required
                   rows={2}
                   maxLength={300}
@@ -501,10 +758,11 @@ export function CheckoutPage({
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="min-w-0">
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
+                  <label htmlFor="vv-co-city" className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                     City *
                   </label>
                   <input
+                    id="vv-co-city"
                     required
                     maxLength={80}
                     value={city}
@@ -522,10 +780,11 @@ export function CheckoutPage({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
+                  <label htmlFor="vv-co-state" className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                     State *
                   </label>
                   <select
+                    id="vv-co-state"
                     required
                     value={state}
                     onChange={(e) => {
@@ -549,10 +808,11 @@ export function CheckoutPage({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
+                  <label htmlFor="vv-co-pin" className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                     PIN Code *
                   </label>
                   <input
+                    id="vv-co-pin"
                     required
                     type="text"
                     inputMode="numeric"
@@ -574,10 +834,11 @@ export function CheckoutPage({
                 </div>
               </div>
               <div className="min-w-0">
-                <label className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
+                <label htmlFor="vv-co-instructions" className="block text-xs uppercase tracking-[0.12em] text-[#292929]/80 mb-1">
                   Delivery Instructions (Optional)
                 </label>
                 <input
+                  id="vv-co-instructions"
                   value={deliveryInstructions}
                   onChange={(e) => setDeliveryInstructions(e.target.value)}
                   placeholder="Landmark, preferred timing..."
