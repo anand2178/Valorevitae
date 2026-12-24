@@ -1,19 +1,32 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, CheckCircle2, Copy, Crown, Lock, Mail, MapPin, MessageCircle, QrCode } from 'lucide-react';
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Crown,
+  Lock,
+  Mail,
+  MapPin,
+  MessageCircle,
+  QrCode,
+  Tag,
+  Truck,
+} from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { User } from 'firebase/auth';
 import {
-  calculateCartPrivilegeSavings,
   formatINR,
   formatPaymentMethod,
   INDIAN_STATES,
   MAX_ORDER_DISTINCT_ITEMS,
 } from '../data/seed';
+import { calculateCartTotals } from '../lib/commerce';
 import {
   CartItem,
   Coupon,
   Order,
   PaymentMethod,
+  Product,
   SavedAddress,
   SiteSettings,
 } from '../types';
@@ -36,11 +49,15 @@ interface CheckoutFieldErrors {
 interface CheckoutPageProps {
   user: User | null;
   items: CartItem[];
+  products: Product[];
   savedAddresses: SavedAddress[];
   isMember: boolean;
   settings: SiteSettings;
   appliedCoupon: Coupon | null;
   onSignIn: () => Promise<void>;
+  onContinueAsGuest: () => Promise<void>;
+  onLinkGoogleAccount: () => Promise<void>;
+  onTrackOrder: (orderId: string) => void;
   onPlaceOrder: (payload: {
     customerName: string;
     phone: string;
@@ -63,11 +80,15 @@ interface CheckoutPageProps {
 export function CheckoutPage({
   user,
   items,
+  products,
   savedAddresses,
   isMember,
   settings,
   appliedCoupon,
   onSignIn,
+  onContinueAsGuest,
+  onLinkGoogleAccount,
+  onTrackOrder,
   onPlaceOrder,
   onSubmitOrderUtr,
   onContinueShopping,
@@ -97,6 +118,10 @@ export function CheckoutPage({
   const [utrError, setUtrError] = useState<string | null>(null);
   const [utrSaved, setUtrSaved] = useState(false);
   const [copiedField, setCopiedField] = useState<'upi' | 'orderId' | null>(null);
+  const [guestLoading, setGuestLoading] = useState(false);
+  const [guestError, setGuestError] = useState<string | null>(null);
+  const [linkLoading, setLinkLoading] = useState(false);
+  const [linkMsg, setLinkMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -139,35 +164,23 @@ export function CheckoutPage({
     setError(null);
   };
 
-  const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
-  const eligibleSubtotal = items
-    .filter((i) => i.membershipEligible)
-    .reduce((s, i) => s + i.price * i.quantity, 0);
-  const membershipDiscount = isMember
-    ? Math.round(eligibleSubtotal * (settings.membershipDiscountPercent / 100))
-    : 0;
-  const couponEligible = Boolean(
-    appliedCoupon &&
-      appliedCoupon.active &&
-      (!isMember || appliedCoupon.stackableWithMembership) &&
-      subtotal >= appliedCoupon.minOrderAmount
-  );
-  const couponDiscount =
-    couponEligible && appliedCoupon
-      ? Math.round(subtotal * (appliedCoupon.discountPercent / 100))
-      : 0;
-  const shippingFee =
-    items.length === 0
-      ? 0
-      : isMember || subtotal >= settings.freeShippingThreshold
-      ? 0
-      : settings.standardShippingFee;
-  const total = Math.max(0, subtotal - membershipDiscount - couponDiscount + shippingFee);
+  const totals = calculateCartTotals(items, products, settings, isMember, appliedCoupon);
+  const {
+    subtotal,
+    membershipDiscount,
+    bundleDiscount,
+    bundleUnitsNeeded,
+    couponEligible,
+    couponDiscount,
+    shippingFee,
+    amountForFreeDelivery,
+    freeDeliveryProgress,
+    total,
+    potentialPrivilegeSavings,
+  } = totals;
   const exceedsItemLimit = items.length > MAX_ORDER_DISTINCT_ITEMS;
-  const potentialPrivilegeSavings =
-    !isMember && items.length > 0
-      ? calculateCartPrivilegeSavings(items, settings).totalSavings
-      : 0;
+  const bundleRule = settings.bundleRule;
+  const isGuestUser = Boolean(user?.isAnonymous);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -514,6 +527,12 @@ export function CheckoutPage({
               <span>−{formatINR(confirmedOrder.membershipDiscount)}</span>
             </div>
           )}
+          {Boolean(confirmedOrder.bundleDiscount && confirmedOrder.bundleDiscount > 0) && (
+            <div className="flex justify-between text-[#6E5221]">
+              <span>Bundle Deal</span>
+              <span>−{formatINR(confirmedOrder.bundleDiscount || 0)}</span>
+            </div>
+          )}
           {confirmedOrder.couponDiscount > 0 && (
             <div className="flex justify-between text-[#6E5221]">
               <span>Coupon ({confirmedOrder.couponCode})</span>
@@ -561,13 +580,72 @@ export function CheckoutPage({
           )}
         </div>
 
+        {/* Post-order guest account upgrade prompt */}
+        {(confirmedOrder.isGuest || user?.isAnonymous) && (
+          <div className="mt-8 border border-[#C5A46D]/60 bg-[#ECE6DA]/70 p-6 text-left space-y-3">
+            <p className="text-xs uppercase tracking-[0.18em] text-[#6E5221] font-medium">
+              Optional · Save Your Order History
+            </p>
+            <h2 className="font-editorial text-2xl font-medium text-[#111111]">
+              Create an account to track orders
+            </h2>
+            <p className="text-xs text-[#292929]/80 leading-relaxed">
+              Link Google to save order <strong>{confirmedOrder.id}</strong> under your account, or use your Order ID and mobile number anytime on our Track Order page.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              {user?.isAnonymous && (
+                <button
+                  type="button"
+                  disabled={linkLoading}
+                  onClick={async () => {
+                    setLinkLoading(true);
+                    setLinkMsg(null);
+                    try {
+                      await onLinkGoogleAccount();
+                      setLinkMsg('Account created and linked to this order!');
+                    } catch (err) {
+                      setLinkMsg(
+                        err instanceof Error
+                          ? err.message
+                          : 'Could not link account right now. You can still track using your Order ID and phone number.'
+                      );
+                    } finally {
+                      setLinkLoading(false);
+                    }
+                  }}
+                  className="bg-[#111111] px-5 py-2.5 text-xs uppercase tracking-[0.16em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+                >
+                  {linkLoading ? 'Linking...' : 'Continue with Google'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onTrackOrder(confirmedOrder.id)}
+                className="border border-[#111111] px-5 py-2.5 text-xs uppercase tracking-[0.16em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+              >
+                Track This Order
+              </button>
+            </div>
+            {linkMsg && <p className="text-xs text-[#6E5221]">{linkMsg}</p>}
+          </div>
+        )}
+
         <div className="mt-8 flex flex-wrap justify-center gap-4">
-          <button
-            onClick={onViewOrders}
-            className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
-          >
-            View My Orders
-          </button>
+          {user && !user.isAnonymous ? (
+            <button
+              onClick={onViewOrders}
+              className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
+            >
+              View My Orders
+            </button>
+          ) : (
+            <button
+              onClick={() => onTrackOrder(confirmedOrder.id)}
+              className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
+            >
+              Track Order
+            </button>
+          )}
           <button
             onClick={onContinueShopping}
             className="border border-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
@@ -596,17 +674,48 @@ export function CheckoutPage({
       </div>
 
       {!user ? (
-        <div className="max-w-lg border border-[#111111]/15 bg-[#ECE6DA]/50 p-8 space-y-4">
-          <p className="font-editorial text-2xl">Sign in to proceed</p>
-          <p className="text-sm text-[#292929]/75">
-            Sign in with Google or Email &amp; Password to securely link your order history, Privilege Membership discounts, and tracking updates to your account.
-          </p>
-          <button
-            onClick={onSignIn}
-            className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
-          >
-            Sign In to Continue
-          </button>
+        <div className="max-w-xl border border-[#111111]/15 bg-[#ECE6DA]/50 p-6 sm:p-8 space-y-5">
+          <div>
+            <p className="font-editorial text-3xl font-medium">How would you like to check out?</p>
+            <p className="mt-2 text-sm text-[#292929]/80 leading-relaxed">
+              Check out quickly as a guest without creating an account, or sign in with Google to save addresses and view order history automatically.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              type="button"
+              disabled={guestLoading}
+              onClick={async () => {
+                setGuestLoading(true);
+                setGuestError(null);
+                try {
+                  await onContinueAsGuest();
+                } catch (err) {
+                  console.error('Guest sign-in failed:', err);
+                  setGuestError(
+                    'Guest checkout is temporarily unavailable. Please sign in with Google or message us on WhatsApp.'
+                  );
+                } finally {
+                  setGuestLoading(false);
+                }
+              }}
+              className="flex-1 bg-[#111111] px-6 py-3.5 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+            >
+              {guestLoading ? 'Starting...' : 'Continue as Guest'}
+            </button>
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="flex-1 border border-[#111111] px-6 py-3.5 text-xs uppercase tracking-[0.2em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+            >
+              Sign In with Google / Email
+            </button>
+          </div>
+          {guestError && (
+            <p className="text-xs text-red-700" role="alert">
+              {guestError}
+            </p>
+          )}
         </div>
       ) : items.length === 0 ? (
         <div className="py-16 text-center space-y-4">
@@ -847,7 +956,7 @@ export function CheckoutPage({
                 />
               </div>
 
-              {!selectedAddressId && (
+              {!isGuestUser && !selectedAddressId && (
                 <label className="flex items-center gap-2.5 text-xs text-[#292929]/80 cursor-pointer pt-1">
                   <input
                     type="checkbox"
@@ -891,12 +1000,57 @@ export function CheckoutPage({
           <div className="lg:col-span-5 min-w-0">
             <div className="border border-[#111111]/15 bg-[#ECE6DA]/50 p-5 sm:p-8 space-y-5 lg:sticky lg:top-28 box-border">
               <h2 className="font-editorial text-2xl font-medium">Order Summary</h2>
-              {user && !isMember && potentialPrivilegeSavings > 0 && (
+
+              {/* Free Delivery Bar */}
+              <div className="border border-[#111111]/12 bg-white/60 px-3.5 py-2.5 space-y-1.5">
+                <div className="flex items-center gap-2 text-xs text-[#111111]">
+                  <Truck className="h-3.5 w-3.5 text-[#6E5221] shrink-0" />
+                  {isMember ? (
+                    <span>Free delivery active with Privilege Club.</span>
+                  ) : amountForFreeDelivery === 0 ? (
+                    <span className="font-medium text-[#6E5221]">
+                      Free delivery unlocked!
+                    </span>
+                  ) : (
+                    <span>
+                      Add <strong>{formatINR(amountForFreeDelivery)}</strong> more for free delivery.
+                    </span>
+                  )}
+                </div>
+                <div className="h-1.5 w-full bg-[#111111]/12 overflow-hidden">
+                  <div
+                    className="h-full bg-[#6E5221] transition-all duration-300"
+                    style={{ width: `${freeDeliveryProgress}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Bundle Deal notice */}
+              {bundleRule?.enabled && bundleRule.discountPerItem > 0 && (
+                <div className="border border-[#C5A46D]/45 bg-white/60 px-3.5 py-2 flex items-start gap-2 text-xs text-[#292929]">
+                  <Tag className="h-3.5 w-3.5 text-[#6E5221] shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-medium text-[#111111]">{bundleRule.label}</span>
+                    {bundleDiscount > 0 ? (
+                      <span className="block text-[#6E5221]">
+                        Bundle applied — saving {formatINR(bundleDiscount)}!
+                      </span>
+                    ) : bundleUnitsNeeded > 0 ? (
+                      <span className="block text-[#292929]/75">
+                        Add {bundleUnitsNeeded} more eligible{' '}
+                        {bundleUnitsNeeded === 1 ? 'item' : 'items'} to unlock this deal.
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              )}
+
+              {!isMember && potentialPrivilegeSavings > 0 && (
                 <div className="border border-[#C5A46D] bg-[#111111] px-4 py-3.5 text-[#F6F2EA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-2.5 min-w-0">
                     <Crown className="h-4 w-4 text-[#D4B77E] shrink-0 mt-0.5" />
                     <p className="text-xs leading-snug">
-                      Add the Privilege Club for Rs {settings.membershipPrice} and save Rs {potentialPrivilegeSavings} on this order.
+                      Join the Privilege Club for ₹{settings.membershipPrice} and save ₹{potentialPrivilegeSavings} on this order
                     </p>
                   </div>
                   <button
@@ -947,6 +1101,12 @@ export function CheckoutPage({
                       Privilege ({settings.membershipDiscountPercent}%)
                     </span>
                     <span>−{formatINR(membershipDiscount)}</span>
+                  </div>
+                )}
+                {bundleDiscount > 0 && (
+                  <div className="flex justify-between text-[#6E5221]">
+                    <span>Bundle Deal</span>
+                    <span>−{formatINR(bundleDiscount)}</span>
                   </div>
                 )}
                 {appliedCoupon && !couponEligible && subtotal < appliedCoupon.minOrderAmount && (

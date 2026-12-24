@@ -5,7 +5,9 @@ import { AppRoute, SiteSettings } from '../types';
 
 interface WomenComingSoonPageProps {
   settings: SiteSettings;
-  onSubscribeWaitlist: (email: string) => Promise<void>;
+  onSubscribeWaitlist: (
+    email: string
+  ) => Promise<{ couponCode?: string; alreadyClaimed?: boolean } | void>;
   onNavigate: (route: AppRoute) => void;
 }
 
@@ -26,14 +28,17 @@ export function WomenComingSoonPage({
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [couponCode, setCouponCode] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
     setStatus('loading');
     setErrorMsg(null);
+    setCouponCode(null);
     try {
-      await onSubscribeWaitlist(email.trim());
+      const res = await onSubscribeWaitlist(email.trim());
+      if (res && res.couponCode) setCouponCode(res.couponCode);
       setEmail('');
       setStatus('success');
     } catch (err) {
@@ -122,9 +127,16 @@ export function WomenComingSoonPage({
               </p>
 
               {status === 'success' ? (
-                <div className="mt-5 flex items-center gap-2 text-sm text-[#C5A46D]">
-                  <Check className="h-4 w-4" />
-                  <span>You are registered on the Women&apos;s launch list.</span>
+                <div className="mt-5 space-y-2 text-sm text-[#C5A46D]">
+                  <div className="flex items-center gap-2">
+                    <Check className="h-4 w-4 shrink-0" />
+                    <span>You are registered on the Women&apos;s launch list.</span>
+                  </div>
+                  {couponCode && (
+                    <p className="text-xs text-[#F6F2EA]/85">
+                      Welcome gift — use code <strong className="text-[#D4B77E] tracking-[0.12em]">{couponCode}</strong> for {settings.newsletterDiscountPercent}% off your first order.
+                    </p>
+                  )}
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="mt-5 flex flex-col sm:flex-row gap-3">

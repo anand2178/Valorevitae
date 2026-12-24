@@ -112,7 +112,15 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                   onClick={() => onNavigate('about')}
                   className="hover:text-[#F6F2EA] cursor-pointer luxury-transition"
                 >
-                  About Us
+                  Our Story
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => onNavigate('track-order')}
+                  className="hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+                >
+                  Track Order
                 </button>
               </li>
               <li>

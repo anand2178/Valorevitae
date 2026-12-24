@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Crown, Heart, ShoppingBag } from 'lucide-react';
+import { Crown, Heart, ShoppingBag, Star } from 'lucide-react';
 import { formatINR } from '../data/seed';
 import { Product } from '../types';
 
@@ -12,6 +12,8 @@ interface ProductCardProps {
   onQuickAdd: (product: Product, size: string, color?: string) => void;
   onViewProduct: (product: Product) => void;
   onOpenMembership?: () => void;
+  averageRating?: number;
+  reviewCount?: number;
 }
 
 export function ProductCard({
@@ -23,6 +25,8 @@ export function ProductCard({
   onQuickAdd,
   onViewProduct,
   onOpenMembership,
+  averageRating,
+  reviewCount,
 }: ProductCardProps) {
   const isLockedForNonMember = Boolean(product.memberOnly && !isMember);
   const [activeColorIdx, setActiveColorIdx] = useState(0);
@@ -187,6 +191,14 @@ export function ProductCard({
         >
           {product.name}
         </button>
+
+        {typeof reviewCount === 'number' && reviewCount > 0 && typeof averageRating === 'number' && (
+          <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#292929]/80 tabular-nums">
+            <Star className="h-3 w-3 fill-[#C5A46D] text-[#C5A46D]" />
+            <span className="font-medium text-[#111111]">{averageRating.toFixed(1)}</span>
+            <span>({reviewCount})</span>
+          </div>
+        )}
 
         <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
           <div className="flex items-baseline gap-2">

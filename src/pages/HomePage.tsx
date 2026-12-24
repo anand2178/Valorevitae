@@ -42,7 +42,9 @@ interface HomePageProps {
   onQuickAdd: (product: Product, size: string, color?: string) => void;
   onViewProduct: (product: Product) => void;
   onNavigate: (route: AppRoute) => void;
-  onSubscribeNewsletter: (email: string) => Promise<void>;
+  onSubscribeNewsletter: (
+    email: string
+  ) => Promise<{ couponCode?: string; alreadyClaimed?: boolean } | void>;
 }
 
 const UPCOMING_MAISON_LINES = [
@@ -82,12 +84,16 @@ export function HomePage({
   const [email, setEmail] = useState('');
   const [subStatus, setSubStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [subErrorMsg, setSubErrorMsg] = useState<string | null>(null);
+  const [subCouponCode, setSubCouponCode] = useState<string | null>(null);
+  const [subAlreadyClaimed, setSubAlreadyClaimed] = useState(false);
+  const [copiedCoupon, setCopiedCoupon] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
   const [loadedSlides, setLoadedSlides] = useState<number[]>([0]);
   const [selectedUpcoming, setSelectedUpcoming] = useState<string | null>(null);
   const [waitlistEmail, setWaitlistEmail] = useState('');
   const [waitlistStatus, setWaitlistStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [waitlistErrorMsg, setWaitlistErrorMsg] = useState<string | null>(null);
+  const [waitlistCouponCode, setWaitlistCouponCode] = useState<string | null>(null);
   const [showMaterialDetails, setShowMaterialDetails] = useState(false);
 
   useEffect(() => {
@@ -113,8 +119,12 @@ export function HomePage({
     if (!email.trim()) return;
     setSubStatus('loading');
     setSubErrorMsg(null);
+    setSubCouponCode(null);
+    setSubAlreadyClaimed(false);
     try {
-      await onSubscribeNewsletter(email.trim());
+      const res = await onSubscribeNewsletter(email.trim());
+      if (res && res.couponCode) setSubCouponCode(res.couponCode);
+      if (res && res.alreadyClaimed) setSubAlreadyClaimed(true);
       setEmail('');
       setSubStatus('success');
     } catch (err) {
@@ -130,8 +140,10 @@ export function HomePage({
     if (!waitlistEmail.trim()) return;
     setWaitlistStatus('loading');
     setWaitlistErrorMsg(null);
+    setWaitlistCouponCode(null);
     try {
-      await onSubscribeNewsletter(waitlistEmail.trim());
+      const res = await onSubscribeNewsletter(waitlistEmail.trim());
+      if (res && res.couponCode) setWaitlistCouponCode(res.couponCode);
       setWaitlistEmail('');
       setWaitlistStatus('success');
     } catch (err) {
@@ -424,6 +436,11 @@ export function HomePage({
               {waitlistStatus === 'success' && (
                 <p className="mt-2.5 text-xs text-[#292929]">
                   You are registered for {selectedUpcoming} launch updates.
+                  {waitlistCouponCode ? (
+                    <>
+                      {' '}First-order code: <strong>{waitlistCouponCode}</strong> ({settings.newsletterDiscountPercent}% off).
+                    </>
+                  ) : null}
                 </p>
               )}
               {waitlistStatus === 'error' && (
@@ -659,10 +676,40 @@ export function HomePage({
               {subStatus === 'loading' ? 'Subscribing...' : 'Subscribe'}
             </button>
           </form>
-          {subStatus === 'success' && (
-            <p className="mt-3 text-xs text-[#292929]">
-              Thank you for entering the world of VALOREVITAE.
+          {settings.newsletterOfferEnabled && (
+            <p className="mt-2 text-xs uppercase tracking-[0.16em] text-[#6E5221] font-medium">
+              Get {settings.newsletterDiscountPercent}% off your first order upon signup
             </p>
+          )}
+          {subStatus === 'success' && (
+            <div className="mt-4 space-y-2">
+              <p className="text-xs text-[#292929]">
+                {subAlreadyClaimed
+                  ? 'You are already subscribed — check your inbox or previous code for your first-order offer.'
+                  : 'Thank you for entering the world of VALOREVITAE.'}
+              </p>
+              {subCouponCode && (
+                <div className="inline-flex flex-wrap items-center justify-center gap-3 border border-[#C5A46D] bg-[#111111] px-5 py-3 text-[#F6F2EA]">
+                  <span className="text-xs uppercase tracking-[0.14em] text-[#D4B77E]">
+                    Your {settings.newsletterDiscountPercent}% Off Code:
+                  </span>
+                  <strong className="text-sm tracking-[0.14em] tabular-nums">
+                    {subCouponCode}
+                  </strong>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(subCouponCode).catch(() => {});
+                      setCopiedCoupon(true);
+                      window.setTimeout(() => setCopiedCoupon(false), 1800);
+                    }}
+                    className="border border-[#D4B77E]/60 px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] text-[#D4B77E] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer"
+                  >
+                    {copiedCoupon ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+              )}
+            </div>
           )}
           {subStatus === 'error' && (
             <p className="mt-3 text-xs text-red-700">

@@ -15,7 +15,14 @@
         "description": { "type": "string", "maxLength": 2000 },
         "fabric": { "type": "string", "maxLength": 300 },
         "fit": { "type": "string", "maxLength": 200 },
+        "fitNote": { "type": "string", "maxLength": 500 },
         "care": { "type": "string", "maxLength": 300 },
+        "careInstructions": { "type": "string", "maxLength": 600 },
+        "modelHeight": { "type": "string", "maxLength": 40 },
+        "modelSize": { "type": "string", "maxLength": 20 },
+        "detailImages": { "type": "array" },
+        "matchingProductIds": { "type": "array" },
+        "sizeChartKey": { "type": "string", "enum": ["shirts", "trousers", "denim"] },
         "images": { "type": "array" },
         "colors": { "type": "array" },
         "sizes": { "type": "array" },
@@ -60,6 +67,7 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "userId": { "type": "string", "maxLength": 128 },
+        "isGuest": { "type": "boolean" },
         "customerName": { "type": "string", "maxLength": 120 },
         "email": { "type": "string", "maxLength": 200 },
         "phone": { "type": "string", "maxLength": 30 },
@@ -71,6 +79,7 @@
         "items": { "type": "array" },
         "subtotal": { "type": "number" },
         "membershipDiscount": { "type": "number" },
+        "bundleDiscount": { "type": "number" },
         "couponCode": { "type": "string", "maxLength": 40 },
         "couponDiscount": { "type": "number" },
         "shippingFee": { "type": "number" },
@@ -87,6 +96,30 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "userId", "customerName", "email", "phone", "address", "city", "state", "pinCode", "items", "subtotal", "membershipDiscount", "couponDiscount", "shippingFee", "total", "paymentMethod", "paymentStatus", "orderStatus", "createdAt", "updatedAt"]
+    },
+    "OrderLookup": {
+      "title": "OrderLookup",
+      "description": "Minimal PII-safe guest order lookup document keyed by ORDERID_PHONE.",
+      "type": "object",
+      "properties": {
+        "lookupKey": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerFirstName": { "type": "string", "maxLength": 60 },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "orderStatus": { "type": "string", "enum": ["placed", "confirmed", "packed", "shipped", "delivered", "cancelled"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "failed", "refunded"] },
+        "paymentMethod": { "type": "string", "enum": ["upi", "debit_card", "credit_card", "netbanking", "wallets", "cod", "card"] },
+        "total": { "type": "number" },
+        "items": { "type": "array" },
+        "courierName": { "type": "string", "maxLength": 80 },
+        "trackingNumber": { "type": "string", "maxLength": 80 },
+        "estimatedDelivery": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["lookupKey", "orderId", "userId", "customerFirstName", "city", "state", "orderStatus", "paymentStatus", "paymentMethod", "total", "items", "createdAt", "updatedAt"]
     },
     "Membership": {
       "title": "Membership",
@@ -124,6 +157,8 @@
         "minOrderAmount": { "type": "number" },
         "active": { "type": "boolean" },
         "stackableWithMembership": { "type": "boolean" },
+        "singleUseGlobal": { "type": "boolean" },
+        "newsletterEmailHash": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["code", "discountPercent", "minOrderAmount", "active", "stackableWithMembership"]
@@ -134,9 +169,40 @@
       "type": "object",
       "properties": {
         "email": { "type": "string", "maxLength": 200 },
+        "couponCode": { "type": "string", "maxLength": 40 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email"]
+    },
+    "NewsletterClaim": {
+      "title": "NewsletterClaim",
+      "description": "Unique claim record keyed by email hash ensuring one first-order coupon per email.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "couponCode": { "type": "string", "maxLength": 40 },
+        "discountPercent": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "couponCode", "discountPercent", "createdAt"]
+    },
+    "RestockAlert": {
+      "title": "RestockAlert",
+      "description": "Back-in-stock notification request submitted by shoppers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 140 },
+        "size": { "type": "string", "maxLength": 20 },
+        "color": { "type": "string", "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 200 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "consent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "productName", "size", "color", "consent", "createdAt"]
     },
     "ContactMessage": {
       "title": "ContactMessage",
@@ -167,6 +233,13 @@
         "heroSubheadline": { "type": "string", "maxLength": 280 },
         "standardShippingFee": { "type": "number" },
         "freeShippingThreshold": { "type": "number" },
+        "exchangeDays": { "type": "number" },
+        "deliveryDaysRange": { "type": "string", "maxLength": 40 },
+        "pinDeliveryTable": { "type": "array" },
+        "bundleRule": { "type": "object" },
+        "sizeCharts": { "type": "object" },
+        "newsletterDiscountPercent": { "type": "number" },
+        "newsletterOfferEnabled": { "type": "boolean" },
         "codEnabled": { "type": "boolean" },
         "upiId": { "type": "string", "maxLength": 100 },
         "upiQrUrl": { "type": "string", "maxLength": 500 },
@@ -181,7 +254,7 @@
     },
     "ProductReview": {
       "title": "ProductReview",
-      "description": "Client review and fit feedback on a VALOREVITAE garment.",
+      "description": "Client review and fit feedback on a VALOREVITAE garment requiring admin approval.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
@@ -191,9 +264,14 @@
         "rating": { "type": "number" },
         "fitRating": { "type": "string", "enum": ["Runs Small", "True to Size", "Runs Large"] },
         "comment": { "type": "string", "maxLength": 600 },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "verifiedBuyer": { "type": "boolean" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "photos": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "productId", "userId", "authorName", "rating", "fitRating", "comment"]
+      "required": ["id", "productId", "userId", "authorName", "rating", "fitRating", "comment", "status", "verifiedBuyer"]
     },
     "AdminRecord": {
       "title": "AdminRecord",
@@ -222,7 +300,7 @@
     },
     "CouponRedemption": {
       "title": "CouponRedemption",
-      "description": "Immutable per-customer coupon redemption record enforcing single use per customer.",
+      "description": "Immutable coupon redemption record enforcing single use per customer or globally for newsletter codes.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
@@ -266,7 +344,11 @@
     },
     "/orders/{orderId}": {
       "schema": { "$ref": "#/entities/Order" },
-      "description": "Customer orders; readable/creatable by owner or admin."
+      "description": "Customer orders; readable/creatable by owner (including anonymous guests) or admin."
+    },
+    "/orderLookups/{lookupKey}": {
+      "schema": { "$ref": "#/entities/OrderLookup" },
+      "description": "Exact-key guest order status lookup (no list access, minimal non-PII fields)."
     },
     "/memberships/{membershipId}": {
       "schema": { "$ref": "#/entities/Membership" },
@@ -274,11 +356,19 @@
     },
     "/coupons/{code}": {
       "schema": { "$ref": "#/entities/Coupon" },
-      "description": "Discount coupons readable for checkout validation, managed by admin."
+      "description": "Discount coupons readable for checkout validation, managed by admin; constrained creation for single-use newsletter offers."
     },
     "/newsletter/{subscriberId}": {
       "schema": { "$ref": "#/entities/NewsletterSubscriber" },
       "description": "Newsletter signups, publicly creatable and admin readable."
+    },
+    "/newsletterClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/NewsletterClaim" },
+      "description": "One-time newsletter coupon claim keyed by deterministic email hash."
+    },
+    "/restockAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/RestockAlert" },
+      "description": "Out-of-stock Notify Me requests, creatable by anyone with consent, readable only by admins."
     },
     "/inquiries/{inquiryId}": {
       "schema": { "$ref": "#/entities/ContactMessage" },
@@ -290,7 +380,7 @@
     },
     "/reviews/{reviewId}": {
       "schema": { "$ref": "#/entities/ProductReview" },
-      "description": "Publicly readable garment reviews and fit feedback; authenticated users create own reviews."
+      "description": "Moderated garment reviews; only approved reviews are publicly readable."
     },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
@@ -302,7 +392,7 @@
     },
     "/couponRedemptions/{redemptionId}": {
       "schema": { "$ref": "#/entities/CouponRedemption" },
-      "description": "Per-user single-use coupon redemption records created atomically with orders."
+      "description": "Single-use coupon redemption records created atomically with orders."
     },
     "/userBirthdays/{userId}": {
       "schema": { "$ref": "#/entities/UserBirthday" },

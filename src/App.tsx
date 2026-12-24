@@ -27,6 +27,19 @@ import {
 import { getFriendlyAuthError, takePendingProfileName } from './lib/authErrors';
 import { isSafeHttpUrl } from './lib/socialLinks';
 import {
+  initAnalytics,
+  trackAddToCart,
+  trackBeginCheckout,
+  trackPurchase,
+  trackViewItem,
+} from './lib/analytics';
+import {
+  buildOrderLookupKey,
+  calculateCartTotals,
+  generateFirstOrderCouponCode,
+  hashEmailForClaim,
+} from './lib/commerce';
+import {
   AppRoute,
   CartItem,
   ContactInquiry,
@@ -35,9 +48,12 @@ import {
   Membership,
   NewsletterSubscriber,
   Order,
+  OrderLookup,
   PaymentMethod,
   Product,
   ProductReview,
+  RestockAlert,
+  ReviewStatus,
   SavedAddress,
   SiteSettings,
   UserBirthday,
@@ -86,6 +102,9 @@ const WomenComingSoonPage = lazy(() =>
 );
 const SignatureCollectionPage = lazy(() =>
   import('./pages/SignatureCollectionPage').then((m) => ({ default: m.SignatureCollectionPage }))
+);
+const OrderLookupPage = lazy(() =>
+  import('./pages/OrderLookupPage').then((m) => ({ default: m.OrderLookupPage }))
 );
 
 function RouteLoadingFallback() {
@@ -177,12 +196,20 @@ export default function App() {
       if (window.location.hash.startsWith('#membership-verify')) {
         return 'membership-verify';
       }
-      if (window.location.pathname.startsWith('/products/')) {
+      const path = window.location.pathname.replace(/\/+$/, '');
+      if (path.startsWith('/products/')) {
         return 'product';
+      }
+      if (path === '/about') {
+        return 'about';
+      }
+      if (path === '/track-order') {
+        return 'track-order';
       }
     }
     return 'home';
   });
+  const [lookupInitialOrderId, setLookupInitialOrderId] = useState('');
   const [verifyMembershipId, setVerifyMembershipId] = useState<string>(() => {
     if (typeof window !== 'undefined' && window.location.hash.startsWith('#membership-verify')) {
       const q = window.location.hash.split('?')[1] || '';
@@ -233,6 +260,7 @@ export default function App() {
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [userBirthday, setUserBirthday] = useState<UserBirthday | null>(null);
   const [reviews, setReviews] = useState<ProductReview[]>([]);
+  const [restockAlerts, setRestockAlerts] = useState<RestockAlert[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
   const [inquiries, setInquiries] = useState<ContactInquiry[]>([]);
@@ -262,6 +290,7 @@ export default function App() {
   };
 
   useEffect(() => {
+    initAnalytics();
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
@@ -298,7 +327,7 @@ export default function App() {
         return;
       }
       if (cancelled) return;
-      const { db, collection, doc, getDoc, getDocs, limit, query } = dbBundle;
+      const { db, collection, doc, getDoc, getDocs, limit, query, where } = dbBundle;
       const removedIds = new Set([
         'vv-sandstone-linen-overshirt',
         'vv-obsidian-tailored-trousers',
@@ -306,7 +335,9 @@ export default function App() {
 
       const [productsRes, reviewsRes, settingsRes] = await Promise.allSettled([
         getDocs(query(collection(db, 'products'), limit(100))),
-        getDocs(query(collection(db, 'reviews'), limit(100))),
+        getDocs(
+          query(collection(db, 'reviews'), where('status', '==', 'approved'), limit(100))
+        ),
         getDoc(doc(db, 'settings', 'global')),
       ]);
       if (cancelled) return;
@@ -413,6 +444,42 @@ export default function App() {
               typeof remote.membershipGuaranteeDays === 'number'
                 ? remote.membershipGuaranteeDays
                 : DEFAULT_SETTINGS.membershipGuaranteeDays,
+            freeShippingThreshold:
+              typeof remote.freeShippingThreshold === 'number'
+                ? remote.freeShippingThreshold
+                : DEFAULT_SETTINGS.freeShippingThreshold,
+            exchangeDays:
+              typeof remote.exchangeDays === 'number'
+                ? remote.exchangeDays
+                : DEFAULT_SETTINGS.exchangeDays,
+            deliveryDaysRange:
+              typeof remote.deliveryDaysRange === 'string' && remote.deliveryDaysRange.trim()
+                ? remote.deliveryDaysRange
+                : DEFAULT_SETTINGS.deliveryDaysRange,
+            pinDeliveryTable:
+              Array.isArray(remote.pinDeliveryTable) && remote.pinDeliveryTable.length > 0
+                ? remote.pinDeliveryTable
+                : DEFAULT_SETTINGS.pinDeliveryTable,
+            bundleRule:
+              remote.bundleRule && typeof remote.bundleRule === 'object'
+                ? { ...DEFAULT_SETTINGS.bundleRule, ...remote.bundleRule }
+                : DEFAULT_SETTINGS.bundleRule,
+            sizeCharts:
+              remote.sizeCharts && typeof remote.sizeCharts === 'object'
+                ? {
+                    shirts: remote.sizeCharts.shirts || DEFAULT_SETTINGS.sizeCharts.shirts,
+                    trousers: remote.sizeCharts.trousers || DEFAULT_SETTINGS.sizeCharts.trousers,
+                    denim: remote.sizeCharts.denim || DEFAULT_SETTINGS.sizeCharts.denim,
+                  }
+                : DEFAULT_SETTINGS.sizeCharts,
+            newsletterDiscountPercent:
+              typeof remote.newsletterDiscountPercent === 'number'
+                ? remote.newsletterDiscountPercent
+                : DEFAULT_SETTINGS.newsletterDiscountPercent,
+            newsletterOfferEnabled:
+              typeof remote.newsletterOfferEnabled === 'boolean'
+                ? remote.newsletterOfferEnabled
+                : DEFAULT_SETTINGS.newsletterOfferEnabled,
           });
         }
       } else {
@@ -525,9 +592,10 @@ export default function App() {
         membership: 'Privilege Membership — VALOREVITAE',
         'membership-verify': 'Verify Membership — VALOREVITAE',
         checkout: 'Secure Checkout — VALOREVITAE',
+        'track-order': 'Track Your Order — VALOREVITAE',
         account: 'My Account — VALOREVITAE',
         wishlist: 'Wishlist — VALOREVITAE',
-        about: 'Brand Philosophy — VALOREVITAE',
+        about: 'Our Story — VALOREVITAE',
         contact: 'Client Care & Contact — VALOREVITAE',
         faq: 'FAQ — VALOREVITAE',
         shipping: 'Shipping Policy — VALOREVITAE',
@@ -625,6 +693,7 @@ export default function App() {
       setCoupons([]);
       setSubscribers([]);
       setInquiries([]);
+      setRestockAlerts([]);
       return;
     }
 
@@ -655,53 +724,55 @@ export default function App() {
         }
       };
 
-      const profileTask = (async () => {
-        try {
-          const uRef = doc(db, 'users', user.uid);
-          const uSnap = await getDoc(uRef);
-          if (!uSnap.exists()) {
-            const now = new Date().toISOString();
-            const pendingName = takePendingProfileName();
-            const resolvedName = (
-              (user.displayName || '').trim() ||
-              pendingName ||
-              'Customer'
-            ).slice(0, 120);
-            await setDoc(uRef, {
-              uid: user.uid,
-              email: (user.email || '').slice(0, 200),
-              displayName: resolvedName,
-              phone: '',
-              whatsappNumber: '',
-              whatsappConsent: false,
-              addresses: [],
-              wishlist: wishlist.slice(0, 100),
-              role: 'customer',
-              createdAt: now,
-              updatedAt: now,
-            });
-          } else {
-            takePendingProfileName();
-            const data = uSnap.data();
-            const remoteWishlist = Array.isArray(data.wishlist) ? (data.wishlist as string[]) : [];
-            if (remoteWishlist.length > 0 || wishlist.length > 0) {
-              const mergedWishlist = Array.from(new Set([...wishlist, ...remoteWishlist])).slice(0, 100);
-              setWishlist(mergedWishlist);
-              if (mergedWishlist.length > remoteWishlist.length) {
-                updateDoc(uRef, {
-                  wishlist: mergedWishlist,
-                  updatedAt: new Date().toISOString(),
-                }).catch(() => {});
+      const profileTask = user.isAnonymous
+        ? Promise.resolve()
+        : (async () => {
+            try {
+              const uRef = doc(db, 'users', user.uid);
+              const uSnap = await getDoc(uRef);
+              if (!uSnap.exists()) {
+                const now = new Date().toISOString();
+                const pendingName = takePendingProfileName();
+                const resolvedName = (
+                  (user.displayName || '').trim() ||
+                  pendingName ||
+                  'Customer'
+                ).slice(0, 120);
+                await setDoc(uRef, {
+                  uid: user.uid,
+                  email: (user.email || '').slice(0, 200),
+                  displayName: resolvedName,
+                  phone: '',
+                  whatsappNumber: '',
+                  whatsappConsent: false,
+                  addresses: [],
+                  wishlist: wishlist.slice(0, 100),
+                  role: 'customer',
+                  createdAt: now,
+                  updatedAt: now,
+                });
+              } else {
+                takePendingProfileName();
+                const data = uSnap.data();
+                const remoteWishlist = Array.isArray(data.wishlist) ? (data.wishlist as string[]) : [];
+                if (remoteWishlist.length > 0 || wishlist.length > 0) {
+                  const mergedWishlist = Array.from(new Set([...wishlist, ...remoteWishlist])).slice(0, 100);
+                  setWishlist(mergedWishlist);
+                  if (mergedWishlist.length > remoteWishlist.length) {
+                    updateDoc(uRef, {
+                      wishlist: mergedWishlist,
+                      updatedAt: new Date().toISOString(),
+                    }).catch(() => {});
+                  }
+                }
+                if (Array.isArray(data.addresses)) {
+                  setSavedAddresses((data.addresses as SavedAddress[]).slice(0, 8));
+                }
               }
+            } catch (err) {
+              logCollectionError(err, OperationType.WRITE, `users/${user.uid}`);
             }
-            if (Array.isArray(data.addresses)) {
-              setSavedAddresses((data.addresses as SavedAddress[]).slice(0, 8));
-            }
-          }
-        } catch (err) {
-          logCollectionError(err, OperationType.WRITE, `users/${user.uid}`);
-        }
-      })();
+          })();
 
       const ordersTask = (async () => {
         try {
@@ -717,19 +788,45 @@ export default function App() {
         }
       })();
 
-      const membershipsTask = (async () => {
-        try {
-          const mQuery = adminFlag
-            ? query(collection(db, 'memberships'), limit(100))
-            : query(collection(db, 'memberships'), where('userId', '==', user.uid), limit(20));
-          const mSnap = await getDocs(mQuery);
-          const list = mSnap.docs.map((d) => d.data() as Membership);
-          list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-          setMemberships(list);
-        } catch (err) {
-          logCollectionError(err, OperationType.LIST, 'memberships');
-        }
-      })();
+      const membershipsTask = user.isAnonymous
+        ? Promise.resolve()
+        : (async () => {
+            try {
+              const mQuery = adminFlag
+                ? query(collection(db, 'memberships'), limit(100))
+                : query(collection(db, 'memberships'), where('userId', '==', user.uid), limit(20));
+              const mSnap = await getDocs(mQuery);
+              const list = mSnap.docs.map((d) => d.data() as Membership);
+              list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+              setMemberships(list);
+            } catch (err) {
+              logCollectionError(err, OperationType.LIST, 'memberships');
+            }
+          })();
+
+      const ownReviewsTask =
+        !adminFlag && !user.isAnonymous
+          ? (async () => {
+              try {
+                const rSnap = await getDocs(
+                  query(collection(db, 'reviews'), where('userId', '==', user.uid), limit(50))
+                );
+                const ownList = rSnap.docs.map((d) => d.data() as ProductReview);
+                if (ownList.length > 0) {
+                  setReviews((prev) => {
+                    const map = new Map<string, ProductReview>();
+                    for (const r of prev) map.set(r.id, r);
+                    for (const r of ownList) map.set(r.id, r);
+                    return Array.from(map.values()).sort((a, b) =>
+                      (b.createdAt || '').localeCompare(a.createdAt || '')
+                    );
+                  });
+                }
+              } catch (err) {
+                logCollectionError(err, OperationType.LIST, 'reviews');
+              }
+            })()
+          : Promise.resolve();
 
       const adminTasks: Promise<void>[] = adminFlag
         ? [
@@ -747,7 +844,10 @@ export default function App() {
               try {
                 const nSnap = await getDocs(query(collection(db, 'newsletter'), limit(100)));
                 setSubscribers(
-                  nSnap.docs.map((d) => ({ id: d.id, ...(d.data() as { email: string; createdAt: string }) }))
+                  nSnap.docs.map((d) => ({
+                    id: d.id,
+                    ...(d.data() as { email: string; couponCode?: string; createdAt: string }),
+                  }))
                 );
               } catch (err) {
                 logCollectionError(err, OperationType.LIST, 'newsletter');
@@ -761,30 +861,59 @@ export default function App() {
                 logCollectionError(err, OperationType.LIST, 'inquiries');
               }
             })(),
+            (async () => {
+              try {
+                const rSnap = await getDocs(query(collection(db, 'reviews'), limit(100)));
+                const list = rSnap.docs.map((d) => d.data() as ProductReview);
+                list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                setReviews(list);
+              } catch (err) {
+                logCollectionError(err, OperationType.LIST, 'reviews');
+              }
+            })(),
+            (async () => {
+              try {
+                const aSnap = await getDocs(query(collection(db, 'restockAlerts'), limit(100)));
+                const list = aSnap.docs.map((d) => d.data() as RestockAlert);
+                list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                setRestockAlerts(list);
+              } catch (err) {
+                logCollectionError(err, OperationType.LIST, 'restockAlerts');
+              }
+            })(),
           ]
         : [];
 
-      const birthdayTask = (async () => {
-        try {
-          const bSnap = await getDoc(doc(db, 'userBirthdays', user.uid));
-          if (bSnap.exists()) {
-            const bData = bSnap.data() as Partial<UserBirthday>;
-            if (typeof bData.birthMonth === 'number' && typeof bData.birthDay === 'number') {
-              setUserBirthday({
-                birthMonth: bData.birthMonth,
-                birthDay: bData.birthDay,
-                updatedAt: bData.updatedAt,
-              });
+      const birthdayTask = user.isAnonymous
+        ? Promise.resolve()
+        : (async () => {
+            try {
+              const bSnap = await getDoc(doc(db, 'userBirthdays', user.uid));
+              if (bSnap.exists()) {
+                const bData = bSnap.data() as Partial<UserBirthday>;
+                if (typeof bData.birthMonth === 'number' && typeof bData.birthDay === 'number') {
+                  setUserBirthday({
+                    birthMonth: bData.birthMonth,
+                    birthDay: bData.birthDay,
+                    updatedAt: bData.updatedAt,
+                  });
+                }
+              } else {
+                setUserBirthday(null);
+              }
+            } catch {
+              setUserBirthday(null);
             }
-          } else {
-            setUserBirthday(null);
-          }
-        } catch {
-          setUserBirthday(null);
-        }
-      })();
+          })();
 
-      await Promise.allSettled([profileTask, birthdayTask, ordersTask, membershipsTask, ...adminTasks]);
+      await Promise.allSettled([
+        profileTask,
+        birthdayTask,
+        ordersTask,
+        membershipsTask,
+        ownReviewsTask,
+        ...adminTasks,
+      ]);
     }
 
     loadAuthedData().catch((err) => {
@@ -797,11 +926,46 @@ export default function App() {
 
   const navigate = (nextRoute: AppRoute) => {
     setRoute(nextRoute);
-    if (nextRoute !== 'product' && typeof window !== 'undefined' && window.location.pathname.startsWith('/products/')) {
-      window.history.replaceState(null, '', '/');
+    if (typeof window !== 'undefined') {
+      if (nextRoute === 'about') {
+        window.history.pushState(null, '', '/about');
+      } else if (nextRoute === 'track-order') {
+        window.history.pushState(null, '', '/track-order');
+      } else if (nextRoute !== 'product') {
+        const path = window.location.pathname;
+        if (path.startsWith('/products/') || path === '/about' || path === '/track-order') {
+          window.history.pushState(null, '', '/');
+        }
+      }
+    }
+    if (nextRoute === 'checkout' && cart.length > 0) {
+      const totals = calculateCartTotals(cart, products, settings, isMember, appliedCoupon);
+      trackBeginCheckout(cart, totals.total);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      const path = window.location.pathname.replace(/\/+$/, '');
+      if (path === '/about') {
+        setRoute('about');
+      } else if (path === '/track-order') {
+        setRoute('track-order');
+      } else if (path.startsWith('/products/')) {
+        const rawSlug = path.replace(/^\/products\//, '');
+        const slug = LEGACY_PRODUCT_SLUGS[rawSlug] || rawSlug;
+        const found = products.find((p) => p.slug === slug || p.id === rawSlug) || null;
+        if (found) setSelectedProduct(found);
+        setRoute('product');
+      } else {
+        setRoute('home');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [products]);
 
   const navigateToNewsletter = () => {
     navigate('home');
@@ -813,6 +977,56 @@ export default function App() {
   const handleSignIn = async () => {
     setAuthModalOpen(true);
     ensureAuthInitialized();
+  };
+
+  const handleContinueAsGuest = async () => {
+    try {
+      await ensureAuthInitialized();
+      const [{ auth }, { signInAnonymously }] = await Promise.all([
+        getFirebaseAuth(),
+        import('firebase/auth'),
+      ]);
+      const cred = await signInAnonymously(auth);
+      setUser(cred.user);
+      setAuthSessionHint(true);
+      showToast('Continuing as guest');
+    } catch (err) {
+      console.error('Guest checkout sign-in error:', err);
+      const friendly = getFriendlyAuthError(err);
+      throw new Error(
+        friendly.type === 'error'
+          ? friendly.message
+          : 'Unable to start guest checkout right now. Please sign in or message us on WhatsApp.'
+      );
+    }
+  };
+
+  const handleLinkGoogleAccount = async () => {
+    try {
+      const [{ auth, googleProvider }, { linkWithPopup }] = await Promise.all([
+        getFirebaseAuth(),
+        import('firebase/auth'),
+      ]);
+      if (!auth.currentUser) {
+        setAuthModalOpen(true);
+        return;
+      }
+      const result = await linkWithPopup(auth.currentUser, googleProvider);
+      setUser(result.user);
+      showToast('Account created — your orders are now saved');
+    } catch (err) {
+      const code =
+        err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
+      console.error('Account link error:', err);
+      if (code === 'auth/credential-already-in-use') {
+        throw new Error(
+          'This Google account already exists. Sign in to view saved orders, or track this order using Order ID + phone.'
+        );
+      }
+      const friendly = getFriendlyAuthError(err);
+      if (friendly.type === 'silent' || friendly.type === 'cancelled') return;
+      throw new Error(friendly.message);
+    }
   };
 
   const handleSignOut = async () => {
@@ -838,7 +1052,7 @@ export default function App() {
       ? wishlist.filter((id) => id !== productId)
       : [...wishlist, productId].slice(0, 100);
     setWishlist(next);
-    if (user) {
+    if (user && !user.isAnonymous) {
       getFirebaseDb()
         .then(({ db, doc, updateDoc }) =>
           updateDoc(doc(db, 'users', user.uid), {
@@ -924,6 +1138,7 @@ export default function App() {
         },
       ];
     });
+    trackAddToCart(product, Math.min(maxAllowed, Math.max(1, quantity)), color, size);
     showToast(`Added ${product.name} (${color}, ${size}) to bag`);
     setCartOpen(true);
   };
@@ -958,8 +1173,9 @@ export default function App() {
 
   const handleViewProduct = (product: Product) => {
     setSelectedProduct(product);
+    trackViewItem(product);
     if (typeof window !== 'undefined' && product.slug) {
-      window.history.replaceState(null, '', `/products/${product.slug}`);
+      window.history.pushState(null, '', `/products/${product.slug}`);
     }
     setRoute('product');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -982,11 +1198,14 @@ export default function App() {
         coupon = snap.data() as Coupon;
       }
       if (coupon && user) {
-        const redemptionSnap = await getDoc(
-          doc(db, 'couponRedemptions', `${user.uid}_${normalizedCode}`)
-        );
+        const redemptionId = coupon.singleUseGlobal
+          ? `GLOBAL_${normalizedCode}`
+          : `${user.uid}_${normalizedCode}`;
+        const redemptionSnap = await getDoc(doc(db, 'couponRedemptions', redemptionId));
         if (redemptionSnap.exists()) {
-          return 'You have already used this coupon code on a previous order.';
+          return coupon.singleUseGlobal
+            ? 'This welcome coupon code has already been redeemed.'
+            : 'You have already used this coupon code on a previous order.';
         }
       }
     } catch (err) {
@@ -1115,6 +1334,7 @@ export default function App() {
     rating: number;
     fitRating: FitFeedback;
     comment: string;
+    photos?: string[];
   }) => {
     if (!user) throw new Error('Sign in required to review.');
     const cleanComment = payload.comment.trim().slice(0, 600);
@@ -1127,24 +1347,40 @@ export default function App() {
     }
     const validFits: FitFeedback[] = ['Runs Small', 'True to Size', 'Runs Large'];
     const fitRating = validFits.includes(payload.fitRating) ? payload.fitRating : 'True to Size';
+    const matchedOrder = orders.find(
+      (o) =>
+        o.userId === user.uid &&
+        o.orderStatus !== 'cancelled' &&
+        o.items.some((item) => item.productId === cleanProductId)
+    );
     const id = generateSafeId('rev');
     const now = new Date().toISOString();
     const review: ProductReview = {
       id,
       productId: cleanProductId,
       userId: user.uid,
-      authorName: (user.displayName || user.email?.split('@')[0] || 'Client').trim().slice(0, 100) || 'Client',
+      authorName:
+        (user.displayName || user.email?.split('@')[0] || 'Client').trim().slice(0, 100) ||
+        'Client',
       rating: Math.max(1, Math.min(5, Math.round(payload.rating))),
       fitRating,
       comment: cleanComment,
+      status: 'pending',
+      verifiedBuyer: Boolean(matchedOrder),
       createdAt: now,
     };
+    if (matchedOrder) {
+      review.orderId = matchedOrder.id;
+    }
+    if (Array.isArray(payload.photos) && payload.photos.length > 0) {
+      review.photos = payload.photos.slice(0, 3);
+    }
     try {
       await initAppCheck();
       const { db, doc, setDoc } = await getFirebaseDb();
       await setDoc(doc(db, 'reviews', id), review);
       setReviews((prev) => [review, ...prev]);
-      showToast('Thank you for sharing your fit review');
+      showToast('Thank you! Your review is submitted for approval');
     } catch (err) {
       logFirestoreError(err, OperationType.CREATE, `reviews/${id}`);
       throw new Error("We couldn't submit your review right now. Please try again.");
@@ -1242,36 +1478,40 @@ export default function App() {
       });
     }
 
-    const subtotal = verifiedItems.reduce((s, i) => s + i.price * i.quantity, 0);
+    const totals = calculateCartTotals(
+      verifiedItems,
+      products,
+      settings,
+      isMember,
+      appliedCoupon
+    );
+    const {
+      subtotal,
+      membershipDiscount,
+      bundleDiscount,
+      couponEligible,
+      couponDiscount,
+      shippingFee,
+      total,
+    } = totals;
     if (!Number.isFinite(subtotal) || subtotal <= 0 || subtotal > 5000000) {
       throw new Error('Your order total is outside the allowed range.');
     }
-    const eligibleSubtotal = verifiedItems
-      .filter((i) => i.membershipEligible)
-      .reduce((s, i) => s + i.price * i.quantity, 0);
-    const membershipDiscount = isMember
-      ? Math.round(eligibleSubtotal * (settings.membershipDiscountPercent / 100))
-      : 0;
-    const couponEligible = Boolean(
-      appliedCoupon &&
-        appliedCoupon.active &&
-        (!isMember || appliedCoupon.stackableWithMembership) &&
-        subtotal >= appliedCoupon.minOrderAmount
-    );
-    const couponDiscount =
-      couponEligible && appliedCoupon
-        ? Math.round(subtotal * (appliedCoupon.discountPercent / 100))
-        : 0;
-    const shippingFee =
-      isMember || subtotal >= settings.freeShippingThreshold
-        ? 0
-        : settings.standardShippingFee;
-    const total = Math.max(0, subtotal - membershipDiscount - couponDiscount + shippingFee);
     const id = generateSafeId('VV-ORD');
     const now = new Date().toISOString();
 
     const cleanInstructions = payload.deliveryInstructions.trim().slice(0, 400);
     const cleanPaymentRef = (payload.paymentReference || '').trim().slice(0, 120);
+
+    const sanitizedItems = verifiedItems.map((i) => ({
+      productId: i.productId,
+      name: i.name.slice(0, 140),
+      image: i.image.slice(0, 500),
+      price: Number(i.price),
+      size: i.size.slice(0, 20),
+      color: i.color.slice(0, 60),
+      quantity: Math.round(Number(i.quantity)),
+    }));
 
     const order: Order = {
       id,
@@ -1283,15 +1523,7 @@ export default function App() {
       city: cleanCity,
       state: cleanState,
       pinCode: cleanPin,
-      items: verifiedItems.map((i) => ({
-        productId: i.productId,
-        name: i.name.slice(0, 140),
-        image: i.image.slice(0, 500),
-        price: Number(i.price),
-        size: i.size.slice(0, 20),
-        color: i.color.slice(0, 60),
-        quantity: Math.round(Number(i.quantity)),
-      })),
+      items: sanitizedItems,
       subtotal,
       membershipDiscount,
       couponDiscount,
@@ -1305,6 +1537,12 @@ export default function App() {
     };
 
     // Never send null, undefined, or empty strings for optional fields
+    if (user.isAnonymous) {
+      order.isGuest = true;
+    }
+    if (bundleDiscount > 0) {
+      order.bundleDiscount = bundleDiscount;
+    }
     if (cleanInstructions) {
       order.deliveryInstructions = cleanInstructions;
     }
@@ -1315,12 +1553,32 @@ export default function App() {
       order.paymentReference = cleanPaymentRef;
     }
 
+    const lookupKey = buildOrderLookupKey(id, cleanPhone);
+    const orderLookup: OrderLookup = {
+      lookupKey,
+      orderId: id,
+      userId: user.uid,
+      customerFirstName: (cleanName.split(/\s+/)[0] || 'Client').slice(0, 60),
+      city: cleanCity,
+      state: cleanState,
+      orderStatus: 'placed',
+      paymentStatus: 'pending',
+      paymentMethod: payload.paymentMethod,
+      total,
+      items: sanitizedItems,
+      createdAt: now,
+      updatedAt: now,
+    };
+
     try {
       const { db, doc, updateDoc, writeBatch } = await getFirebaseDb();
       const batch = writeBatch(db);
       batch.set(doc(db, 'orders', id), order);
+      batch.set(doc(db, 'orderLookups', lookupKey), orderLookup);
       if (order.couponCode) {
-        const redemptionId = `${user.uid}_${order.couponCode}`;
+        const redemptionId = appliedCoupon?.singleUseGlobal
+          ? `GLOBAL_${order.couponCode}`
+          : `${user.uid}_${order.couponCode}`;
         batch.set(doc(db, 'couponRedemptions', redemptionId), {
           id: redemptionId,
           userId: user.uid,
@@ -1330,10 +1588,11 @@ export default function App() {
         });
       }
       await batch.commit();
+      trackPurchase(order);
       setOrders((prev) => [order, ...prev]);
       setCart([]);
       setAppliedCoupon(null);
-      if (payload.saveAddress) {
+      if (payload.saveAddress && !user.isAnonymous) {
         const duplicate = savedAddresses.some(
           (a) =>
             a.address.toLowerCase() === cleanAddress.toLowerCase() &&
@@ -1402,6 +1661,14 @@ export default function App() {
         orderStatus: 'cancelled',
         updatedAt: now,
       });
+      const existingOrder = orders.find((o) => o.id === orderId);
+      if (existingOrder?.phone) {
+        const lookupKey = buildOrderLookupKey(existingOrder.id, existingOrder.phone);
+        updateDoc(doc(db, 'orderLookups', lookupKey), {
+          orderStatus: 'cancelled',
+          updatedAt: now,
+        }).catch(() => {});
+      }
       setOrders((prev) =>
         prev.map((o) =>
           o.id === orderId ? { ...o, orderStatus: 'cancelled', updatedAt: now } : o
@@ -1533,23 +1800,113 @@ export default function App() {
     }
   };
 
-  const handleSubscribeNewsletter = async (email: string) => {
-    const cleanEmail = email.trim().slice(0, 200);
+  const handleSubscribeNewsletter = async (
+    email: string
+  ): Promise<{ couponCode?: string; alreadyClaimed?: boolean }> => {
+    const cleanEmail = email.trim().toLowerCase().slice(0, 200);
     if (!EMAIL_REGEX.test(cleanEmail)) {
       throw new Error('Please enter a valid email address.');
     }
-    const id = generateSafeId('sub');
+    const now = new Date().toISOString();
+    try {
+      await initAppCheck();
+      const { db, doc, setDoc, writeBatch } = await getFirebaseDb();
+      if (!settings.newsletterOfferEnabled) {
+        const id = generateSafeId('sub');
+        await setDoc(doc(db, 'newsletter', id), {
+          email: cleanEmail,
+          createdAt: now,
+        });
+        showToast('Subscribed to VALOREVITAE dispatches');
+        return {};
+      }
+      const claimId = await hashEmailForClaim(cleanEmail);
+      const couponCode = generateFirstOrderCouponCode();
+      const discountPercent = Math.min(
+        25,
+        Math.max(1, Math.round(Number(settings.newsletterDiscountPercent) || 10))
+      );
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'newsletter', claimId), {
+        email: cleanEmail,
+        couponCode,
+        createdAt: now,
+      });
+      batch.set(doc(db, 'newsletterClaims', claimId), {
+        id: claimId,
+        email: cleanEmail,
+        couponCode,
+        discountPercent,
+        createdAt: now,
+      });
+      batch.set(doc(db, 'coupons', couponCode), {
+        code: couponCode,
+        discountPercent,
+        minOrderAmount: 0,
+        active: true,
+        stackableWithMembership: false,
+        singleUseGlobal: true,
+        newsletterEmailHash: claimId,
+        createdAt: now,
+      });
+      await batch.commit();
+      showToast(`Welcome! Your ${discountPercent}% code is ${couponCode}`);
+      return { couponCode };
+    } catch (err) {
+      const code =
+        err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
+      console.error('Newsletter signup error:', err);
+      if (code === 'permission-denied' || code === 'already-exists') {
+        showToast('This email has already claimed a welcome offer');
+        return { alreadyClaimed: true };
+      }
+      throw new Error("We couldn't save your email right now. Please try again.");
+    }
+  };
+
+  const handleSubscribeRestock = async (payload: {
+    productId: string;
+    productName: string;
+    size: string;
+    color: string;
+    email?: string;
+    whatsappNumber?: string;
+    consent: boolean;
+  }) => {
+    if (!payload.consent) {
+      throw new Error('Please confirm you agree to receive a restock alert.');
+    }
+    const cleanEmail = (payload.email || '').trim().toLowerCase().slice(0, 200);
+    const cleanWa = (payload.whatsappNumber || '').replace(/\D/g, '').slice(-10);
+    if (!cleanEmail && !cleanWa) {
+      throw new Error('Please enter an email address or 10-digit WhatsApp number.');
+    }
+    if (cleanEmail && !EMAIL_REGEX.test(cleanEmail)) {
+      throw new Error('Please enter a valid email address.');
+    }
+    if (cleanWa && !/^[6-9]\d{9}$/.test(cleanWa)) {
+      throw new Error('Please enter a valid 10-digit Indian WhatsApp number.');
+    }
+    const id = generateSafeId('rst');
+    const record: RestockAlert = {
+      id,
+      productId: payload.productId.slice(0, 128),
+      productName: payload.productName.slice(0, 140),
+      size: payload.size.slice(0, 20),
+      color: payload.color.slice(0, 60),
+      consent: true,
+      createdAt: new Date().toISOString(),
+    };
+    if (cleanEmail) record.email = cleanEmail;
+    if (cleanWa) record.whatsappNumber = cleanWa;
     try {
       await initAppCheck();
       const { db, doc, setDoc } = await getFirebaseDb();
-      await setDoc(doc(db, 'newsletter', id), {
-        email: cleanEmail,
-        createdAt: new Date().toISOString(),
-      });
-      showToast('Subscribed to VALOREVITAE dispatches');
+      await setDoc(doc(db, 'restockAlerts', id), record);
+      showToast("We'll notify you as soon as this size returns");
     } catch (err) {
-      logFirestoreError(err, OperationType.CREATE, `newsletter/${id}`);
-      throw new Error("We couldn't save your email right now. Please try again.");
+      logFirestoreError(err, OperationType.CREATE, `restockAlerts/${id}`);
+      throw new Error("We couldn't save your restock alert right now. Please try again.");
     }
   };
 
@@ -1652,7 +2009,7 @@ export default function App() {
       (nextPaymentStatus === 'paid' || nextOrderStatus === 'confirmed');
 
     try {
-      const { db, doc, runTransaction } = await getFirebaseDb();
+      const { db, doc, runTransaction, updateDoc } = await getFirebaseDb();
       const productPatches = new Map<string, Product>();
 
       const updatedOrder = await runTransaction(db, async (tx) => {
@@ -1722,6 +2079,19 @@ export default function App() {
         return { ...order, ...cleanPatch };
       });
 
+      if (order.phone) {
+        const lookupPatch: Record<string, unknown> = { updatedAt: now };
+        if (cleanPatch.paymentStatus !== undefined) lookupPatch.paymentStatus = cleanPatch.paymentStatus;
+        if (cleanPatch.orderStatus !== undefined) lookupPatch.orderStatus = cleanPatch.orderStatus;
+        if (cleanPatch.courierName !== undefined) lookupPatch.courierName = cleanPatch.courierName;
+        if (cleanPatch.trackingNumber !== undefined) lookupPatch.trackingNumber = cleanPatch.trackingNumber;
+        if (cleanPatch.estimatedDelivery !== undefined) {
+          lookupPatch.estimatedDelivery = cleanPatch.estimatedDelivery;
+        }
+        const lookupKey = buildOrderLookupKey(order.id, order.phone);
+        updateDoc(doc(db, 'orderLookups', lookupKey), lookupPatch).catch(() => {});
+      }
+
       setOrders((prev) => prev.map((o) => (o.id === order.id ? updatedOrder : o)));
       if (productPatches.size > 0) {
         setProducts((prev) =>
@@ -1733,6 +2103,42 @@ export default function App() {
       }
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
+    }
+  };
+
+  const handleModerateReview = async (reviewId: string, status: ReviewStatus) => {
+    const now = new Date().toISOString();
+    try {
+      const { db, doc, updateDoc } = await getFirebaseDb();
+      await updateDoc(doc(db, 'reviews', reviewId), { status, updatedAt: now });
+      setReviews((prev) =>
+        prev.map((r) => (r.id === reviewId ? { ...r, status, updatedAt: now } : r))
+      );
+      showToast(`Review marked ${status}`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `reviews/${reviewId}`);
+    }
+  };
+
+  const handleDeleteReview = async (reviewId: string) => {
+    try {
+      const { db, doc, deleteDoc } = await getFirebaseDb();
+      await deleteDoc(doc(db, 'reviews', reviewId));
+      setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      showToast('Review deleted');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `reviews/${reviewId}`);
+    }
+  };
+
+  const handleDeleteRestockAlert = async (alertId: string) => {
+    try {
+      const { db, doc, deleteDoc } = await getFirebaseDb();
+      await deleteDoc(doc(db, 'restockAlerts', alertId));
+      setRestockAlerts((prev) => prev.filter((a) => a.id !== alertId));
+      showToast('Restock alert removed');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `restockAlerts/${alertId}`);
     }
   };
 
@@ -1881,6 +2287,59 @@ export default function App() {
     ? products.find((p) => p.id === selectedProduct.id) || selectedProduct
     : null;
 
+  const productRatings = useMemo(() => {
+    const sums: Record<string, { total: number; count: number }> = {};
+    for (const r of reviews) {
+      if ((r.status || 'approved') !== 'approved') continue;
+      if (!sums[r.productId]) {
+        sums[r.productId] = { total: 0, count: 0 };
+      }
+      sums[r.productId].total += r.rating;
+      sums[r.productId].count += 1;
+    }
+    const result: Record<string, { avg: number; count: number }> = {};
+    for (const [pid, entry] of Object.entries(sums)) {
+      if (entry.count > 0) {
+        result[pid] = {
+          avg: Number((entry.total / entry.count).toFixed(1)),
+          count: entry.count,
+        };
+      }
+    }
+    return result;
+  }, [reviews]);
+
+  const relatedProducts = useMemo(() => {
+    if (!activeSelectedProduct) return [];
+    const others = products.filter((p) => p.id !== activeSelectedProduct.id);
+    const chosen: Product[] = [];
+    const seen = new Set<string>();
+    if (Array.isArray(activeSelectedProduct.matchingProductIds)) {
+      for (const mid of activeSelectedProduct.matchingProductIds) {
+        const match = others.find((p) => p.id === mid);
+        if (match && !seen.has(match.id)) {
+          chosen.push(match);
+          seen.add(match.id);
+        }
+      }
+    }
+    for (const p of others) {
+      if (chosen.length >= 3) break;
+      if (p.category === activeSelectedProduct.category && !seen.has(p.id)) {
+        chosen.push(p);
+        seen.add(p.id);
+      }
+    }
+    for (const p of others) {
+      if (chosen.length >= 3) break;
+      if (!seen.has(p.id)) {
+        chosen.push(p);
+        seen.add(p.id);
+      }
+    }
+    return chosen.slice(0, 3);
+  }, [activeSelectedProduct, products]);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F2EA] text-[#111111]">
       <Navbar
@@ -1923,6 +2382,7 @@ export default function App() {
             settings={settings}
             wishlist={wishlist}
             isMember={isMember}
+            productRatings={productRatings}
             searchQuery={searchQuery}
             onClearSearch={() => setSearchQuery('')}
             onToggleWishlist={handleToggleWishlist}
@@ -1939,12 +2399,15 @@ export default function App() {
             settings={settings}
             wishlist={wishlist}
             isMember={isMember}
+            productRatings={productRatings}
             searchQuery={searchQuery}
             onClearSearch={() => setSearchQuery('')}
             onToggleWishlist={handleToggleWishlist}
             onQuickAdd={handleQuickAdd}
             onViewProduct={handleViewProduct}
-            onSubscribeWaitlist={handleSubscribeNewsletter}
+            onSubscribeWaitlist={async (email) => {
+              await handleSubscribeNewsletter(email);
+            }}
             onNavigate={navigate}
             onGoToNewsletter={navigateToNewsletter}
           />
@@ -1960,6 +2423,7 @@ export default function App() {
             settings={settings}
             wishlist={wishlist}
             isMember={isMember}
+            productRatings={productRatings}
             searchQuery={searchQuery}
             onClearSearch={() => setSearchQuery('')}
             onToggleWishlist={handleToggleWishlist}
@@ -1988,6 +2452,7 @@ export default function App() {
             settings={settings}
             wishlist={wishlist}
             isMember={isMember}
+            productRatings={productRatings}
             searchQuery={searchQuery}
             onClearSearch={() => setSearchQuery('')}
             onToggleWishlist={handleToggleWishlist}
@@ -2001,8 +2466,9 @@ export default function App() {
         {route === 'product' && activeSelectedProduct && (
           <ProductDetailPage
             product={activeSelectedProduct}
-            relatedProducts={products.filter((p) => p.id !== activeSelectedProduct.id)}
+            relatedProducts={relatedProducts}
             reviews={reviews.filter((r) => r.productId === activeSelectedProduct.id)}
+            productRatings={productRatings}
             user={user}
             settings={settings}
             isWishlisted={wishlist.includes(activeSelectedProduct.id)}
@@ -2018,7 +2484,7 @@ export default function App() {
             onViewProduct={handleViewProduct}
             onOpenMembership={() => navigate('membership')}
             onSubmitReview={handleSubmitReview}
-            onSubscribeRestock={handleSubscribeNewsletter}
+            onSubscribeRestock={handleSubscribeRestock}
           />
         )}
 
@@ -2109,16 +2575,31 @@ export default function App() {
           <CheckoutPage
             user={user}
             items={cart}
+            products={products}
             savedAddresses={savedAddresses}
             isMember={isMember}
             settings={settings}
             appliedCoupon={appliedCoupon}
             onSignIn={handleSignIn}
+            onContinueAsGuest={handleContinueAsGuest}
+            onLinkGoogleAccount={handleLinkGoogleAccount}
+            onTrackOrder={(orderId) => {
+              setLookupInitialOrderId(orderId);
+              navigate('track-order');
+            }}
             onPlaceOrder={handlePlaceOrder}
             onSubmitOrderUtr={handleSubmitOrderUtr}
             onContinueShopping={() => navigate('shop')}
             onViewOrders={() => navigate('account')}
             onOpenMembership={() => navigate('membership')}
+          />
+        )}
+
+        {route === 'track-order' && (
+          <OrderLookupPage
+            settings={settings}
+            initialOrderId={lookupInitialOrderId}
+            onNavigate={navigate}
           />
         )}
 
@@ -2149,7 +2630,7 @@ export default function App() {
           />
         )}
 
-        {route === 'about' && <AboutPage />}
+        {route === 'about' && <AboutPage settings={settings} />}
 
         {route === 'contact' && (
           <ContactPage settings={settings} onSubmitInquiry={handleSubmitInquiry} />
@@ -2313,6 +2794,8 @@ export default function App() {
             coupons={coupons}
             subscribers={subscribers}
             inquiries={inquiries}
+            reviews={reviews}
+            restockAlerts={restockAlerts}
             settings={settings}
             onSaveProduct={handleSaveProduct}
             onDeleteProduct={handleDeleteProduct}
@@ -2320,6 +2803,9 @@ export default function App() {
             onUpdateMembership={handleUpdateMembership}
             onSaveCoupon={handleSaveCoupon}
             onDeleteCoupon={handleDeleteCoupon}
+            onModerateReview={handleModerateReview}
+            onDeleteReview={handleDeleteReview}
+            onDeleteRestockAlert={handleDeleteRestockAlert}
             onSaveSettings={handleSaveSettings}
             onSeedCatalog={handleSeedCatalog}
           />

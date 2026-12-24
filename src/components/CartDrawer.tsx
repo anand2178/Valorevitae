@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Crown, Minus, Plus, Trash2, X } from 'lucide-react';
-import {
-  calculateCartPrivilegeSavings,
-  formatINR,
-  MAX_ORDER_DISTINCT_ITEMS,
-} from '../data/seed';
+import { Crown, Minus, Plus, Tag, Trash2, Truck, X } from 'lucide-react';
+import { formatINR, MAX_ORDER_DISTINCT_ITEMS } from '../data/seed';
+import { calculateCartTotals } from '../lib/commerce';
 import { CartItem, Coupon, Product, SiteSettings } from '../types';
 
 interface CartDrawerProps {
@@ -57,35 +54,21 @@ export function CartDrawer({
 
   if (!isOpen) return null;
 
-  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const eligibleSubtotal = items
-    .filter((i) => i.membershipEligible)
-    .reduce((sum, i) => sum + i.price * i.quantity, 0);
-
-  const membershipDiscount = isMember
-    ? Math.round(eligibleSubtotal * (settings.membershipDiscountPercent / 100))
-    : 0;
-
-  let couponDiscount = 0;
-  if (appliedCoupon && appliedCoupon.active && (!isMember || appliedCoupon.stackableWithMembership)) {
-    if (subtotal >= appliedCoupon.minOrderAmount) {
-      couponDiscount = Math.round(subtotal * (appliedCoupon.discountPercent / 100));
-    }
-  }
-
-  const shippingFee =
-    items.length === 0
-      ? 0
-      : isMember || subtotal >= settings.freeShippingThreshold
-      ? 0
-      : settings.standardShippingFee;
-
-  const total = Math.max(0, subtotal - membershipDiscount - couponDiscount + shippingFee);
+  const totals = calculateCartTotals(items, products, settings, isMember, appliedCoupon);
+  const {
+    subtotal,
+    membershipDiscount,
+    bundleDiscount,
+    bundleUnitsNeeded,
+    couponDiscount,
+    shippingFee,
+    amountForFreeDelivery,
+    freeDeliveryProgress,
+    total,
+    potentialPrivilegeSavings,
+  } = totals;
   const exceedsItemLimit = items.length > MAX_ORDER_DISTINCT_ITEMS;
-  const potentialPrivilegeSavings =
-    !isMember && items.length > 0
-      ? calculateCartPrivilegeSavings(items, settings).totalSavings
-      : 0;
+  const bundleRule = settings.bundleRule;
 
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,8 +125,54 @@ export function CartDrawer({
             </div>
           ) : (
             <>
+              {/* Free Delivery Progress Bar */}
+              <div className="border border-[#111111]/12 bg-[#ECE6DA]/60 px-4 py-3 space-y-2">
+                <div className="flex items-center gap-2 text-xs text-[#111111]">
+                  <Truck className="h-3.5 w-3.5 text-[#6E5221] shrink-0" />
+                  {isMember ? (
+                    <span>Free delivery active with your Privilege Club membership.</span>
+                  ) : amountForFreeDelivery === 0 ? (
+                    <span className="font-medium text-[#6E5221]">
+                      You&apos;ve unlocked free delivery on this order!
+                    </span>
+                  ) : (
+                    <span>
+                      Add <strong>{formatINR(amountForFreeDelivery)}</strong> more for free delivery.
+                    </span>
+                  )}
+                </div>
+                <div className="h-1.5 w-full bg-[#111111]/12 overflow-hidden">
+                  <div
+                    className="h-full bg-[#6E5221] transition-all duration-300"
+                    style={{ width: `${freeDeliveryProgress}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Bundle Deal Notice */}
+              {bundleRule?.enabled && bundleRule.discountPerItem > 0 && (
+                <div className="border border-[#C5A46D]/45 bg-white/60 px-4 py-2.5 flex items-start gap-2 text-xs text-[#292929]">
+                  <Tag className="h-3.5 w-3.5 text-[#6E5221] shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-medium text-[#111111]">{bundleRule.label}</span>
+                    {bundleDiscount > 0 ? (
+                      <span className="block text-[#6E5221]">
+                        Bundle applied — saving {formatINR(bundleDiscount)}!
+                      </span>
+                    ) : bundleUnitsNeeded > 0 ? (
+                      <span className="block text-[#292929]/75">
+                        Add {bundleUnitsNeeded} more eligible{' '}
+                        {bundleUnitsNeeded === 1 ? 'item' : 'items'} to unlock this deal.
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              )}
+
+              {/* Membership Nudge (shown for all non-members) */}
               {!isMember && (
                 <button
+                  type="button"
                   onClick={() => {
                     onClose();
                     onOpenMembership();
@@ -153,13 +182,13 @@ export function CartDrawer({
                   <div className="flex items-start gap-2.5 min-w-0">
                     <Crown className="h-4 w-4 text-[#D4B77E] shrink-0 mt-0.5" />
                     <span className="text-xs leading-snug">
-                      {isSignedIn && potentialPrivilegeSavings > 0
-                        ? `Add the Privilege Club for Rs ${settings.membershipPrice} and save Rs ${potentialPrivilegeSavings} on this order.`
-                        : `Save ${settings.membershipDiscountPercent}% + free delivery with Privilege Club (Rs ${settings.membershipPrice}).`}
+                      {potentialPrivilegeSavings > 0
+                        ? `Join the Privilege Club for ₹${settings.membershipPrice} and save ₹${potentialPrivilegeSavings} on this order`
+                        : `Join the Privilege Club for ₹${settings.membershipPrice} — ${settings.membershipDiscountPercent}% off eligible pieces + free delivery.`}
                     </span>
                   </div>
                   <span className="text-xs uppercase tracking-[0.12em] text-[#D4B77E] shrink-0 whitespace-nowrap font-medium">
-                    {isSignedIn ? 'Explore Club' : 'Join'}
+                    {isSignedIn ? 'Join' : 'Join'}
                   </span>
                 </button>
               )}
@@ -310,6 +339,13 @@ export function CartDrawer({
               <div className="flex justify-between text-sm text-[#7A5E2C]">
                 <span>Privilege Discount ({settings.membershipDiscountPercent}%)</span>
                 <span className="tabular-nums">−{formatINR(membershipDiscount)}</span>
+              </div>
+            )}
+
+            {bundleDiscount > 0 && (
+              <div className="flex justify-between text-sm text-[#7A5E2C]">
+                <span>Bundle Deal</span>
+                <span className="tabular-nums">−{formatINR(bundleDiscount)}</span>
               </div>
             )}
 

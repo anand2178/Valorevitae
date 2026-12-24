@@ -44,17 +44,88 @@ export function optimizeLocalImageUrl(url: string): string {
   return url;
 }
 
+export const DEFAULT_SIZE_CHARTS: SiteSettings['sizeCharts'] = {
+  shirts: {
+    label: 'Shirts & Tops',
+    type: 'tops',
+    howToMeasure:
+      'Measure a well-fitting shirt laid flat. Chest: across armpit to armpit, doubled. Shoulder: seam to seam across the upper back. Length: collar seam down to hem. Sleeve: shoulder seam to cuff end.',
+    rows: [
+      { size: 'S', chest: '38', shoulder: '17.0', length: '28.5', sleeve: '24.5' },
+      { size: 'M', chest: '40', shoulder: '17.5', length: '29.0', sleeve: '25.0' },
+      { size: 'L', chest: '42', shoulder: '18.2', length: '29.5', sleeve: '25.5' },
+      { size: 'XL', chest: '44', shoulder: '19.0', length: '30.5', sleeve: '26.0' },
+      { size: 'XXL', chest: '46', shoulder: '19.5', length: '31.0', sleeve: '26.5' },
+    ],
+  },
+  trousers: {
+    label: 'Trousers',
+    type: 'bottoms',
+    howToMeasure:
+      'Measure around your natural waist where trousers sit comfortably. Hip: around the fullest part of the hips. Length: outer waistband straight down to the hem.',
+    rows: [
+      { size: '28', waist: '28', hip: '36', length: '40.0' },
+      { size: '30', waist: '30', hip: '38', length: '40.5' },
+      { size: '32', waist: '32', hip: '40', length: '41.0' },
+      { size: '34', waist: '34', hip: '42', length: '41.5' },
+      { size: '36', waist: '36', hip: '44', length: '42.0' },
+    ],
+  },
+  denim: {
+    label: 'Denim & Jeans',
+    type: 'bottoms',
+    howToMeasure:
+      'Measure around your natural waist for high-rise denim. Hip: fullest point around the seat. Length: outer waistband straight down to the ankle hem. If between sizes, choose the larger size.',
+    rows: [
+      { size: '26', waist: '26', hip: '36', length: '41.0' },
+      { size: '28', waist: '28', hip: '38', length: '41.5' },
+      { size: '30', waist: '30', hip: '40', length: '42.0' },
+      { size: '32', waist: '32', hip: '42', length: '42.5' },
+      { size: '34', waist: '34', hip: '44', length: '43.0' },
+      { size: '36', waist: '36', hip: '46', length: '43.0' },
+    ],
+  },
+};
+
+export const DEFAULT_PIN_DELIVERY_TABLE: SiteSettings['pinDeliveryTable'] = [
+  { prefix: '38', region: 'Gujarat (Metro & Hubs)', minDays: 2, maxDays: 3 },
+  { prefix: '39', region: 'South Gujarat', minDays: 2, maxDays: 4 },
+  { prefix: '302', region: 'Jaipur & Rajasthan Hubs', minDays: 3, maxDays: 4 },
+  { prefix: '110', region: 'Delhi NCR', minDays: 3, maxDays: 5 },
+  { prefix: '400', region: 'Mumbai Metropolitan', minDays: 3, maxDays: 5 },
+  { prefix: '411', region: 'Pune', minDays: 3, maxDays: 5 },
+  { prefix: '560', region: 'Bengaluru', minDays: 4, maxDays: 6 },
+  { prefix: '500', region: 'Hyderabad', minDays: 4, maxDays: 6 },
+  { prefix: '600', region: 'Chennai', minDays: 4, maxDays: 6 },
+  { prefix: '700', region: 'Kolkata', minDays: 4, maxDays: 6 },
+];
+
+export const DEFAULT_BUNDLE_RULE: SiteSettings['bundleRule'] = {
+  enabled: true,
+  categoryMatch: 'shirt',
+  minQty: 2,
+  discountPerItem: 200,
+  label: '2 or more shirts: ₹200 off each',
+};
+
 export const DEFAULT_SETTINGS: SiteSettings = {
   whatsappNumber: '+919429191715',
   supportPhone: '+919427801715',
   businessEmail: 'valorevitae@gmail.com',
   instagramUrl: 'https://www.instagram.com/valorevitae.clothing?fqnt=MWt0eHhidTV2MGc2dw%3D%3D&utm_source=qr',
   serviceHours: 'Mon – Sat, 10:00 AM – 7:00 PM IST',
-  announcementText: 'VALOREVITAE — Luxury Menswear & Womenswear · Complimentary Delivery Above ₹4,000',
+  announcementText: 'VALOREVITAE — Luxury Menswear & Womenswear · Free Delivery Above ₹1,999',
   heroHeadline: 'Style That Speaks Before You Do.',
   heroSubheadline: 'VALOREVITAE offers luxury outfits designed to make every customer feel truly elevated.',
   standardShippingFee: 149,
-  freeShippingThreshold: 4000,
+  freeShippingThreshold: 1999,
+  exchangeDays: 7,
+  deliveryDaysRange: '4–6',
+  pinDeliveryTable: DEFAULT_PIN_DELIVERY_TABLE,
+  bundleRule: DEFAULT_BUNDLE_RULE,
+  sizeCharts: DEFAULT_SIZE_CHARTS,
+  newsletterDiscountPercent: 10,
+  newsletterOfferEnabled: true,
   codEnabled: true,
   upiId: '',
   upiQrUrl: '',

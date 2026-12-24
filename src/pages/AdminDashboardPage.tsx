@@ -1,19 +1,27 @@
 import { useEffect, useState } from 'react';
 import {
+  BadgeCheck,
   BarChart3,
   Bell,
+  BellRing,
+  Check,
   Crown,
   Mail,
   MessageCircle,
+  MessageSquareText,
   Package,
+  Pencil,
   Plus,
   Settings,
   ShoppingBag,
+  Star,
   Tag,
   Trash2,
+  X,
 } from 'lucide-react';
 import {
   addCalendarMonths,
+  DEFAULT_SIZE_CHARTS,
   formatDisplayDate,
   formatINR,
   formatMemberNumber,
@@ -30,7 +38,11 @@ import {
   OrderStatus,
   PaymentStatus,
   Product,
+  ProductReview,
+  RestockAlert,
+  ReviewStatus,
   SiteSettings,
+  SizeChartKey,
 } from '../types';
 
 interface AdminDashboardPageProps {
@@ -41,6 +53,8 @@ interface AdminDashboardPageProps {
   coupons: Coupon[];
   subscribers: NewsletterSubscriber[];
   inquiries: ContactInquiry[];
+  reviews: ProductReview[];
+  restockAlerts: RestockAlert[];
   settings: SiteSettings;
   onSaveProduct: (product: Product) => Promise<void>;
   onDeleteProduct: (id: string) => Promise<void>;
@@ -48,6 +62,9 @@ interface AdminDashboardPageProps {
   onUpdateMembership: (membership: Membership, patch: Partial<Membership>) => Promise<void>;
   onSaveCoupon: (coupon: Coupon) => Promise<void>;
   onDeleteCoupon: (code: string) => Promise<void>;
+  onModerateReview: (reviewId: string, status: ReviewStatus) => Promise<void>;
+  onDeleteReview: (reviewId: string) => Promise<void>;
+  onDeleteRestockAlert: (alertId: string) => Promise<void>;
   onSaveSettings: (settings: SiteSettings) => Promise<void>;
   onSeedCatalog: () => Promise<void>;
 }
@@ -232,6 +249,8 @@ export function AdminDashboardPage({
   coupons,
   subscribers,
   inquiries,
+  reviews,
+  restockAlerts,
   settings,
   onSaveProduct,
   onDeleteProduct,
@@ -239,16 +258,34 @@ export function AdminDashboardPage({
   onUpdateMembership,
   onSaveCoupon,
   onDeleteCoupon,
+  onModerateReview,
+  onDeleteReview,
+  onDeleteRestockAlert,
   onSaveSettings,
   onSeedCatalog,
 }: AdminDashboardPageProps) {
   const [tab, setTab] = useState<
-    'overview' | 'products' | 'orders' | 'memberships' | 'coupons' | 'settings'
+    | 'overview'
+    | 'products'
+    | 'orders'
+    | 'memberships'
+    | 'coupons'
+    | 'reviews'
+    | 'alerts'
+    | 'settings'
   >('overview');
   const [draftSettings, setDraftSettings] = useState<SiteSettings>(settings);
   const [savingSettings, setSavingSettings] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [adminError, setAdminError] = useState<string | null>(null);
+  const [reviewFilter, setReviewFilter] = useState<'all' | ReviewStatus>('all');
+  const [activeChartEditKey, setActiveChartEditKey] = useState<SizeChartKey>('shirts');
+
+  // Edit product modal state
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [editDetailImagesText, setEditDetailImagesText] = useState('');
+  const [editMatchingIdsText, setEditMatchingIdsText] = useState('');
+  const [editSaving, setEditSaving] = useState(false);
 
   useEffect(() => {
     setDraftSettings(settings);
@@ -272,6 +309,12 @@ export function AdminDashboardPage({
 
   // Membership search
   const [memberSearch, setMemberSearch] = useState('');
+
+  // New PIN delivery rule draft
+  const [newPinPrefix, setNewPinPrefix] = useState('');
+  const [newPinRegion, setNewPinRegion] = useState('');
+  const [newPinMin, setNewPinMin] = useState('3');
+  const [newPinMax, setNewPinMax] = useState('5');
 
   if (!isAdmin) {
     return (
@@ -470,6 +513,19 @@ export function AdminDashboardPage({
           },
           { id: 'memberships', label: 'Privilege Members', icon: Crown },
           { id: 'coupons', label: 'Coupons', icon: Tag },
+          {
+            id: 'reviews',
+            label:
+              reviews.filter((r) => r.status === 'pending').length > 0
+                ? `Reviews (${reviews.filter((r) => r.status === 'pending').length})`
+                : 'Reviews',
+            icon: MessageSquareText,
+          },
+          {
+            id: 'alerts',
+            label: restockAlerts.length > 0 ? `Notify Me (${restockAlerts.length})` : 'Notify Me',
+            icon: BellRing,
+          },
           { id: 'settings', label: 'Site Settings', icon: Settings },
         ].map((item) => {
           const Icon = item.icon;
@@ -714,8 +770,21 @@ export function AdminDashboardPage({
                       </button>
                     </td>
                     <td className="p-4">{p.stock}</td>
-                    <td className="p-4 text-right">
+                    <td className="p-4 text-right whitespace-nowrap space-x-3">
                       <button
+                        type="button"
+                        onClick={() => {
+                          setEditingProduct({ ...p });
+                          setEditDetailImagesText((p.detailImages || []).join('\n'));
+                          setEditMatchingIdsText((p.matchingProductIds || []).join(', '));
+                        }}
+                        className="text-[#6E5221] hover:text-[#111111] cursor-pointer"
+                        aria-label={`Edit ${p.name}`}
+                      >
+                        <Pencil className="h-4 w-4 inline" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={async () => {
                           setAdminError(null);
                           try {
@@ -735,6 +804,284 @@ export function AdminDashboardPage({
               </tbody>
             </table>
           </div>
+
+          {/* Edit Product Modal */}
+          {editingProduct && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Edit ${editingProduct.name}`}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setEditingProduct(null);
+              }}
+            >
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setAdminError(null);
+                  setEditSaving(true);
+                  try {
+                    const detailImages = editDetailImagesText
+                      .split(/\r?\n/)
+                      .map((s) => s.trim())
+                      .filter((s) => s && (s.startsWith('/assets/') || isSafeHttpUrl(s)))
+                      .slice(0, 6);
+                    const matchingProductIds = editMatchingIdsText
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter((s) => Boolean(s) && s !== editingProduct.id)
+                      .slice(0, 6);
+                    const cleaned: Product = {
+                      ...editingProduct,
+                      name: editingProduct.name.trim().slice(0, 140),
+                      price: Math.max(1, Math.round(Number(editingProduct.price) || 1)),
+                      stock: Math.max(0, Math.round(Number(editingProduct.stock) || 0)),
+                      fabric: editingProduct.fabric.trim().slice(0, 300),
+                      fit: editingProduct.fit.trim().slice(0, 300),
+                      care: editingProduct.care.trim().slice(0, 300),
+                      updatedAt: new Date().toISOString(),
+                    };
+                    if (editingProduct.discountPrice && editingProduct.discountPrice > 0) {
+                      cleaned.discountPrice = Math.round(editingProduct.discountPrice);
+                    } else {
+                      delete cleaned.discountPrice;
+                    }
+                    if (editingProduct.fitNote?.trim()) {
+                      cleaned.fitNote = editingProduct.fitNote.trim().slice(0, 400);
+                    } else {
+                      delete cleaned.fitNote;
+                    }
+                    if (editingProduct.careInstructions?.trim()) {
+                      cleaned.careInstructions = editingProduct.careInstructions.trim().slice(0, 400);
+                    } else {
+                      delete cleaned.careInstructions;
+                    }
+                    if (editingProduct.modelHeight?.trim()) {
+                      cleaned.modelHeight = editingProduct.modelHeight.trim().slice(0, 40);
+                    } else {
+                      delete cleaned.modelHeight;
+                    }
+                    if (editingProduct.modelSize?.trim()) {
+                      cleaned.modelSize = editingProduct.modelSize.trim().slice(0, 20);
+                    } else {
+                      delete cleaned.modelSize;
+                    }
+                    if (detailImages.length > 0) {
+                      cleaned.detailImages = detailImages;
+                    } else {
+                      delete cleaned.detailImages;
+                    }
+                    if (matchingProductIds.length > 0) {
+                      cleaned.matchingProductIds = matchingProductIds;
+                    } else {
+                      delete cleaned.matchingProductIds;
+                    }
+                    await onSaveProduct(cleaned);
+                    setEditingProduct(null);
+                  } catch (err) {
+                    setAdminError(err instanceof Error ? err.message : 'Unable to save product.');
+                  } finally {
+                    setEditSaving(false);
+                  }
+                }}
+                className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#F6F2EA] border border-[#111111]/20 p-6 sm:p-8 space-y-4 shadow-2xl"
+              >
+                <button
+                  type="button"
+                  onClick={() => setEditingProduct(null)}
+                  aria-label="Close edit product"
+                  className="absolute right-4 top-4 p-1.5 text-[#111111] cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+                <h3 className="font-editorial text-2xl font-medium pr-8">
+                  Edit Product Details
+                </h3>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                      Product Name
+                    </label>
+                    <input
+                      required
+                      value={editingProduct.name}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
+                      className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                      Size Chart Category
+                    </label>
+                    <select
+                      value={editingProduct.sizeChartKey || (editingProduct.category === 'women' ? 'denim' : 'shirts')}
+                      onChange={(e) =>
+                        setEditingProduct({
+                          ...editingProduct,
+                          sizeChartKey: e.target.value as SizeChartKey,
+                        })
+                      }
+                      className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                    >
+                      <option value="shirts">Shirts &amp; Tops</option>
+                      <option value="trousers">Trousers</option>
+                      <option value="denim">Denim &amp; Jeans</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                      Price (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={editingProduct.price}
+                      onChange={(e) =>
+                        setEditingProduct({ ...editingProduct, price: Number(e.target.value) || 0 })
+                      }
+                      className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                      Discount Price (₹, optional)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editingProduct.discountPrice || ''}
+                      onChange={(e) =>
+                        setEditingProduct({
+                          ...editingProduct,
+                          discountPrice: e.target.value ? Number(e.target.value) : undefined,
+                        })
+                      }
+                      className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                      Total Stock
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editingProduct.stock}
+                      onChange={(e) =>
+                        setEditingProduct({ ...editingProduct, stock: Number(e.target.value) || 0 })
+                      }
+                      className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                        Model Height
+                      </label>
+                      <input
+                        placeholder="e.g. 6&apos;0&quot;"
+                        value={editingProduct.modelHeight || ''}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, modelHeight: e.target.value })
+                        }
+                        className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                        Model Size
+                      </label>
+                      <input
+                        placeholder="e.g. L"
+                        value={editingProduct.modelSize || ''}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, modelSize: e.target.value })
+                        }
+                        className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                    Fit Note (Accordion)
+                  </label>
+                  <input
+                    value={editingProduct.fitNote || ''}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, fitNote: e.target.value })}
+                    placeholder="e.g. Relaxed tailored drape; size down for a closer fit."
+                    className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                    Fabric
+                  </label>
+                  <input
+                    value={editingProduct.fabric}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, fabric: e.target.value })}
+                    className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                    Care Instructions (Accordion)
+                  </label>
+                  <input
+                    value={editingProduct.careInstructions || ''}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, careInstructions: e.target.value })
+                    }
+                    placeholder={editingProduct.care}
+                    className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                    Detail Images (one URL per line)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={editDetailImagesText}
+                    onChange={(e) => setEditDetailImagesText(e.target.value)}
+                    placeholder="/assets/hd/..."
+                    className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                    Complete the Look — Matching Product IDs (comma-separated)
+                  </label>
+                  <input
+                    value={editMatchingIdsText}
+                    onChange={(e) => setEditMatchingIdsText(e.target.value)}
+                    placeholder="e.g. vv-..., vv-..."
+                    className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingProduct(null)}
+                    className="border border-[#111111]/30 px-5 py-2 text-xs uppercase tracking-[0.14em] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={editSaving}
+                    className="bg-[#111111] px-6 py-2 text-xs uppercase tracking-[0.16em] text-[#F6F2EA] cursor-pointer disabled:opacity-60"
+                  >
+                    {editSaving ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
         </div>
       )}
 
@@ -933,6 +1280,198 @@ export function AdminDashboardPage({
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Reviews Moderation */}
+      {tab === 'reviews' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {(['all', 'pending', 'approved', 'rejected'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setReviewFilter(f)}
+                className={`border px-3.5 py-1.5 text-xs uppercase tracking-[0.14em] cursor-pointer ${
+                  reviewFilter === f
+                    ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
+                    : 'border-[#111111]/20 text-[#111111]'
+                }`}
+              >
+                {f} (
+                {f === 'all'
+                  ? reviews.length
+                  : reviews.filter((r) => (r.status || 'approved') === f).length}
+                )
+              </button>
+            ))}
+          </div>
+          <div className="space-y-3">
+            {reviews
+              .filter((r) => reviewFilter === 'all' || (r.status || 'approved') === reviewFilter)
+              .map((r) => {
+                const prodName = products.find((p) => p.id === r.productId)?.name || r.productId;
+                const status = r.status || 'approved';
+                return (
+                  <div
+                    key={r.id}
+                    className="border border-[#111111]/15 bg-white/70 p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+                  >
+                    <div className="space-y-1.5 flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-semibold text-[#111111]">{r.authorName}</span>
+                        <span className="text-[#292929]/70">on {prodName}</span>
+                        {r.verifiedBuyer && (
+                          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.1em] text-[#6E5221] bg-[#ECE6DA] px-1.5 py-0.5">
+                            <BadgeCheck className="h-3 w-3" /> Verified buyer
+                          </span>
+                        )}
+                        <span className="uppercase tracking-[0.12em] text-[10px] border border-[#111111]/20 px-1.5 py-0.5">
+                          {status}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={`h-3.5 w-3.5 ${
+                              s <= r.rating ? 'fill-[#C5A46D] text-[#C5A46D]' : 'text-[#111111]/20'
+                            }`}
+                          />
+                        ))}
+                        <span className="ml-2 text-xs text-[#6E5221]">Fit: {r.fitRating}</span>
+                      </div>
+                      <p className="text-sm text-[#292929]/85">{r.comment}</p>
+                      {r.photos && r.photos.length > 0 && (
+                        <div className="flex gap-2 pt-1">
+                          {r.photos.map((url, idx) => (
+                            <img
+                              key={idx}
+                              src={url}
+                              alt={`Review attachment ${idx + 1}`}
+                              className="h-14 w-14 object-cover border border-[#111111]/15"
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {status !== 'approved' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onModerateReview(r.id, 'approved').catch((err) =>
+                              setAdminError(err instanceof Error ? err.message : 'Unable to approve review.')
+                            )
+                          }
+                          className="inline-flex items-center gap-1 bg-[#111111] px-3 py-1.5 text-xs uppercase tracking-[0.12em] text-[#D4B77E] cursor-pointer"
+                        >
+                          <Check className="h-3.5 w-3.5" /> Approve
+                        </button>
+                      )}
+                      {status !== 'rejected' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onModerateReview(r.id, 'rejected').catch((err) =>
+                              setAdminError(err instanceof Error ? err.message : 'Unable to reject review.')
+                            )
+                          }
+                          className="border border-[#111111]/25 px-3 py-1.5 text-xs uppercase tracking-[0.12em] cursor-pointer"
+                        >
+                          Reject
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onDeleteReview(r.id).catch((err) =>
+                            setAdminError(err instanceof Error ? err.message : 'Unable to delete review.')
+                          )
+                        }
+                        aria-label="Delete review"
+                        className="p-1.5 text-red-700 hover:opacity-70 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            {reviews.filter((r) => reviewFilter === 'all' || (r.status || 'approved') === reviewFilter)
+              .length === 0 && (
+              <p className="border border-[#111111]/12 bg-white/50 p-8 text-center text-sm text-[#292929]/75">
+                No reviews in this filter yet.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Restock Notify Me Alerts */}
+      {tab === 'alerts' && (
+        <div className="overflow-x-auto border border-[#111111]/15 bg-white/60">
+          <table className="w-full text-sm text-left">
+            <thead className="border-b border-[#111111]/15 text-[11px] uppercase tracking-[0.14em] text-[#292929]/70">
+              <tr>
+                <th className="p-4">Product</th>
+                <th className="p-4">Variant</th>
+                <th className="p-4">Contact</th>
+                <th className="p-4">Requested</th>
+                <th className="p-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#111111]/10">
+              {restockAlerts.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-[#292929]/75">
+                    No restock alerts yet.
+                  </td>
+                </tr>
+              ) : (
+                restockAlerts.map((a) => (
+                  <tr key={a.id}>
+                    <td className="p-4 font-medium">{a.productName}</td>
+                    <td className="p-4 text-xs">
+                      {a.color} · Size {a.size}
+                    </td>
+                    <td className="p-4 text-xs space-y-0.5">
+                      {a.email && <div>{a.email}</div>}
+                      {a.whatsappNumber && (
+                        <a
+                          href={`https://wa.me/91${a.whatsappNumber.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
+                            `Hi! Good news — ${a.productName} (size ${a.size}) is back in stock at VALOREVITAE.`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[#6E5221] hover:underline"
+                        >
+                          <MessageCircle className="h-3 w-3" /> {a.whatsappNumber}
+                        </a>
+                      )}
+                    </td>
+                    <td className="p-4 text-xs text-[#292929]/75">
+                      {formatDisplayDate(a.createdAt)}
+                    </td>
+                    <td className="p-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onDeleteRestockAlert(a.id).catch((err) =>
+                            setAdminError(err instanceof Error ? err.message : 'Unable to delete alert.')
+                          )
+                        }
+                        aria-label={`Delete alert for ${a.productName}`}
+                        className="text-red-700 hover:opacity-70 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4 inline" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -1276,6 +1815,367 @@ export function AdminDashboardPage({
             />
             Enable Cash on Delivery (COD)
           </label>
+
+          {/* Storefront Promise & First-Order Offer */}
+          <div className="border-t border-[#111111]/12 pt-5 space-y-4">
+            <h3 className="font-editorial text-xl font-medium">
+              Promise Strip &amp; First-Order Offer
+            </h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Exchange Days
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={90}
+                  value={draftSettings.exchangeDays}
+                  onChange={(e) =>
+                    setDraftSettings({
+                      ...draftSettings,
+                      exchangeDays: Math.max(0, Math.min(90, Math.round(Number(e.target.value) || 0))),
+                    })
+                  }
+                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Delivery Days Range
+                </label>
+                <input
+                  value={draftSettings.deliveryDaysRange}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, deliveryDaysRange: e.target.value })
+                  }
+                  placeholder="4–6"
+                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Newsletter Offer (%)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={25}
+                  value={draftSettings.newsletterDiscountPercent}
+                  onChange={(e) =>
+                    setDraftSettings({
+                      ...draftSettings,
+                      newsletterDiscountPercent: Math.max(
+                        1,
+                        Math.min(25, Math.round(Number(e.target.value) || 10))
+                      ),
+                    })
+                  }
+                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={draftSettings.newsletterOfferEnabled}
+                onChange={(e) =>
+                  setDraftSettings({ ...draftSettings, newsletterOfferEnabled: e.target.checked })
+                }
+                className="accent-[#111111]"
+              />
+              Generate single-use first-order coupon on newsletter signup
+            </label>
+          </div>
+
+          {/* Bundle Deal Rule */}
+          <div className="border-t border-[#111111]/12 pt-5 space-y-4">
+            <h3 className="font-editorial text-xl font-medium">Bundle Deal Rule</h3>
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={draftSettings.bundleRule.enabled}
+                onChange={(e) =>
+                  setDraftSettings({
+                    ...draftSettings,
+                    bundleRule: { ...draftSettings.bundleRule, enabled: e.target.checked },
+                  })
+                }
+                className="accent-[#111111]"
+              />
+              Enable bundle discount in cart &amp; checkout
+            </label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Match Keyword
+                </label>
+                <input
+                  value={draftSettings.bundleRule.categoryMatch}
+                  onChange={(e) =>
+                    setDraftSettings({
+                      ...draftSettings,
+                      bundleRule: { ...draftSettings.bundleRule, categoryMatch: e.target.value },
+                    })
+                  }
+                  placeholder="shirt"
+                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Min Quantity
+                </label>
+                <input
+                  type="number"
+                  min={2}
+                  max={20}
+                  value={draftSettings.bundleRule.minQty}
+                  onChange={(e) =>
+                    setDraftSettings({
+                      ...draftSettings,
+                      bundleRule: {
+                        ...draftSettings.bundleRule,
+                        minQty: Math.max(2, Math.min(20, Math.round(Number(e.target.value) || 2))),
+                      },
+                    })
+                  }
+                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Discount Per Item (₹)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={2000}
+                  value={draftSettings.bundleRule.discountPerItem}
+                  onChange={(e) =>
+                    setDraftSettings({
+                      ...draftSettings,
+                      bundleRule: {
+                        ...draftSettings.bundleRule,
+                        discountPerItem: Math.max(
+                          0,
+                          Math.min(2000, Math.round(Number(e.target.value) || 0))
+                        ),
+                      },
+                    })
+                  }
+                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                Bundle Label (shown in cart)
+              </label>
+              <input
+                value={draftSettings.bundleRule.label}
+                onChange={(e) =>
+                  setDraftSettings({
+                    ...draftSettings,
+                    bundleRule: { ...draftSettings.bundleRule, label: e.target.value },
+                  })
+                }
+                placeholder="2 or more shirts: ₹200 off each"
+                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          {/* PIN Code Delivery Table */}
+          <div className="border-t border-[#111111]/12 pt-5 space-y-3">
+            <h3 className="font-editorial text-xl font-medium">PIN Code Delivery Table</h3>
+            <div className="space-y-2">
+              {draftSettings.pinDeliveryTable.map((row, idx) => (
+                <div key={`${row.prefix}-${idx}`} className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="border border-[#111111]/20 bg-white px-2.5 py-1 font-medium tabular-nums">
+                    {row.prefix}xxx
+                  </span>
+                  <span className="flex-1 min-w-[120px]">{row.region}</span>
+                  <span className="tabular-nums text-[#6E5221]">
+                    {row.minDays}–{row.maxDays} days
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraftSettings({
+                        ...draftSettings,
+                        pinDeliveryTable: draftSettings.pinDeliveryTable.filter((_, i) => i !== idx),
+                      })
+                    }
+                    className="text-red-700 hover:underline cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+              <input
+                placeholder="Prefix (e.g. 40)"
+                value={newPinPrefix}
+                onChange={(e) => setNewPinPrefix(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                className="border border-[#111111]/25 bg-white px-2.5 py-1.5 text-xs"
+              />
+              <input
+                placeholder="Region (e.g. Mumbai)"
+                value={newPinRegion}
+                onChange={(e) => setNewPinRegion(e.target.value)}
+                className="border border-[#111111]/25 bg-white px-2.5 py-1.5 text-xs sm:col-span-2"
+              />
+              <div className="flex gap-1">
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={newPinMin}
+                  onChange={(e) => setNewPinMin(e.target.value)}
+                  placeholder="Min"
+                  className="w-1/2 border border-[#111111]/25 bg-white px-2 py-1.5 text-xs"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={35}
+                  value={newPinMax}
+                  onChange={(e) => setNewPinMax(e.target.value)}
+                  placeholder="Max"
+                  className="w-1/2 border border-[#111111]/25 bg-white px-2 py-1.5 text-xs"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newPinPrefix || !newPinRegion.trim()) return;
+                  const minDays = Math.max(1, Math.min(30, Number(newPinMin) || 3));
+                  const maxDays = Math.max(minDays, Math.min(35, Number(newPinMax) || 5));
+                  setDraftSettings({
+                    ...draftSettings,
+                    pinDeliveryTable: [
+                      ...draftSettings.pinDeliveryTable,
+                      { prefix: newPinPrefix, region: newPinRegion.trim().slice(0, 60), minDays, maxDays },
+                    ],
+                  });
+                  setNewPinPrefix('');
+                  setNewPinRegion('');
+                }}
+                className="border border-[#111111] px-3 py-1.5 text-xs uppercase tracking-[0.12em] cursor-pointer"
+              >
+                Add Rule
+              </button>
+            </div>
+          </div>
+
+          {/* Size Charts Editor */}
+          <div className="border-t border-[#111111]/12 pt-5 space-y-3">
+            <h3 className="font-editorial text-xl font-medium">
+              Size Charts (stored in inches; auto-converts to cm)
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {(['shirts', 'trousers', 'denim'] as SizeChartKey[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setActiveChartEditKey(key)}
+                  className={`border px-3 py-1 text-xs uppercase tracking-[0.12em] cursor-pointer ${
+                    activeChartEditKey === key
+                      ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
+                      : 'border-[#111111]/20'
+                  }`}
+                >
+                  {(draftSettings.sizeCharts[key] || DEFAULT_SIZE_CHARTS[key]).label}
+                </button>
+              ))}
+            </div>
+            {(() => {
+              const chart = draftSettings.sizeCharts[activeChartEditKey] || DEFAULT_SIZE_CHARTS[activeChartEditKey];
+              const isTops = chart.type === 'tops';
+              const updateChart = (nextChart: typeof chart) => {
+                setDraftSettings({
+                  ...draftSettings,
+                  sizeCharts: {
+                    ...draftSettings.sizeCharts,
+                    [activeChartEditKey]: nextChart,
+                  },
+                });
+              };
+              return (
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                      How to measure help text
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={chart.howToMeasure}
+                      onChange={(e) => updateChart({ ...chart, howToMeasure: e.target.value })}
+                      className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-left text-[10px] uppercase text-[#292929]/70">
+                          <th className="p-1">Size</th>
+                          {isTops ? (
+                            <>
+                              <th className="p-1">Chest</th>
+                              <th className="p-1">Shoulder</th>
+                              <th className="p-1">Length</th>
+                              <th className="p-1">Sleeve</th>
+                            </>
+                          ) : (
+                            <>
+                              <th className="p-1">Waist</th>
+                              <th className="p-1">Hip</th>
+                              <th className="p-1">Length</th>
+                            </>
+                          )}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {chart.rows.map((row, rIdx) => (
+                          <tr key={rIdx}>
+                            <td className="p-1">
+                              <input
+                                value={row.size}
+                                onChange={(e) => {
+                                  const rows = [...chart.rows];
+                                  rows[rIdx] = { ...rows[rIdx], size: e.target.value };
+                                  updateChart({ ...chart, rows });
+                                }}
+                                className="w-14 border border-[#111111]/20 bg-white px-1.5 py-1"
+                              />
+                            </td>
+                            {(isTops
+                              ? (['chest', 'shoulder', 'length', 'sleeve'] as const)
+                              : (['waist', 'hip', 'length'] as const)
+                            ).map((col) => (
+                              <td key={col} className="p-1">
+                                <input
+                                  value={row[col] || ''}
+                                  onChange={(e) => {
+                                    const rows = [...chart.rows];
+                                    rows[rIdx] = { ...rows[rIdx], [col]: e.target.value };
+                                    updateChart({ ...chart, rows });
+                                  }}
+                                  className="w-16 border border-[#111111]/20 bg-white px-1.5 py-1"
+                                />
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
 
           <button
             type="submit"

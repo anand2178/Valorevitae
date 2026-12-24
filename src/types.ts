@@ -6,6 +6,8 @@ export interface ProductColor {
   images?: string[];
 }
 
+export type SizeChartKey = 'shirts' | 'trousers' | 'denim';
+
 export interface Product {
   id: string;
   slug: string;
@@ -17,7 +19,14 @@ export interface Product {
   description: string;
   fabric: string;
   fit: string;
+  fitNote?: string;
   care: string;
+  careInstructions?: string;
+  modelHeight?: string;
+  modelSize?: string;
+  detailImages?: string[];
+  matchingProductIds?: string[];
+  sizeChartKey?: SizeChartKey;
   images: string[];
   colors: ProductColor[];
   sizes: string[];
@@ -33,6 +42,39 @@ export interface Product {
   videoUrl?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SizeChartRow {
+  size: string;
+  chest?: string;
+  shoulder?: string;
+  length?: string;
+  sleeve?: string;
+  waist?: string;
+  hip?: string;
+}
+
+export interface SizeChartConfig {
+  label: string;
+  type: 'tops' | 'bottoms';
+  howToMeasure: string;
+  /** Rows stored in inches (converted dynamically to cm when user toggles cm) */
+  rows: SizeChartRow[];
+}
+
+export interface PinDeliveryRule {
+  prefix: string;
+  region: string;
+  minDays: number;
+  maxDays: number;
+}
+
+export interface BundleRule {
+  enabled: boolean;
+  categoryMatch: string;
+  minQty: number;
+  discountPerItem: number;
+  label: string;
 }
 
 export interface UserBirthday {
@@ -101,6 +143,7 @@ export type OrderStatus = 'placed' | 'confirmed' | 'packed' | 'shipped' | 'deliv
 export interface Order {
   id: string;
   userId: string;
+  isGuest?: boolean;
   customerName: string;
   email: string;
   phone: string;
@@ -112,6 +155,7 @@ export interface Order {
   items: OrderItem[];
   subtotal: number;
   membershipDiscount: number;
+  bundleDiscount?: number;
   couponCode?: string;
   couponDiscount: number;
   shippingFee: number;
@@ -128,7 +172,27 @@ export interface Order {
   updatedAt: string;
 }
 
+export interface OrderLookup {
+  lookupKey: string;
+  orderId: string;
+  userId: string;
+  customerFirstName: string;
+  city: string;
+  state: string;
+  orderStatus: OrderStatus;
+  paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod;
+  total: number;
+  items: OrderItem[];
+  courierName?: string;
+  trackingNumber?: string;
+  estimatedDelivery?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type FitFeedback = 'Runs Small' | 'True to Size' | 'Runs Large';
+export type ReviewStatus = 'pending' | 'approved' | 'rejected';
 
 export interface ProductReview {
   id: string;
@@ -138,6 +202,23 @@ export interface ProductReview {
   rating: number;
   fitRating: FitFeedback;
   comment: string;
+  status?: ReviewStatus;
+  verifiedBuyer?: boolean;
+  orderId?: string;
+  photos?: string[];
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface RestockAlert {
+  id: string;
+  productId: string;
+  productName: string;
+  size: string;
+  color: string;
+  email?: string;
+  whatsappNumber?: string;
+  consent: boolean;
   createdAt: string;
 }
 
@@ -168,6 +249,8 @@ export interface Coupon {
   minOrderAmount: number;
   active: boolean;
   stackableWithMembership: boolean;
+  singleUseGlobal?: boolean;
+  newsletterEmailHash?: string;
   createdAt: string;
 }
 
@@ -193,6 +276,7 @@ export interface CouponRedemption {
 export interface NewsletterSubscriber {
   id: string;
   email: string;
+  couponCode?: string;
   createdAt: string;
 }
 
@@ -216,6 +300,13 @@ export interface SiteSettings {
   heroSubheadline: string;
   standardShippingFee: number;
   freeShippingThreshold: number;
+  exchangeDays: number;
+  deliveryDaysRange: string;
+  pinDeliveryTable: PinDeliveryRule[];
+  bundleRule: BundleRule;
+  sizeCharts: Record<SizeChartKey, SizeChartConfig>;
+  newsletterDiscountPercent: number;
+  newsletterOfferEnabled: boolean;
   codEnabled: boolean;
   upiId?: string;
   upiQrUrl?: string;
@@ -238,6 +329,7 @@ export type AppRoute =
   | 'membership'
   | 'membership-verify'
   | 'checkout'
+  | 'track-order'
   | 'account'
   | 'wishlist'
   | 'about'

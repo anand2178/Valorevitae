@@ -8,6 +8,7 @@ interface SignatureCollectionPageProps {
   settings: SiteSettings;
   wishlist: string[];
   isMember: boolean;
+  productRatings?: Record<string, { avg: number; count: number }>;
   searchQuery: string;
   onClearSearch: () => void;
   onToggleWishlist: (id: string) => void;
@@ -25,6 +26,7 @@ export function SignatureCollectionPage({
   settings,
   wishlist,
   isMember,
+  productRatings,
   searchQuery,
   onClearSearch,
   onToggleWishlist,
@@ -232,6 +234,8 @@ export function SignatureCollectionPage({
                 isWishlisted={wishlist.includes(product.id)}
                 isMember={isMember}
                 membershipDiscountPercent={settings.membershipDiscountPercent}
+                averageRating={productRatings?.[product.id]?.avg}
+                reviewCount={productRatings?.[product.id]?.count}
                 onToggleWishlist={onToggleWishlist}
                 onQuickAdd={onQuickAdd}
                 onViewProduct={onViewProduct}

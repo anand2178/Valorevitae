@@ -1,38 +1,45 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
-import { ProductCategory } from '../types';
+import { Ruler, X } from 'lucide-react';
+import { inchesToCm, resolveProductSizeChartKey } from '../lib/commerce';
+import { DEFAULT_SIZE_CHARTS } from '../data/seed';
+import { Product, ProductCategory, SiteSettings, SizeChartKey } from '../types';
 
 interface SizeGuideModalProps {
   isOpen: boolean;
+  settings?: SiteSettings;
+  product?: Product;
   initialTab?: ProductCategory;
+  initialChartKey?: SizeChartKey;
   onClose: () => void;
 }
 
-const MEN_SIZES = [
-  { size: 'S', chest: '38', shoulder: '17.0', length: '28.5', sleeve: '24.5' },
-  { size: 'M', chest: '40', shoulder: '17.5', length: '29.0', sleeve: '25.0' },
-  { size: 'L', chest: '42', shoulder: '18.2', length: '29.5', sleeve: '25.5' },
-  { size: 'XL', chest: '44', shoulder: '19.0', length: '30.5', sleeve: '26.0' },
-  { size: 'XXL', chest: '46', shoulder: '19.5', length: '31.0', sleeve: '26.5' },
-];
+const CHART_KEYS: SizeChartKey[] = ['shirts', 'trousers', 'denim'];
 
-const WOMEN_DENIM_SIZES = [
-  { size: '26', waist: '26', hip: '36', rise: '10.0', inseam: '31.0' },
-  { size: '28', waist: '28', hip: '38', rise: '10.2', inseam: '31.5' },
-  { size: '30', waist: '30', hip: '40', rise: '10.5', inseam: '32.0' },
-  { size: '32', waist: '32', hip: '42', rise: '10.8', inseam: '32.0' },
-  { size: '34', waist: '34', hip: '44', rise: '11.2', inseam: '32.5' },
-  { size: '36', waist: '36', hip: '46', rise: '11.5', inseam: '32.5' },
-];
+export function SizeGuideModal({
+  isOpen,
+  settings,
+  product,
+  initialTab = 'men',
+  initialChartKey,
+  onClose,
+}: SizeGuideModalProps) {
+  const charts = settings?.sizeCharts || DEFAULT_SIZE_CHARTS;
+  const resolvedDefault: SizeChartKey =
+    initialChartKey ||
+    (product
+      ? resolveProductSizeChartKey(product)
+      : initialTab === 'women'
+      ? 'denim'
+      : 'shirts');
 
-export function SizeGuideModal({ isOpen, initialTab = 'men', onClose }: SizeGuideModalProps) {
-  const [activeTab, setActiveTab] = useState<ProductCategory>(initialTab);
+  const [activeKey, setActiveKey] = useState<SizeChartKey>(resolvedDefault);
+  const [unit, setUnit] = useState<'in' | 'cm'>('in');
 
   useEffect(() => {
     if (isOpen) {
-      setActiveTab(initialTab);
+      setActiveKey(resolvedDefault);
     }
-  }, [isOpen, initialTab]);
+  }, [isOpen, resolvedDefault]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -44,6 +51,14 @@ export function SizeGuideModal({ isOpen, initialTab = 'men', onClose }: SizeGuid
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const activeChart = charts[activeKey] || DEFAULT_SIZE_CHARTS[activeKey];
+  const isTops = activeChart.type === 'tops';
+
+  const fmtVal = (raw?: string) => {
+    if (!raw) return '—';
+    return unit === 'in' ? `${raw}"` : `${inchesToCm(raw)} cm`;
+  };
 
   return (
     <div
@@ -57,6 +72,7 @@ export function SizeGuideModal({ isOpen, initialTab = 'men', onClose }: SizeGuid
     >
       <div className="relative w-full max-w-2xl bg-[#F6F2EA] text-[#111111] border border-[#111111]/15 p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
         <button
+          type="button"
           onClick={onClose}
           aria-label="Close size guide"
           className="absolute right-5 top-5 p-2 text-[#292929] hover:text-[#111111] luxury-transition cursor-pointer"
@@ -67,91 +83,126 @@ export function SizeGuideModal({ isOpen, initialTab = 'men', onClose }: SizeGuid
         <p className="text-xs tracking-[0.2em] uppercase text-[#7A5E2C] mb-1">
           Atelier Measurements
         </p>
-        <h2 className="font-editorial text-3xl font-medium mb-4">
-          {activeTab === 'women' ? "Women's Denim Size Guide" : "Men's Casualwear Size Guide"}
+        <h2 className="font-editorial text-3xl font-medium mb-4 pr-8">
+          {activeChart.label} Size Guide
         </h2>
 
-        <div className="mb-5 flex gap-2 border-b border-[#111111]/15 pb-3" role="tablist" aria-label="Size Guide Categories">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'men'}
-            onClick={() => setActiveTab('men')}
-            className={`border px-4 py-1.5 text-xs uppercase tracking-[0.14em] cursor-pointer luxury-transition ${
-              activeTab === 'men'
-                ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
-            }`}
+        {product?.modelHeight && product?.modelSize && (
+          <div className="mb-4 flex items-center gap-2 border border-[#C5A46D]/45 bg-[#ECE6DA]/70 px-4 py-2.5 text-xs text-[#111111]">
+            <Ruler className="h-4 w-4 text-[#6E5221] shrink-0" />
+            <span>
+              Model is <strong>{product.modelHeight}</strong> and wears size{' '}
+              <strong>{product.modelSize}</strong>.
+            </span>
+          </div>
+        )}
+
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#111111]/15 pb-3">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Size Guide Categories">
+            {CHART_KEYS.map((key) => {
+              const cfg = charts[key] || DEFAULT_SIZE_CHARTS[key];
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeKey === key}
+                  onClick={() => setActiveKey(key)}
+                  className={`border px-3.5 py-1.5 text-xs uppercase tracking-[0.14em] cursor-pointer luxury-transition ${
+                    activeKey === key
+                      ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
+                      : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
+                  }`}
+                >
+                  {cfg.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Unit toggle */}
+          <div
+            className="inline-flex border border-[#111111]/25 bg-white/70"
+            role="group"
+            aria-label="Measurement unit"
           >
-            Men&apos;s
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'women'}
-            onClick={() => setActiveTab('women')}
-            className={`border px-4 py-1.5 text-xs uppercase tracking-[0.14em] cursor-pointer luxury-transition ${
-              activeTab === 'women'
-                ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
-            }`}
-          >
-            Women&apos;s Denim
-          </button>
+            <button
+              type="button"
+              onClick={() => setUnit('cm')}
+              className={`px-3 py-1 text-xs uppercase tracking-[0.12em] cursor-pointer luxury-transition ${
+                unit === 'cm'
+                  ? 'bg-[#111111] text-[#F6F2EA]'
+                  : 'text-[#111111] hover:bg-[#ECE6DA]'
+              }`}
+            >
+              cm
+            </button>
+            <button
+              type="button"
+              onClick={() => setUnit('in')}
+              className={`px-3 py-1 text-xs uppercase tracking-[0.12em] cursor-pointer luxury-transition ${
+                unit === 'in'
+                  ? 'bg-[#111111] text-[#F6F2EA]'
+                  : 'text-[#111111] hover:bg-[#ECE6DA]'
+              }`}
+            >
+              in
+            </button>
+          </div>
         </div>
 
-        <p className="text-xs text-[#292929]/80 mb-5">
-          All measurements are listed in inches. If you fall between two sizes, we recommend selecting the larger size for a relaxed tailored drape.
-        </p>
-
         <div className="overflow-x-auto">
-          {activeTab === 'women' ? (
-            <table className="w-full text-sm border-collapse tabular-nums">
-              <thead>
-                <tr className="border-b border-[#111111]/20 text-left text-xs uppercase tracking-[0.14em] text-[#292929]/70">
-                  <th className="py-3 pr-4">Size</th>
-                  <th className="py-3 px-4">Waist</th>
-                  <th className="py-3 px-4">Hip</th>
-                  <th className="py-3 px-4">Rise</th>
-                  <th className="py-3 pl-4">Inseam</th>
+          <table className="w-full text-sm border-collapse tabular-nums">
+            <thead>
+              <tr className="border-b border-[#111111]/20 text-left text-xs uppercase tracking-[0.14em] text-[#292929]/70">
+                <th className="py-3 pr-4">Size</th>
+                {isTops ? (
+                  <>
+                    <th className="py-3 px-4">Chest</th>
+                    <th className="py-3 px-4">Shoulder</th>
+                    <th className="py-3 px-4">Length</th>
+                    <th className="py-3 pl-4">Sleeve</th>
+                  </>
+                ) : (
+                  <>
+                    <th className="py-3 px-4">Waist</th>
+                    <th className="py-3 px-4">Hip</th>
+                    <th className="py-3 pl-4">Length</th>
+                  </>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {activeChart.rows.map((row) => (
+                <tr key={row.size} className="border-b border-[#111111]/10">
+                  <td className="py-3 pr-4 font-semibold">{row.size}</td>
+                  {isTops ? (
+                    <>
+                      <td className="py-3 px-4">{fmtVal(row.chest)}</td>
+                      <td className="py-3 px-4">{fmtVal(row.shoulder)}</td>
+                      <td className="py-3 px-4">{fmtVal(row.length)}</td>
+                      <td className="py-3 pl-4">{fmtVal(row.sleeve)}</td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="py-3 px-4">{fmtVal(row.waist)}</td>
+                      <td className="py-3 px-4">{fmtVal(row.hip)}</td>
+                      <td className="py-3 pl-4">{fmtVal(row.length)}</td>
+                    </>
+                  )}
                 </tr>
-              </thead>
-              <tbody>
-                {WOMEN_DENIM_SIZES.map((row) => (
-                  <tr key={row.size} className="border-b border-[#111111]/10">
-                    <td className="py-3 pr-4 font-semibold">{row.size}</td>
-                    <td className="py-3 px-4">{row.waist}&quot;</td>
-                    <td className="py-3 px-4">{row.hip}&quot;</td>
-                    <td className="py-3 px-4">{row.rise}&quot;</td>
-                    <td className="py-3 pl-4">{row.inseam}&quot;</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <table className="w-full text-sm border-collapse tabular-nums">
-              <thead>
-                <tr className="border-b border-[#111111]/20 text-left text-xs uppercase tracking-[0.14em] text-[#292929]/70">
-                  <th className="py-3 pr-4">Size</th>
-                  <th className="py-3 px-4">Chest</th>
-                  <th className="py-3 px-4">Shoulder</th>
-                  <th className="py-3 px-4">Length</th>
-                  <th className="py-3 pl-4">Sleeve</th>
-                </tr>
-              </thead>
-              <tbody>
-                {MEN_SIZES.map((row) => (
-                  <tr key={row.size} className="border-b border-[#111111]/10">
-                    <td className="py-3 pr-4 font-semibold">{row.size}</td>
-                    <td className="py-3 px-4">{row.chest}&quot;</td>
-                    <td className="py-3 px-4">{row.shoulder}&quot;</td>
-                    <td className="py-3 px-4">{row.length}&quot;</td>
-                    <td className="py-3 pl-4">{row.sleeve}&quot;</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="mt-6 border-t border-[#111111]/12 pt-4 space-y-1.5">
+          <p className="text-xs uppercase tracking-[0.16em] text-[#6E5221] font-medium">
+            How to measure
+          </p>
+          <p className="text-xs text-[#292929]/80 leading-relaxed">
+            {activeChart.howToMeasure}
+          </p>
         </div>
       </div>
     </div>

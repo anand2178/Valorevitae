@@ -4,9 +4,12 @@ import { BRAND_LOGO_URL } from '../data/seed';
 import { SiteSettings } from '../types';
 import { getInstagramUrl } from '../lib/socialLinks';
 
-export function AboutPage() {
+export function AboutPage({ settings }: { settings: SiteSettings }) {
+  const cleanWa = settings.whatsappNumber.replace(/[^\d]/g, '');
+  const cleanPhone = settings.supportPhone.replace(/[^\d+]/g, '');
+
   return (
-    <div className="mx-auto max-w-4xl px-6 py-16 lg:px-8 space-y-10">
+    <div className="mx-auto max-w-4xl px-6 py-16 lg:px-8 space-y-14">
       <div className="text-center space-y-4">
         <img
           src={BRAND_LOGO_URL}
@@ -21,36 +24,144 @@ export function AboutPage() {
           The House of VALOREVITAE
         </p>
         <h1 className="font-editorial text-4xl sm:text-5xl font-medium">
-          Elevate Your Presence. Define Your Value.
+          Our Story
         </h1>
-      </div>
-
-      <div className="space-y-6 text-sm sm:text-base text-[#292929]/85 leading-relaxed">
-        <p>
-          Conceived for men and women who value quiet distinction over fleeting trends, VALOREVITAE crafts architectural garments uniting rich natural tones, structured tailoring, and enduring comfort.
-        </p>
-        <p>
-          Our inaugural collection brings together breathable cotton-linen shirts, limited-release evening shirting, and hand-embroidered heritage denim across composed palettes of terracotta, forest emerald, slate indigo, crimson ivory, espresso, and obsidian—finished with the woven VALOREVITAE crest.
-        </p>
-        <p>
-          Whether worn inside a boardroom, across a heritage courtyard, or into an evening gathering, VALOREVITAE is designed to speak before you do.
+        <p className="text-sm sm:text-base text-[#292929]/80 max-w-2xl mx-auto leading-relaxed">
+          Elevate Your Presence. Define Your Value.
         </p>
       </div>
 
-      <div className="border border-[#111111]/15 bg-[#ECE6DA]/60 p-8 space-y-3">
+      {/* Our Story */}
+      <section className="space-y-4 border-t border-[#111111]/12 pt-10">
         <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
-          Our Expanding Philosophy · Coming Soon
+          01 · Heritage
         </p>
         <h2 className="font-editorial text-3xl font-medium text-[#111111]">
-          Perfumes, Handbags &amp; Accessories
+          Our Story
         </h2>
-        <p className="text-sm sm:text-base text-[#292929]/80 leading-relaxed">
-          VALOREVITAE believes true elegance extends across every detail you carry. Soon, the Maison will introduce signature Perfumes, structured calfskin Handbags, and curated Accessories—crafted with the same quiet discipline and timeless character as our apparel.
+        <div className="space-y-4 text-sm sm:text-base text-[#292929]/85 leading-relaxed">
+          <p>
+            Conceived for men and women who value quiet distinction over fleeting trends, VALOREVITAE crafts architectural garments uniting rich natural tones, structured tailoring, and enduring comfort.
+          </p>
+          <p>
+            Whether worn inside a boardroom, across a heritage courtyard, or into an evening gathering, every silhouette is designed to speak before you do.
+          </p>
+        </div>
+      </section>
+
+      {/* Our Craft and Fabrics */}
+      <section className="space-y-4 border-t border-[#111111]/12 pt-10">
+        <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
+          02 · Craftsmanship
         </p>
-      </div>
+        <h2 className="font-editorial text-3xl font-medium text-[#111111]">
+          Our Craft &amp; Fabrics
+        </h2>
+        <div className="space-y-4 text-sm sm:text-base text-[#292929]/85 leading-relaxed">
+          <p>
+            Our collection brings together breathable cotton-linen shirts, limited-release evening shirting, and hand-embroidered heritage denim across composed palettes of terracotta, forest emerald, slate indigo, crimson ivory, espresso, and obsidian—finished with the woven VALOREVITAE crest.
+          </p>
+          <p>
+            Each piece is cut in disciplined batches so we can inspect weave density, seam strength, drape, and finishing before dispatch.
+          </p>
+        </div>
+      </section>
+
+      {/* Our Promise */}
+      <section className="space-y-4 border border-[#111111]/15 bg-[#ECE6DA]/60 p-8">
+        <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
+          03 · Commitment
+        </p>
+        <h2 className="font-editorial text-3xl font-medium text-[#111111]">
+          Our Promise
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2 text-sm text-[#292929]/85">
+          <div>
+            <p className="font-medium text-[#111111] mb-1">
+              {settings.exchangeDays}-Day Exchange
+            </p>
+            <p className="leading-relaxed">
+              Effortless size exchanges so your garment fits the way tailored clothing should.
+            </p>
+          </div>
+          <div>
+            <p className="font-medium text-[#111111] mb-1">
+              Pan-India Dispatch
+            </p>
+            <p className="leading-relaxed">
+              Carefully packed orders delivered in {settings.deliveryDaysRange} business days across India.
+            </p>
+          </div>
+          <div>
+            <p className="font-medium text-[#111111] mb-1">
+              Personal Client Care
+            </p>
+            <p className="leading-relaxed">
+              Direct WhatsApp and phone styling help—never automated scripts.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Contact */}
+      <section className="space-y-5 border-t border-[#111111]/12 pt-10">
+        <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
+          04 · Reach Us
+        </p>
+        <h2 className="font-editorial text-3xl font-medium text-[#111111]">
+          Contact
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-[#292929]/85">
+          {cleanWa && (
+            <a
+              href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
+                'Hi VALOREVITAE, I would like to connect with the House.'
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-3 border border-[#111111]/15 bg-white/60 px-4 py-3 hover:border-[#111111] luxury-transition"
+            >
+              <MessageCircle className="h-4 w-4 text-[#6E5221] shrink-0" />
+              <span>WhatsApp: {settings.whatsappNumber}</span>
+            </a>
+          )}
+          {cleanPhone && (
+            <a
+              href={`tel:${cleanPhone}`}
+              className="flex items-center gap-3 border border-[#111111]/15 bg-white/60 px-4 py-3 hover:border-[#111111] luxury-transition"
+            >
+              <Phone className="h-4 w-4 text-[#6E5221] shrink-0" />
+              <span>Phone: {settings.supportPhone}</span>
+            </a>
+          )}
+          {settings.businessEmail && (
+            <a
+              href={`mailto:${settings.businessEmail}`}
+              className="flex items-center gap-3 border border-[#111111]/15 bg-white/60 px-4 py-3 hover:border-[#111111] luxury-transition"
+            >
+              <Mail className="h-4 w-4 text-[#6E5221] shrink-0" />
+              <span>Email: {settings.businessEmail}</span>
+            </a>
+          )}
+          <a
+            href={getInstagramUrl(settings.instagramUrl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-3 border border-[#111111]/15 bg-white/60 px-4 py-3 hover:border-[#111111] luxury-transition"
+          >
+            <Instagram className="h-4 w-4 text-[#6E5221] shrink-0" />
+            <span>Instagram · Official Profile</span>
+          </a>
+        </div>
+        <p className="text-xs text-[#292929]/75 flex items-center gap-2">
+          <Clock className="h-3.5 w-3.5 text-[#6E5221]" />
+          Service Hours: {settings.serviceHours}
+        </p>
+      </section>
     </div>
   );
 }
+
 
 interface ContactPageProps {
   settings: SiteSettings;

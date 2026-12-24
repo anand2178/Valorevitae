@@ -47,7 +47,7 @@ export function Navbar({
     { label: 'Women', route: 'women-exclusive' },
     { label: 'New Arrivals', route: 'new-arrivals' },
     { label: 'Signature Collection', route: 'collections' },
-    { label: 'About', route: 'about' },
+    { label: 'Our Story', route: 'about' },
     { label: 'Contact', route: 'contact' },
   ];
 
@@ -251,6 +251,12 @@ export function Navbar({
             >
               <Heart className="h-4 w-4" />
               Wishlist ({wishlistCount})
+            </button>
+            <button
+              onClick={() => handleNav('track-order')}
+              className="text-left text-xs uppercase tracking-[0.18em] text-[#111111]"
+            >
+              Track Order
             </button>
             <button
               onClick={() => handleNav('account')}
