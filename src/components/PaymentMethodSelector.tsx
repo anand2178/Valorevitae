@@ -128,13 +128,13 @@ export function PaymentMethodSelector({
     isDark
       ? `border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
           active
-            ? 'border-[#D4B77E] bg-[#D4B77E] text-[#111111] font-medium'
-            : 'border-[#F6F2EA]/25 text-[#F6F2EA]/85 hover:border-[#D4B77E]/70'
+            ? 'border-[#C5A46D] bg-[#C5A46D] text-[#111111] font-semibold'
+            : 'border-[#F6F2EA]/25 text-[#F6F2EA]/85 hover:border-[#C5A46D]/70'
         }`
       : `border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
           active
             ? 'border-[#111111] bg-[#111111] text-[#F6F2EA] font-medium'
-            : 'border-[#111111]/25 text-[#111111] hover:border-[#111111]'
+            : 'border-[#111111]/25 bg-white text-[#111111] hover:border-[#111111]'
         }`;
 
   return (
@@ -148,11 +148,11 @@ export function PaymentMethodSelector({
             className={`border luxury-transition w-full box-border ${
               isDark
                 ? selected
-                  ? 'border-[#D4B77E] bg-[#111111]'
-                  : 'border-[#F6F2EA]/20 bg-[#111111]/55 hover:border-[#D4B77E]/60'
+                  ? 'border-[#C5A46D] bg-[#1A1A1A]'
+                  : 'border-[#F6F2EA]/20 bg-[#111111]/55 hover:border-[#C5A46D]/60'
                 : selected
-                ? 'border-[#111111] bg-[#ECE6DA]'
-                : 'border-[#111111]/20 bg-white/50 hover:border-[#111111]/50'
+                ? 'border-[#111111] bg-[#ECE6DA]/70'
+                : 'border-[#111111]/15 bg-white/80 hover:border-[#111111]/45'
             }`}
           >
             <label className="flex items-start gap-3.5 px-4 py-3.5 cursor-pointer">
@@ -161,7 +161,7 @@ export function PaymentMethodSelector({
                 name={`paymentMethod-${theme}`}
                 checked={selected}
                 onChange={() => onChange(opt.id)}
-                className={`mt-1 shrink-0 ${isDark ? 'accent-[#D4B77E]' : 'accent-[#111111]'}`}
+                className={`mt-1 shrink-0 ${isDark ? 'accent-[#C5A46D]' : 'accent-[#111111]'}`}
               />
               <Icon
                 className={`h-4 w-4 shrink-0 mt-0.5 ${
@@ -178,7 +178,7 @@ export function PaymentMethodSelector({
                 </p>
                 <p
                   className={`text-xs mt-0.5 leading-relaxed ${
-                    isDark ? 'text-[#F6F2EA]/80' : 'text-[#292929]/80'
+                    isDark ? 'text-[#F6F2EA]/75' : 'text-[#292929]/75'
                   }`}
                 >
                   {opt.subtitle}
@@ -231,12 +231,12 @@ export function PaymentMethodSelector({
                     maxLength={80}
                     className={`w-full box-border border px-3 py-2 text-xs focus:outline-none ${
                       isDark
-                        ? 'border-[#F6F2EA]/25 bg-[#161616] text-[#F6F2EA] focus:border-[#D4B77E]'
-                        : 'border-[#111111]/25 bg-white text-[#111111] focus:border-[#111111]'
+                        ? 'border-[#F6F2EA]/25 bg-[#111111] text-[#F6F2EA] focus:border-[#C5A46D]'
+                        : 'border-[#111111]/25 bg-white text-[#111111] focus:border-[#6E5221]'
                     }`}
                   />
                   {upiId.trim() && !UPI_ID_REGEX.test(upiId.trim()) && (
-                    <p className={`mt-1 text-xs ${isDark ? 'text-[#D4B77E]' : 'text-[#6E5221]'}`}>
+                    <p className={`mt-1 text-xs ${isDark ? 'text-[#D4B77E]' : 'text-red-700'}`}>
                       Enter a valid UPI ID format such as name@bank.
                     </p>
                   )}
@@ -336,8 +336,8 @@ export function PaymentMethodSelector({
                   onChange={(e) => setBankName(e.target.value)}
                   className={`w-full box-border border px-3 py-2 text-xs focus:outline-none ${
                     isDark
-                      ? 'border-[#F6F2EA]/25 bg-[#161616] text-[#F6F2EA] focus:border-[#D4B77E]'
-                      : 'border-[#111111]/25 bg-white text-[#111111] focus:border-[#111111]'
+                      ? 'border-[#F6F2EA]/25 bg-[#111111] text-[#F6F2EA] focus:border-[#C5A46D]'
+                      : 'border-[#111111]/25 bg-white text-[#111111] focus:border-[#6E5221]'
                   }`}
                 >
                   {NETBANKING_BANKS.map((bank) => (

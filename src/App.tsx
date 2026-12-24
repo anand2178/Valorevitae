@@ -114,7 +114,7 @@ function RouteLoadingFallback() {
         VALOREVITAE
       </p>
       <div className="mt-4 h-[1px] w-24 bg-[#111111]/15 overflow-hidden">
-        <div className="h-full w-1/2 bg-[#D4B77E] animate-pulse" />
+        <div className="h-full w-1/2 bg-[#C5A46D] animate-pulse" />
       </div>
     </div>
   );
@@ -2363,6 +2363,8 @@ export default function App() {
             settings={settings}
             wishlist={wishlist}
             isMember={isMember}
+            productRatings={productRatings}
+            approvedReviews={reviews.filter((r) => (r.status || 'approved') === 'approved')}
             onToggleWishlist={handleToggleWishlist}
             onQuickAdd={handleQuickAdd}
             onViewProduct={handleViewProduct}
@@ -2497,7 +2499,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigate('shop')}
-              className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] cursor-pointer"
+              className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
             >
               Browse Collection
             </button>
@@ -2531,20 +2533,20 @@ export default function App() {
               </p>
             )}
             {!user ? (
-              <div className="border border-[#111111]/15 bg-[#ECE6DA]/50 p-6 space-y-4">
+              <div className="border border-[#111111]/12 bg-[#ECE6DA]/60 p-6 space-y-4">
                 <p className="text-sm text-[#292929]/80">
                   Sign in with your VALOREVITAE account to verify membership credentials.
                 </p>
                 <button
                   type="button"
                   onClick={handleSignIn}
-                  className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] cursor-pointer"
+                  className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
                 >
                   Sign In to Verify
                 </button>
               </div>
             ) : (
-              <div className="border border-[#D4B77E]/60 bg-[#111111] text-[#F6F2EA] p-6 space-y-3">
+              <div className="border border-[#C5A46D]/60 bg-[#111111] text-[#F6F2EA] p-6 space-y-3">
                 <p className="text-xs uppercase tracking-[0.2em] text-[#D4B77E] font-medium">
                   {activeMembership
                     ? 'Active Privilege Member'
@@ -2562,7 +2564,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => navigate(activeMembership || pendingMembership ? 'account' : 'membership')}
-                  className="mt-2 bg-[#D4B77E] px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#111111] font-medium cursor-pointer"
+                  className="mt-2 bg-[#C5A46D] px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#111111] font-semibold hover:bg-[#D4B77E] cursor-pointer luxury-transition"
                 >
                   {activeMembership || pendingMembership ? 'Open My Account' : 'View Privilege Club'}
                 </button>
@@ -2938,7 +2940,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 left-5 z-50 bg-[#111111] border border-[#C5A46D] px-5 py-3 text-xs tracking-[0.14em] uppercase text-[#F6F2EA] shadow-2xl animate-vv-fade"
+          className="fixed bottom-5 left-5 z-50 bg-[#111111] border border-[#C5A46D]/60 px-5 py-3 text-xs tracking-[0.14em] uppercase text-[#F6F2EA] shadow-2xl animate-vv-fade"
         >
           {toast}
         </div>

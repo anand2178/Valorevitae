@@ -36,16 +36,16 @@ export function OrderInvoiceModal({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 overflow-y-auto backdrop-blur-[2px]"
     >
-      <div className="relative w-full max-w-2xl bg-[#F6F2EA] border border-[#111111]/20 shadow-2xl my-8">
-        <div className="no-print flex items-center justify-between border-b border-[#111111]/15 px-6 py-4 bg-[#ECE6DA]/70">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#6E5221]">
+      <div className="relative w-full max-w-2xl bg-[#F6F2EA] border border-[#111111]/15 shadow-2xl my-8">
+        <div className="no-print flex items-center justify-between border-b border-[#111111]/12 px-6 py-4 bg-[#ECE6DA]">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#6E5221] font-medium">
             Tax Invoice &amp; Order Summary
           </p>
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 bg-[#111111] px-4 py-2 text-[11px] uppercase tracking-[0.16em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
+              className="inline-flex items-center gap-2 bg-[#111111] px-4 py-2 text-[11px] uppercase tracking-[0.16em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
             >
               <Printer className="h-3.5 w-3.5" />
               Print / Save PDF

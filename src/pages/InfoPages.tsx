@@ -119,7 +119,7 @@ export function AboutPage({ settings }: { settings: SiteSettings }) {
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 border border-[#111111]/15 bg-white/60 px-4 py-3 hover:border-[#111111] luxury-transition"
+              className="flex items-center gap-3 border border-[#111111]/15 bg-[#ECE6DA]/60 px-4 py-3 hover:border-[#111111] luxury-transition"
             >
               <MessageCircle className="h-4 w-4 text-[#6E5221] shrink-0" />
               <span>WhatsApp: {settings.whatsappNumber}</span>
@@ -128,7 +128,7 @@ export function AboutPage({ settings }: { settings: SiteSettings }) {
           {cleanPhone && (
             <a
               href={`tel:${cleanPhone}`}
-              className="flex items-center gap-3 border border-[#111111]/15 bg-white/60 px-4 py-3 hover:border-[#111111] luxury-transition"
+              className="flex items-center gap-3 border border-[#111111]/15 bg-[#ECE6DA]/60 px-4 py-3 hover:border-[#111111] luxury-transition"
             >
               <Phone className="h-4 w-4 text-[#6E5221] shrink-0" />
               <span>Phone: {settings.supportPhone}</span>
@@ -137,7 +137,7 @@ export function AboutPage({ settings }: { settings: SiteSettings }) {
           {settings.businessEmail && (
             <a
               href={`mailto:${settings.businessEmail}`}
-              className="flex items-center gap-3 border border-[#111111]/15 bg-white/60 px-4 py-3 hover:border-[#111111] luxury-transition"
+              className="flex items-center gap-3 border border-[#111111]/15 bg-[#ECE6DA]/60 px-4 py-3 hover:border-[#111111] luxury-transition"
             >
               <Mail className="h-4 w-4 text-[#6E5221] shrink-0" />
               <span>Email: {settings.businessEmail}</span>
@@ -147,7 +147,7 @@ export function AboutPage({ settings }: { settings: SiteSettings }) {
             href={getInstagramUrl(settings.instagramUrl)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-3 border border-[#111111]/15 bg-white/60 px-4 py-3 hover:border-[#111111] luxury-transition"
+            className="flex items-center gap-3 border border-[#111111]/15 bg-[#ECE6DA]/60 px-4 py-3 hover:border-[#111111] luxury-transition"
           >
             <Instagram className="h-4 w-4 text-[#6E5221] shrink-0" />
             <span>Instagram · Official Profile</span>
@@ -236,7 +236,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#292929]/75 hover:text-[#7A5E2C] underline"
+                  className="text-[#292929]/75 hover:text-[#6E5221] underline"
                 >
                   {settings.whatsappNumber}
                 </a>
@@ -309,7 +309,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
               placeholder="Full Name *"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="border border-[#111111]/25 bg-white/70 px-4 py-3 text-sm focus:outline-none focus:border-[#111111]"
+              className="border border-[#111111]/20 bg-[#ECE6DA]/70 px-4 py-3 text-sm focus:outline-none focus:border-[#C5A46D]"
             />
             <input
               required
@@ -318,7 +318,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
               placeholder="Email Address *"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="border border-[#111111]/25 bg-white/70 px-4 py-3 text-sm focus:outline-none focus:border-[#111111]"
+              className="border border-[#111111]/20 bg-[#ECE6DA]/70 px-4 py-3 text-sm focus:outline-none focus:border-[#C5A46D]"
             />
           </div>
           <input
@@ -327,7 +327,7 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
             placeholder="Phone / WhatsApp (Optional)"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="w-full border border-[#111111]/25 bg-white/70 px-4 py-3 text-sm focus:outline-none focus:border-[#111111]"
+            className="w-full border border-[#111111]/20 bg-[#ECE6DA]/70 px-4 py-3 text-sm focus:outline-none focus:border-[#C5A46D]"
           />
           <textarea
             required
@@ -336,12 +336,12 @@ export function ContactPage({ settings, onSubmitInquiry }: ContactPageProps) {
             placeholder="How can our support team assist you? *"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            className="w-full border border-[#111111]/25 bg-white/70 px-4 py-3 text-sm focus:outline-none focus:border-[#111111]"
+            className="w-full border border-[#111111]/20 bg-[#ECE6DA]/70 px-4 py-3 text-sm focus:outline-none focus:border-[#C5A46D]"
           />
           <button
             type="submit"
             disabled={status === 'sending'}
-            className="bg-[#111111] px-8 py-3.5 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+            className="bg-white px-8 py-3.5 text-xs uppercase tracking-[0.2em] text-[#111111] hover:bg-[#C5A46D] disabled:opacity-60 cursor-pointer luxury-transition"
           >
             {status === 'sending' ? 'Sending...' : 'Send Inquiry'}
           </button>
@@ -377,7 +377,7 @@ export function PolicyPage({
         <h1 className="mt-2 font-editorial text-4xl font-medium">{title}</h1>
       </div>
       {notice && (
-        <div className="border border-[#6E5221]/40 bg-[#ECE6DA]/80 px-5 py-4 text-xs leading-relaxed text-[#111111]">
+        <div className="border border-[#C5A46D]/40 bg-[#ECE6DA]/80 px-5 py-4 text-xs leading-relaxed text-[#111111]">
           {notice}
         </div>
       )}

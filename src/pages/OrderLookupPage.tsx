@@ -56,17 +56,20 @@ export function OrderLookupPage({
     setResult(null);
 
     const trimmedOrderId = orderId.trim().toUpperCase();
-    const digits = phone.replace(/\D/g, '');
+    const rawDigits = phone.replace(/\D/g, '');
+    const cleanPhone =
+      rawDigits.length === 12 && rawDigits.startsWith('91')
+        ? rawDigits.slice(2)
+        : rawDigits;
 
     if (!trimmedOrderId) {
-      setError('Please enter your Order ID (for example VV-XXXXXX).');
+      setError('Please enter your Order ID (for example VV-ORD-...).');
       return;
     }
-    if (!/^[6-9]\d{9}$/.test(digits) && digits.length !== 10) {
-      setError('Please enter the 10-digit mobile number used at checkout.');
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      setError('Please enter a valid 10-digit Indian mobile number used at checkout (starting with 6–9).');
       return;
     }
-    const cleanPhone = digits.slice(-10);
     const lookupKey = buildOrderLookupKey(trimmedOrderId, cleanPhone);
 
     setLoading(true);
@@ -125,8 +128,8 @@ export function OrderLookupPage({
               type="text"
               value={orderId}
               onChange={(e) => setOrderId(e.target.value.toUpperCase())}
-              placeholder="e.g. VV-240501-ABCD"
-              className="w-full box-border border border-[#111111]/25 bg-white/80 px-4 py-3 text-sm focus:outline-none focus:border-[#111111]"
+              placeholder="e.g. VV-ORD-M9X1AB-C3D4"
+              className="w-full box-border border border-[#111111]/20 bg-[#ECE6DA]/80 px-4 py-3 text-sm focus:outline-none focus:border-[#C5A46D]"
             />
           </div>
           <div>
@@ -144,7 +147,7 @@ export function OrderLookupPage({
               value={phone}
               onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
               placeholder="9876543210"
-              className="w-full box-border border border-[#111111]/25 bg-white/80 px-4 py-3 text-sm focus:outline-none focus:border-[#111111]"
+              className="w-full box-border border border-[#111111]/20 bg-[#ECE6DA]/80 px-4 py-3 text-sm focus:outline-none focus:border-[#C5A46D]"
             />
           </div>
         </div>
@@ -152,7 +155,7 @@ export function OrderLookupPage({
         <button
           type="submit"
           disabled={loading}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#111111] px-8 py-3.5 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white px-8 py-3.5 text-xs uppercase tracking-[0.18em] text-[#111111] hover:bg-[#C5A46D] disabled:opacity-60 cursor-pointer luxury-transition"
         >
           <Search className="h-4 w-4" />
           {loading ? 'Checking...' : 'Find Order'}
@@ -179,7 +182,7 @@ export function OrderLookupPage({
       </form>
 
       {result && (
-        <div className="border border-[#111111]/15 bg-white/70 p-6 sm:p-8 space-y-6">
+        <div className="border border-[#111111]/15 bg-[#ECE6DA]/70 p-6 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#111111]/12 pb-5">
             <div>
               <p className="text-xs uppercase tracking-[0.16em] text-[#6E5221]">
@@ -206,7 +209,11 @@ export function OrderLookupPage({
                 {formatINR(result.total)}
               </p>
               <p className="mt-0.5 text-xs uppercase tracking-[0.12em] text-[#6E5221]">
-                Payment: {result.paymentStatus} · {PAYMENT_LABELS[result.paymentMethod] || result.paymentMethod}
+                Payment:{' '}
+                <span className="capitalize">
+                  {result.paymentStatus}
+                </span>{' '}
+                · {PAYMENT_LABELS[result.paymentMethod] || result.paymentMethod}
               </p>
             </div>
           </div>
@@ -232,8 +239,8 @@ export function OrderLookupPage({
                         className={`flex h-9 w-9 items-center justify-center rounded-full border ${
                           done
                             ? 'border-[#111111] bg-[#111111] text-[#D4B77E]'
-                            : 'border-[#111111]/20 bg-[#F6F2EA] text-[#292929]/40'
-                        } ${current ? 'ring-2 ring-[#C5A46D]/60 ring-offset-1' : ''}`}
+                            : 'border-[#111111]/15 bg-[#F6F2EA] text-[#292929]/40'
+                        } ${current ? 'ring-2 ring-[#C5A46D]/60 ring-offset-1 ring-offset-[#F6F2EA]' : ''}`}
                       >
                         {step.key === 'shipped' ? (
                           <Truck className="h-4 w-4" />
@@ -304,7 +311,7 @@ export function OrderLookupPage({
                     width={56}
                     height={72}
                     referrerPolicy="no-referrer"
-                    className="h-18 w-14 object-cover object-top bg-[#ECE6DA] shrink-0"
+                    className="h-18 w-14 object-cover object-top bg-[#111111] shrink-0"
                   />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-[#111111] truncate">{item.name}</p>
@@ -328,7 +335,7 @@ export function OrderLookupPage({
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 border border-[#111111]/30 px-4 py-2 text-xs uppercase tracking-[0.14em] hover:border-[#111111] luxury-transition"
+                className="inline-flex items-center gap-2 border border-[#111111]/25 px-4 py-2 text-xs uppercase tracking-[0.14em] hover:border-[#111111] luxury-transition"
               >
                 <MessageCircle className="h-4 w-4 text-[#6E5221]" />
                 Need Help on WhatsApp

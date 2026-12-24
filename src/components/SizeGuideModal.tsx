@@ -62,7 +62,7 @@ export function SizeGuideModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="VALOREVITAE Size Guide"
@@ -80,7 +80,7 @@ export function SizeGuideModal({
           <X className="h-5 w-5" />
         </button>
 
-        <p className="text-xs tracking-[0.2em] uppercase text-[#7A5E2C] mb-1">
+        <p className="text-xs tracking-[0.2em] uppercase text-[#6E5221] font-medium mb-1">
           Atelier Measurements
         </p>
         <h2 className="font-editorial text-3xl font-medium mb-4 pr-8">
@@ -111,7 +111,7 @@ export function SizeGuideModal({
                   className={`border px-3.5 py-1.5 text-xs uppercase tracking-[0.14em] cursor-pointer luxury-transition ${
                     activeKey === key
                       ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                      : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
+                      : 'border-[#111111]/20 bg-white text-[#111111] hover:border-[#111111]'
                   }`}
                 >
                   {cfg.label}
@@ -122,7 +122,7 @@ export function SizeGuideModal({
 
           {/* Unit toggle */}
           <div
-            className="inline-flex border border-[#111111]/25 bg-white/70"
+            className="inline-flex border border-[#111111]/25 bg-white"
             role="group"
             aria-label="Measurement unit"
           >

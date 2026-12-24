@@ -59,8 +59,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#111111] flex items-center justify-center px-6">
-          <div className="max-w-md border border-[#111111]/20 bg-white/80 p-8 text-center space-y-4">
-            <p className="text-xs uppercase tracking-[0.24em] text-[#6E5221]">
+          <div className="max-w-md border border-[#111111]/15 bg-[#ECE6DA]/60 p-8 text-center space-y-4">
+            <p className="text-xs uppercase tracking-[0.24em] text-[#6E5221] font-medium">
               VALOREVITAE Atelier
             </p>
             <h1 className="font-editorial text-3xl font-medium">
@@ -72,7 +72,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <button
               type="button"
               onClick={this.handleManualReload}
-              className="bg-[#111111] px-7 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
+              className="bg-[#111111] px-7 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
             >
               Reload Storefront
             </button>

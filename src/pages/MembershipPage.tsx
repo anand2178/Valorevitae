@@ -112,7 +112,7 @@ export function MembershipPage({
     {
       icon: Truck,
       title: 'Free home delivery',
-      desc: 'Shipping fees drop to Rs 0 on every eligible order placed while your membership is active.',
+      desc: 'Shipping fees drop to ₹0 on every eligible order placed while your membership is active.',
     },
     {
       icon: Sparkles,
@@ -126,7 +126,7 @@ export function MembershipPage({
     },
     {
       icon: Gift,
-      title: `Birthday gift voucher of Rs ${birthdayVoucherAmount} in the birthday month`,
+      title: `Birthday gift voucher of ₹${birthdayVoucherAmount} in the birthday month`,
       desc: 'Share only your birth day and month — your private voucher box unlocks in My Account during your birthday month.',
     },
     {
@@ -168,11 +168,11 @@ export function MembershipPage({
   const faqs = [
     {
       q: 'When does my Privilege Club membership activate?',
-      a: `Your membership never activates automatically on form submission. Once we verify your payment of Rs ${membershipPrice}, we activate your card for ${formatMembershipDuration(settings.membershipDurationMonths)} and assign your sequential Member Number.`,
+      a: `Your membership never activates automatically on form submission. Once we verify your payment of ₹${membershipPrice}, we activate your card for ${formatMembershipDuration(settings.membershipDurationMonths)} and assign your sequential Member Number.`,
     },
     {
       q: `How does the ${guaranteeDays}-day savings refund guarantee work?`,
-      a: `${guaranteeDays}-day refund if you do not save at least Rs ${membershipPrice}. Message us on WhatsApp with your Member ID within the guarantee window if your eligible savings fall short.`,
+      a: `${guaranteeDays}-day refund if you do not save at least ₹${membershipPrice}. Message us on WhatsApp with your Member ID within the guarantee window if your eligible savings fall short.`,
     },
     {
       q: 'Is my birthday information kept private?',
@@ -272,7 +272,7 @@ export function MembershipPage({
             </p>
             <div className="pt-2 flex flex-wrap items-baseline gap-3">
               <span className="font-editorial text-4xl sm:text-5xl text-[#D4B77E] tabular-nums">
-                Rs {membershipPrice}
+                ₹{membershipPrice}
               </span>
               <span className="text-sm uppercase tracking-[0.2em] text-[#F6F2EA]/75">
                 / {formatMembershipDuration(settings.membershipDurationMonths)}
@@ -280,11 +280,11 @@ export function MembershipPage({
             </div>
             <p className="text-xs text-[#D4B77E] flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 shrink-0" />
-              {guaranteeDays}-day refund if you do not save at least Rs {membershipPrice}
+              {guaranteeDays}-day refund if you do not save at least ₹{membershipPrice}
             </p>
             <a
               href="#join-club"
-              className="inline-block bg-[#C5A46D] px-8 py-3.5 text-xs uppercase tracking-[0.22em] font-semibold text-[#111111] hover:bg-[#F6F2EA] luxury-transition"
+              className="inline-block bg-[#C5A46D] px-8 py-3.5 text-xs uppercase tracking-[0.22em] font-semibold text-[#111111] hover:bg-[#D4B77E] hover:text-[#111111] luxury-transition"
             >
               Join The Privilege Club
             </a>
@@ -307,7 +307,7 @@ export function MembershipPage({
       </section>
 
       {/* 8 Benefits */}
-      <section className="border-t border-b border-[#C5A46D]/25 bg-[#181818]">
+      <section className="border-t border-b border-[#C5A46D]/25 bg-[#161616]">
         <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8 space-y-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#C5A46D]/20 pb-6">
             <div>
@@ -320,7 +320,7 @@ export function MembershipPage({
             </div>
             <p className="text-xs text-[#F6F2EA]/80 flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#D4B77E] shrink-0" />
-              {guaranteeDays}-day refund if you do not save at least Rs {membershipPrice}
+              {guaranteeDays}-day refund if you do not save at least ₹{membershipPrice}
             </p>
           </div>
 
@@ -346,7 +346,7 @@ export function MembershipPage({
         <section className="mx-auto max-w-7xl px-6 py-16 lg:px-8 space-y-14">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
             {/* Savings Calculator */}
-            <div className="lg:col-span-5 border border-[#C5A46D]/35 bg-[#161616] p-6 sm:p-8 space-y-5">
+            <div className="lg:col-span-5 border border-[#C5A46D]/35 bg-[#1A1A1A] p-6 sm:p-8 space-y-5">
               <div>
                 <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E]">
                   Savings Calculator
@@ -367,7 +367,7 @@ export function MembershipPage({
                   id="vv-calc-product"
                   value={selectedCalcProduct?.id || ''}
                   onChange={(e) => setSelectedCalcProductId(e.target.value)}
-                  className="w-full box-border border border-[#F6F2EA]/25 bg-[#111111] px-3.5 py-3 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#D4B77E]"
+                  className="w-full box-border border border-[#F6F2EA]/25 bg-[#111111] px-3.5 py-3 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#C5A46D]"
                 >
                   {calculatorProducts.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -381,20 +381,20 @@ export function MembershipPage({
                 <div className="space-y-3 border-t border-[#C5A46D]/20 pt-4 text-sm tabular-nums">
                   <div className="flex justify-between">
                     <span className="text-[#F6F2EA]/75">Regular Price</span>
-                    <span>Rs {calcRegular.toLocaleString('en-IN')}</span>
+                    <span>₹{calcRegular.toLocaleString('en-IN')}</span>
                   </div>
                   <div className="flex justify-between text-[#D4B77E] font-medium">
                     <span>Member Price ({discountPercent}% off)</span>
-                    <span>Rs {calcMember.toLocaleString('en-IN')}</span>
+                    <span>₹{calcMember.toLocaleString('en-IN')}</span>
                   </div>
                   <div className="flex justify-between border-t border-[#C5A46D]/20 pt-3 text-base font-semibold">
                     <span>You Save</span>
-                    <span className="text-[#D4B77E]">Rs {calcSaved.toLocaleString('en-IN')}</span>
+                    <span className="text-[#D4B77E]">₹{calcSaved.toLocaleString('en-IN')}</span>
                   </div>
                   <p className="text-xs text-[#F6F2EA]/80 leading-relaxed pt-1">
                     {calcCoverageRaw >= 1
-                      ? `That single saving covers the Rs ${membershipPrice} membership fee ${calcCoverageLabel} over (plus free home delivery).`
-                      : `That single saving already covers ${calcCoverageLabel} of the Rs ${membershipPrice} annual membership fee.`}
+                      ? `That single saving covers the ₹${membershipPrice} membership fee ${calcCoverageLabel} over (plus free home delivery).`
+                      : `That single saving already covers ${calcCoverageLabel} of the ₹${membershipPrice} annual membership fee.`}
                   </p>
                 </div>
               )}
@@ -411,7 +411,7 @@ export function MembershipPage({
                 </h2>
               </div>
 
-              <div className="overflow-x-auto border border-[#C5A46D]/30 bg-[#161616]">
+              <div className="overflow-x-auto border border-[#C5A46D]/30 bg-[#1A1A1A]">
                 <table className="w-full text-left text-sm tabular-nums">
                   <thead className="border-b border-[#C5A46D]/25 text-xs uppercase tracking-[0.14em] text-[#D4B77E]">
                     <tr>
@@ -439,12 +439,12 @@ export function MembershipPage({
                               <span className="font-medium text-[#F6F2EA]">{p.name}</span>
                             </div>
                           </td>
-                          <td className="p-4 text-[#F6F2EA]/75">Rs {reg.toLocaleString('en-IN')}</td>
+                          <td className="p-4 text-[#F6F2EA]/75">₹{reg.toLocaleString('en-IN')}</td>
                           <td className="p-4 text-[#D4B77E] font-semibold">
-                            Rs {mem.toLocaleString('en-IN')}
+                            ₹{mem.toLocaleString('en-IN')}
                           </td>
                           <td className="p-4 text-right text-[#F6F2EA]">
-                            Rs {saved.toLocaleString('en-IN')}
+                            ₹{saved.toLocaleString('en-IN')}
                           </td>
                         </tr>
                       );
@@ -461,7 +461,7 @@ export function MembershipPage({
       )}
 
       {/* FAQ Section */}
-      <section className="border-t border-b border-[#C5A46D]/20 bg-[#181818]">
+      <section className="border-t border-b border-[#C5A46D]/20 bg-[#161616]">
         <div className="mx-auto max-w-3xl px-6 py-14 lg:px-8 space-y-6">
           <div className="text-center">
             <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E]">
@@ -496,17 +496,17 @@ export function MembershipPage({
             })}
           </div>
           <p className="text-center text-xs text-[#D4B77E]">
-            {guaranteeDays}-day refund if you do not save at least Rs {membershipPrice}
+            {guaranteeDays}-day refund if you do not save at least ₹{membershipPrice}
           </p>
         </div>
       </section>
 
       {/* Enrollment Form */}
       <section id="join-club" className="mx-auto max-w-3xl px-6 py-20 lg:px-8">
-        <div className="border border-[#C5A46D]/40 bg-[#161616] p-6 sm:p-10">
+        <div className="border border-[#C5A46D]/40 bg-[#1A1A1A] p-6 sm:p-10">
           {user && activeMembership ? (
             <div className="text-center space-y-5">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#C5A46D] text-[#C5A46D]">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#C5A46D] text-[#D4B77E]">
                 <Check className="h-6 w-6" />
               </div>
               <h2 className="font-editorial text-3xl font-medium">
@@ -517,7 +517,7 @@ export function MembershipPage({
               </p>
               <button
                 onClick={onGoToAccount}
-                className="bg-[#C5A46D] px-8 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
+                className="bg-[#C5A46D] px-8 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#111111] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer luxury-transition"
               >
                 View My Digital Card
               </button>
@@ -531,13 +531,13 @@ export function MembershipPage({
                 Complete Payment Verification
               </h2>
               <p className="text-sm text-[#F6F2EA]/80 leading-relaxed max-w-lg mx-auto">
-                Your membership request <strong className="text-[#D4B77E]">{currentPending.membershipId}</strong> for <strong>Rs {membershipPrice}</strong> ({formatPaymentMethod(currentPending.paymentMethod)}
+                Your membership request <strong className="text-[#D4B77E]">{currentPending.membershipId}</strong> for <strong>₹{membershipPrice}</strong> ({formatPaymentMethod(currentPending.paymentMethod)}
                 {currentPending.paymentReference ? ` · ${currentPending.paymentReference}` : ''}) has been saved with status <strong>Pending</strong>. Your sequential Member Number and benefits activate after verified payment confirmation.
               </p>
               <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
                 <button
                   onClick={onGoToAccount}
-                  className="bg-[#C5A46D] px-8 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
+                  className="bg-[#C5A46D] px-8 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#111111] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer luxury-transition"
                 >
                   View Status in Account
                 </button>
@@ -552,7 +552,7 @@ export function MembershipPage({
                 Apply for Privilege Access
               </h2>
               <p className="mt-2 text-sm text-[#F6F2EA]/75">
-                Rs {membershipPrice} for {formatMembershipDuration(settings.membershipDurationMonths)}. Never auto-activated without verified payment.
+                ₹{membershipPrice} for {formatMembershipDuration(settings.membershipDurationMonths)}. Never auto-activated without verified payment.
               </p>
 
               {!user ? (
@@ -562,7 +562,7 @@ export function MembershipPage({
                   </p>
                   <button
                     onClick={onSignIn}
-                    className="bg-[#C5A46D] px-8 py-3 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
+                    className="bg-[#C5A46D] px-8 py-3 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer luxury-transition"
                   >
                     Sign In to Continue
                   </button>
@@ -580,7 +580,7 @@ export function MembershipPage({
                         required
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
-                        className="w-full box-border border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#D4B77E]"
+                        className="w-full box-border border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#C5A46D]"
                       />
                     </div>
                     <div>
@@ -598,7 +598,7 @@ export function MembershipPage({
                         value={phone}
                         onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                         placeholder="10-digit Indian mobile"
-                        className="w-full box-border border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#D4B77E]"
+                        className="w-full box-border border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#C5A46D]"
                       />
                     </div>
                   </div>
@@ -614,7 +614,7 @@ export function MembershipPage({
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="w-full box-border border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#D4B77E]"
+                        className="w-full box-border border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#C5A46D]"
                       />
                     </div>
                     <div>
@@ -632,7 +632,7 @@ export function MembershipPage({
                         value={whatsappNumber}
                         onChange={(e) => setWhatsappNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                         placeholder="10-digit WhatsApp number"
-                        className="w-full box-border border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#D4B77E]"
+                        className="w-full box-border border border-[#F6F2EA]/25 bg-[#111111] px-4 py-3 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#C5A46D]"
                       />
                     </div>
                   </div>
@@ -644,7 +644,7 @@ export function MembershipPage({
                       Birthday (Day &amp; Month Only) *
                     </div>
                     <p className="text-xs text-[#F6F2EA]/75 leading-relaxed">
-                      Used strictly to unlock your Rs {birthdayVoucherAmount} birthday voucher in My Account during your birthday month. Stored privately for your account only.
+                      Used strictly to unlock your ₹{birthdayVoucherAmount} birthday voucher in My Account during your birthday month. Stored privately for your account only.
                     </p>
                     <div className="grid grid-cols-2 gap-3">
                       <select
@@ -659,7 +659,7 @@ export function MembershipPage({
                             if (Number(birthDay) > max) setBirthDay(String(max));
                           }
                         }}
-                        className="w-full box-border border border-[#F6F2EA]/25 bg-[#161616] px-3 py-2.5 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#D4B77E]"
+                        className="w-full box-border border border-[#F6F2EA]/25 bg-[#1A1A1A] px-3 py-2.5 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#C5A46D]"
                       >
                         <option value="">Month</option>
                         {MONTH_NAMES.map((label, idx) => (
@@ -673,7 +673,7 @@ export function MembershipPage({
                         aria-label="Birth day"
                         value={birthDay}
                         onChange={(e) => setBirthDay(e.target.value)}
-                        className="w-full box-border border border-[#F6F2EA]/25 bg-[#161616] px-3 py-2.5 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#D4B77E]"
+                        className="w-full box-border border border-[#F6F2EA]/25 bg-[#1A1A1A] px-3 py-2.5 text-sm text-[#F6F2EA] focus:outline-none focus:border-[#C5A46D]"
                       >
                         <option value="">Day</option>
                         {Array.from({ length: maxBirthDays }, (_, i) => i + 1).map((d) => (
@@ -715,11 +715,11 @@ export function MembershipPage({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full bg-[#C5A46D] py-4 text-xs uppercase tracking-[0.22em] font-semibold text-[#111111] hover:bg-[#F6F2EA] disabled:opacity-60 cursor-pointer luxury-transition"
+                    className="w-full bg-[#C5A46D] py-4 text-xs uppercase tracking-[0.22em] font-semibold text-[#111111] hover:bg-[#D4B77E] hover:text-[#111111] disabled:opacity-60 cursor-pointer luxury-transition"
                   >
                     {submitting
                       ? 'Preparing Membership...'
-                      : `Proceed to Membership Checkout · Rs ${membershipPrice}`}
+                      : `Proceed to Membership Checkout · ₹${membershipPrice}`}
                   </button>
                 </form>
               )}

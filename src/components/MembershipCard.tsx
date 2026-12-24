@@ -68,7 +68,7 @@ export function MembershipCard({
         className="relative min-h-[215px] sm:aspect-[1.6/1] w-full overflow-hidden bg-[#111111] border border-[#C5A46D] p-5 sm:p-7 flex flex-col justify-between shadow-2xl"
       >
         {/* Subtle interior gold hairline frame */}
-        <div className="pointer-events-none absolute inset-2.5 border border-[#C5A46D]/25" />
+        <div className="pointer-events-none absolute inset-2.5 border border-[#C5A46D]/30" />
 
         {/* Top row */}
         <div className="relative z-10 flex items-start justify-between gap-4">
@@ -83,7 +83,7 @@ export function MembershipCard({
               className="h-10 w-10 object-contain rounded-sm bg-black"
             />
             <div>
-              <p className="font-editorial text-lg sm:text-xl tracking-[0.22em] text-[#C5A46D] leading-none">
+              <p className="font-editorial text-lg sm:text-xl tracking-[0.22em] text-[#D4B77E] leading-none">
                 VALOREVITAE
               </p>
               <p className="mt-1 text-xs tracking-[0.22em] uppercase text-[#F6F2EA]/80">
@@ -161,14 +161,14 @@ export function MembershipCard({
         <div className="mt-3 flex items-center gap-4 text-xs">
           <button
             onClick={handleDownloadJson}
-            className="inline-flex items-center gap-1.5 text-[#111111] hover:text-[#7A5E2C] uppercase tracking-[0.14em] cursor-pointer luxury-transition"
+            className="inline-flex items-center gap-1.5 text-[#111111] hover:text-[#6E5221] uppercase tracking-[0.14em] cursor-pointer luxury-transition"
           >
             <Download className="h-3.5 w-3.5" />
             Save Card Details
           </button>
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 text-[#111111] hover:text-[#7A5E2C] uppercase tracking-[0.14em] cursor-pointer luxury-transition"
+            className="inline-flex items-center gap-1.5 text-[#111111] hover:text-[#6E5221] uppercase tracking-[0.14em] cursor-pointer luxury-transition"
           >
             <Printer className="h-3.5 w-3.5" />
             Print Card

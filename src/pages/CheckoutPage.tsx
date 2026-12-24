@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Copy,
   Crown,
+  ExternalLink,
   Lock,
   Mail,
   MapPin,
@@ -262,6 +263,7 @@ export function CheckoutPage({
         saveAddress: saveAddress && !selectedAddressId,
       });
       setConfirmedOrder(order);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       console.error('Order placement failed:', err);
       const msg = err instanceof Error ? err.message : '';
@@ -312,12 +314,17 @@ export function CheckoutPage({
     const waNotifyUrl = adminWaDigits
       ? `https://wa.me/${adminWaDigits}?text=${encodeURIComponent(orderMessage)}`
       : '';
+    const isCodOrder = confirmedOrder.paymentMethod === 'cod';
     const customerMailtoUrl = `mailto:${encodeURIComponent(
       customerEmail
     )}?subject=${encodeURIComponent(
-      `VALOREVITAE Order Confirmation — ${confirmedOrder.id}`
+      `VALOREVITAE Order Receipt — ${confirmedOrder.id}`
     )}&body=${encodeURIComponent(
-      `${orderMessage}\n\nThank you for shopping with VALOREVITAE. Your payment will be confirmed after verification.`
+      `${orderMessage}\n\n${
+        isCodOrder
+          ? 'Please keep the exact amount ready at delivery. Our team will confirm your order on WhatsApp before dispatch.'
+          : 'Thank you for shopping with VALOREVITAE. Your payment will be confirmed after manual verification.'
+      }`
     )}`;
     const adminMailtoUrl = settings.businessEmail
       ? `mailto:${encodeURIComponent(
@@ -376,11 +383,20 @@ export function CheckoutPage({
           Order ID: <strong className="tabular-nums">{confirmedOrder.id}</strong>
         </p>
         <p className="mt-3 text-sm text-[#111111] max-w-lg mx-auto leading-relaxed font-medium">
-          Order placed. Your payment will be confirmed after we verify it. We will message you on WhatsApp.
+          {isCodOrder
+            ? `Order placed. Please keep ${formatINR(confirmedOrder.total)} ready at delivery. We will confirm your order on WhatsApp before dispatch.`
+            : isUpiOrder
+            ? 'Order placed. Complete your UPI payment below and tap "I Have Paid" to share your UTR reference. We will confirm on WhatsApp after verification.'
+            : 'Order placed. Your payment will be confirmed after we verify it. We will message you on WhatsApp.'}
         </p>
         <p className="mt-2 text-xs text-[#292929]/75 max-w-md mx-auto leading-relaxed">
-          Payment status: <strong>{confirmedOrder.paymentStatus.toUpperCase()}</strong> ({formatPaymentMethod(confirmedOrder.paymentMethod)}
-          {confirmedOrder.paymentReference ? ` · ${confirmedOrder.paymentReference}` : ''}). Orders remain Pending until verified.
+          Payment status:{' '}
+          <strong className="capitalize">{confirmedOrder.paymentStatus}</strong> (
+          {formatPaymentMethod(confirmedOrder.paymentMethod)}
+          {confirmedOrder.paymentReference ? ` · ${confirmedOrder.paymentReference}` : ''}).{' '}
+          {isCodOrder
+            ? 'Payable on delivery.'
+            : 'Orders remain Pending until verified.'}
         </p>
 
         {/* UPI Payment Instructions, QR Code & UTR Submission */}
@@ -392,7 +408,7 @@ export function CheckoutPage({
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-6">
-              <div className="bg-[#F6F2EA] p-3 shrink-0">
+              <div className="bg-white p-3 shrink-0">
                 {merchantQrUrl ? (
                   <img
                     src={merchantQrUrl}
@@ -404,7 +420,7 @@ export function CheckoutPage({
                   <QRCodeSVG
                     value={upiPayUri}
                     size={160}
-                    bgColor="#F6F2EA"
+                    bgColor="#FFFFFF"
                     fgColor="#111111"
                     level="M"
                   />
@@ -429,8 +445,8 @@ export function CheckoutPage({
                   <p className="text-xs uppercase tracking-[0.14em] text-[#D4B77E]">
                     Merchant UPI ID
                   </p>
-                  <div className="mt-1 flex items-center justify-between gap-2 border border-[#F6F2EA]/20 bg-[#181818] px-3 py-2">
-                    <span className="text-xs sm:text-sm break-all">
+                  <div className="mt-1 flex items-center justify-between gap-2 border border-[#F6F2EA]/20 bg-[#161616] px-3 py-2">
+                    <span className="text-xs sm:text-sm break-all text-[#F6F2EA]">
                       {merchantUpiId || 'Will be shared on WhatsApp'}
                     </span>
                     {merchantUpiId && (
@@ -451,8 +467,8 @@ export function CheckoutPage({
                   <p className="text-xs uppercase tracking-[0.14em] text-[#D4B77E]">
                     Payment Note (Enter Order ID)
                   </p>
-                  <div className="mt-1 flex items-center justify-between gap-2 border border-[#F6F2EA]/20 bg-[#181818] px-3 py-2">
-                    <span className="text-xs sm:text-sm font-medium">{confirmedOrder.id}</span>
+                  <div className="mt-1 flex items-center justify-between gap-2 border border-[#F6F2EA]/20 bg-[#161616] px-3 py-2">
+                    <span className="text-xs sm:text-sm font-medium text-[#F6F2EA]">{confirmedOrder.id}</span>
                     <button
                       type="button"
                       onClick={() => copyText(confirmedOrder.id, 'orderId')}
@@ -467,17 +483,39 @@ export function CheckoutPage({
               </div>
             </div>
 
+            {upiPayUri && (
+              <a
+                href={upiPayUri}
+                className="w-full inline-flex items-center justify-center gap-2 border border-[#C5A46D] py-3 text-xs uppercase tracking-[0.18em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] luxury-transition"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Open UPI App ({formatINR(confirmedOrder.total)})
+              </a>
+            )}
+
+            {!merchantUpiId && !merchantQrUrl && waNotifyUrl && (
+              <a
+                href={waNotifyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 border border-[#C5A46D] py-3 text-xs uppercase tracking-[0.18em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] luxury-transition"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                Request UPI QR on WhatsApp
+              </a>
+            )}
+
             {utrSaved ? (
-              <div className="border border-[#C5A46D]/60 bg-[#181818] px-4 py-3 text-xs text-[#D4B77E]">
+              <div className="border border-[#C5A46D]/60 bg-[#161616] px-4 py-3 text-xs text-[#D4B77E]">
                 Thank you — your UTR reference has been recorded. We will verify your payment and confirm your order on WhatsApp shortly.
               </div>
             ) : !showUtrForm ? (
               <button
                 type="button"
                 onClick={() => setShowUtrForm(true)}
-                className="w-full bg-[#C5A46D] py-3 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
+                className="w-full bg-[#C5A46D] py-3 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer luxury-transition"
               >
-                I have paid
+                I Have Paid
               </button>
             ) : (
               <form onSubmit={handleUtrSubmit} className="space-y-3 border-t border-[#F6F2EA]/15 pt-4">
@@ -496,12 +534,12 @@ export function CheckoutPage({
                     value={utrInput}
                     onChange={(e) => setUtrInput(e.target.value)}
                     placeholder="e.g. 432198765432"
-                    className="flex-1 box-border border border-[#F6F2EA]/30 bg-[#181818] px-3.5 py-2.5 text-sm text-[#F6F2EA] placeholder:text-[#F6F2EA]/50 focus:outline-none focus:border-[#D4B77E]"
+                    className="flex-1 box-border border border-[#F6F2EA]/25 bg-[#161616] px-3.5 py-2.5 text-sm text-[#F6F2EA] placeholder:text-[#F6F2EA]/50 focus:outline-none focus:border-[#C5A46D]"
                   />
                   <button
                     type="submit"
                     disabled={utrSaving}
-                    className="bg-[#C5A46D] px-6 py-2.5 text-xs uppercase tracking-[0.18em] font-semibold text-[#111111] hover:bg-[#F6F2EA] disabled:opacity-60 cursor-pointer luxury-transition whitespace-nowrap"
+                    className="bg-[#C5A46D] px-6 py-2.5 text-xs uppercase tracking-[0.18em] font-semibold text-[#111111] hover:bg-[#D4B77E] hover:text-[#111111] disabled:opacity-60 cursor-pointer luxury-transition whitespace-nowrap"
                   >
                     {utrSaving ? 'Saving...' : 'Submit UTR'}
                   </button>
@@ -556,7 +594,7 @@ export function CheckoutPage({
               href={waNotifyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 border border-[#111111] bg-[#ECE6DA] px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] luxury-transition"
+              className="inline-flex items-center gap-2 border border-[#111111]/30 bg-white px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:bg-[#C5A46D] hover:text-[#111111] luxury-transition"
             >
               <MessageCircle className="h-3.5 w-3.5" />
               Send Confirmation on WhatsApp
@@ -564,18 +602,18 @@ export function CheckoutPage({
           )}
           <a
             href={customerMailtoUrl}
-            className="inline-flex items-center gap-2 border border-[#111111]/30 px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:border-[#111111] luxury-transition"
+            className="inline-flex items-center gap-2 border border-[#111111]/25 px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:border-[#111111] luxury-transition"
           >
             <Mail className="h-3.5 w-3.5" />
-            Email Order Summary
+            Save Receipt by Email
           </a>
           {adminMailtoUrl && (
             <a
               href={adminMailtoUrl}
-              className="inline-flex items-center gap-2 border border-[#111111]/30 px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:border-[#111111] luxury-transition"
+              className="inline-flex items-center gap-2 border border-[#111111]/25 px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:border-[#111111] luxury-transition"
             >
               <Mail className="h-3.5 w-3.5" />
-              Notify Store Admin
+              Notify Store by Email
             </a>
           )}
         </div>
@@ -613,7 +651,7 @@ export function CheckoutPage({
                       setLinkLoading(false);
                     }
                   }}
-                  className="bg-[#111111] px-5 py-2.5 text-xs uppercase tracking-[0.16em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+                  className="bg-[#111111] px-5 py-2.5 text-xs uppercase tracking-[0.16em] text-[#F6F2EA] hover:bg-[#C5A46D] disabled:opacity-60 cursor-pointer luxury-transition"
                 >
                   {linkLoading ? 'Linking...' : 'Continue with Google'}
                 </button>
@@ -621,7 +659,7 @@ export function CheckoutPage({
               <button
                 type="button"
                 onClick={() => onTrackOrder(confirmedOrder.id)}
-                className="border border-[#111111] px-5 py-2.5 text-xs uppercase tracking-[0.16em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+                className="border border-[#111111]/30 px-5 py-2.5 text-xs uppercase tracking-[0.16em] text-[#111111] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
               >
                 Track This Order
               </button>
@@ -634,21 +672,21 @@ export function CheckoutPage({
           {user && !user.isAnonymous ? (
             <button
               onClick={onViewOrders}
-              className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
+              className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#C5A46D] cursor-pointer luxury-transition"
             >
               View My Orders
             </button>
           ) : (
             <button
               onClick={() => onTrackOrder(confirmedOrder.id)}
-              className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition"
+              className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#C5A46D] cursor-pointer luxury-transition"
             >
               Track Order
             </button>
           )}
           <button
             onClick={onContinueShopping}
-            className="border border-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+            className="border border-[#111111]/30 px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#111111] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
           >
             Continue Shopping
           </button>
@@ -658,10 +696,10 @@ export function CheckoutPage({
   }
 
   const inputBase = (hasError?: boolean) =>
-    `w-full box-border min-w-0 border px-3.5 py-2.5 text-sm bg-white/75 focus:outline-none ${
+    `w-full box-border min-w-0 border px-3.5 py-2.5 text-sm bg-[#ECE6DA]/75 focus:outline-none ${
       hasError
         ? 'border-red-700 focus:border-red-800'
-        : 'border-[#111111]/25 focus:border-[#111111]'
+        : 'border-[#111111]/20 focus:border-[#C5A46D]'
     }`;
 
   return (
@@ -699,14 +737,14 @@ export function CheckoutPage({
                   setGuestLoading(false);
                 }
               }}
-              className="flex-1 bg-[#111111] px-6 py-3.5 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+              className="flex-1 bg-[#111111] px-6 py-3.5 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#C5A46D] disabled:opacity-60 cursor-pointer luxury-transition"
             >
               {guestLoading ? 'Starting...' : 'Continue as Guest'}
             </button>
             <button
               type="button"
               onClick={onSignIn}
-              className="flex-1 border border-[#111111] px-6 py-3.5 text-xs uppercase tracking-[0.2em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+              className="flex-1 border border-[#111111]/30 px-6 py-3.5 text-xs uppercase tracking-[0.2em] text-[#111111] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
             >
               Sign In with Google / Email
             </button>
@@ -751,8 +789,8 @@ export function CheckoutPage({
                         onClick={() => applySavedAddress(saved)}
                         className={`w-full box-border text-left border p-3.5 cursor-pointer luxury-transition ${
                           selectedAddressId === saved.id
-                            ? 'border-[#111111] bg-[#ECE6DA]'
-                            : 'border-[#111111]/20 bg-white/55 hover:border-[#111111]'
+                            ? 'border-[#111111]/30 bg-[#111111]'
+                            : 'border-[#111111]/15 bg-[#ECE6DA]/55 hover:border-[#111111]'
                         }`}
                       >
                         <div className="flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#6E5221] font-semibold">
@@ -1002,7 +1040,7 @@ export function CheckoutPage({
               <h2 className="font-editorial text-2xl font-medium">Order Summary</h2>
 
               {/* Free Delivery Bar */}
-              <div className="border border-[#111111]/12 bg-white/60 px-3.5 py-2.5 space-y-1.5">
+              <div className="border border-[#111111]/12 bg-[#ECE6DA]/60 px-3.5 py-2.5 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs text-[#111111]">
                   <Truck className="h-3.5 w-3.5 text-[#6E5221] shrink-0" />
                   {isMember ? (
@@ -1017,9 +1055,9 @@ export function CheckoutPage({
                     </span>
                   )}
                 </div>
-                <div className="h-1.5 w-full bg-[#111111]/12 overflow-hidden">
+                <div className="h-1.5 w-full bg-white/10 overflow-hidden">
                   <div
-                    className="h-full bg-[#6E5221] transition-all duration-300"
+                    className="h-full bg-[#C5A46D] transition-all duration-300"
                     style={{ width: `${freeDeliveryProgress}%` }}
                   />
                 </div>
@@ -1027,7 +1065,7 @@ export function CheckoutPage({
 
               {/* Bundle Deal notice */}
               {bundleRule?.enabled && bundleRule.discountPerItem > 0 && (
-                <div className="border border-[#C5A46D]/45 bg-white/60 px-3.5 py-2 flex items-start gap-2 text-xs text-[#292929]">
+                <div className="border border-[#C5A46D]/45 bg-[#ECE6DA]/60 px-3.5 py-2 flex items-start gap-2 text-xs text-[#292929]">
                   <Tag className="h-3.5 w-3.5 text-[#6E5221] shrink-0 mt-0.5" />
                   <div>
                     <span className="font-medium text-[#111111]">{bundleRule.label}</span>
@@ -1046,9 +1084,9 @@ export function CheckoutPage({
               )}
 
               {!isMember && potentialPrivilegeSavings > 0 && (
-                <div className="border border-[#C5A46D] bg-[#111111] px-4 py-3.5 text-[#F6F2EA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="border border-[#C5A46D] bg-white px-4 py-3.5 text-[#111111] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <Crown className="h-4 w-4 text-[#D4B77E] shrink-0 mt-0.5" />
+                    <Crown className="h-4 w-4 text-[#6E5221] shrink-0 mt-0.5" />
                     <p className="text-xs leading-snug">
                       Join the Privilege Club for ₹{settings.membershipPrice} and save ₹{potentialPrivilegeSavings} on this order
                     </p>
@@ -1056,7 +1094,7 @@ export function CheckoutPage({
                   <button
                     type="button"
                     onClick={onOpenMembership}
-                    className="border border-[#D4B77E] px-3 py-1.5 text-xs uppercase tracking-[0.12em] text-[#D4B77E] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer luxury-transition shrink-0 whitespace-nowrap"
+                    className="border border-[#C5A46D] px-3 py-1.5 text-xs uppercase tracking-[0.12em] text-[#6E5221] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition shrink-0 whitespace-nowrap"
                   >
                     Join Privilege Club
                   </button>
@@ -1074,7 +1112,7 @@ export function CheckoutPage({
                       src={item.image}
                       alt={item.name}
                       referrerPolicy="no-referrer"
-                      className="h-16 w-12 object-cover object-top bg-[#ECE6DA] shrink-0"
+                      className="h-16 w-12 object-cover object-top bg-white shrink-0"
                     />
                     <div className="flex-1 min-w-0 text-sm">
                       <p className="font-medium truncate">{item.name}</p>
@@ -1144,7 +1182,7 @@ export function CheckoutPage({
               <button
                 type="submit"
                 disabled={submitting || exceedsItemLimit}
-                className="w-full bg-[#111111] py-4 text-xs uppercase tracking-[0.22em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+                className="w-full bg-[#111111] py-4 text-xs uppercase tracking-[0.22em] text-[#F6F2EA] hover:bg-[#C5A46D] disabled:opacity-60 cursor-pointer luxury-transition"
               >
                 {submitting ? 'Placing Order...' : `Place Order · ${formatINR(total)}`}
               </button>

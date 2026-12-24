@@ -112,11 +112,11 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   whatsappNumber: '+919429191715',
   supportPhone: '+919427801715',
   businessEmail: 'valorevitae@gmail.com',
-  instagramUrl: 'https://www.instagram.com/valorevitae.clothing?fqnt=MWt0eHhidTV2MGc2dw%3D%3D&utm_source=qr',
+  instagramUrl: 'https://www.instagram.com/valorevitae.clothing',
   serviceHours: 'Mon – Sat, 10:00 AM – 7:00 PM IST',
   announcementText: 'VALOREVITAE — Luxury Menswear & Womenswear · Free Delivery Above ₹1,999',
   heroHeadline: 'Style That Speaks Before You Do.',
-  heroSubheadline: 'VALOREVITAE offers luxury outfits designed to make every customer feel truly elevated.',
+  heroSubheadline: 'Tailored cotton-linen silhouettes and limited-release atelier pieces crafted for quiet distinction.',
   standardShippingFee: 149,
   freeShippingThreshold: 1999,
   exchangeDays: 7,
@@ -233,7 +233,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     subcategory: 'Casual Shirts',
     price: 1500,
     description:
-      'Photographed against the sandstone geometry of Jaipur, the Crimson Heritage Plaid Shirt unites royal burgundy with warm parchment ivory. Complete with mother-of-pearl style buttons and the woven obsidian-and-gold VALORE VITAE collar crest.',
+      'Photographed against the sandstone geometry of Jaipur, the Crimson Heritage Plaid Shirt unites royal burgundy with warm parchment ivory. Complete with mother-of-pearl style buttons and the woven obsidian-and-gold VALOREVITAE collar crest.',
     fabric: 'Brushed Heritage Cotton Flannel-Linen Blend',
     fit: 'Refined Tailored Fit — Clean drape worn open or buttoned',
     care: 'Dry clean recommended or cold gentle hand wash. Lay flat or hang to dry.',
@@ -294,9 +294,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     subcategory: 'Signature Collection',
     price: 4100,
     description:
-      "A limited-edition VALOREVITAE Women's Signature Collection statement jean showcasing our hand-detailed embroidered rising phoenix, baroque floral scrollwork, and draped antique-brass chains across the left hip and thigh. Finished with curved antique-gold beaded stitching on the right pocket, artisan vintage fading, and the stitched saddle-tan VALORE VITAE Signature Series (Established in 2026) leather waistband label. Tailored in a high-waisted relaxed straight-leg silhouette across four archival denim washes.",
+      "A limited-edition VALOREVITAE Women's Signature Collection statement jean showcasing our hand-detailed embroidered rising phoenix, baroque floral scrollwork, and draped antique-brass chains across the left hip and thigh. Finished with curved antique-gold beaded stitching on the right pocket, artisan vintage fading, and the stitched saddle-tan VALOREVITAE Signature Series (Established in 2026) leather waistband label. Tailored in a high-waisted relaxed straight-leg silhouette across four archival denim washes.",
     fabric: 'Heavyweight 14 oz Washed Cotton Denim with Metallic-Thread Embroidery & Antique-Brass Chain Detailing',
-    fit: 'Women’s Tailored Straight-Leg Fit — High-rise contoured waist with elongated vertical drape',
+    fit: "Women's Tailored Straight-Leg Fit — High-rise contoured waist with elongated vertical drape",
     care: 'Turn inside out and remove or secure chains before cold gentle hand wash. Do not bleach. Dry flat in shade.',
     images: [
       '/assets/hd/phoenix_top_espresso_main_1797643505215.webp',
@@ -462,7 +462,7 @@ export const SHOP_THE_LOOK_GALLERY: ShopTheLookItem[] = [
     src: '/assets/hd/phoenix_top_espresso_main_1797643505215.webp',
     productId: 'vv-phoenix-embroidered-signature-jeans',
     colorName: 'Espresso Bronze',
-    label: "Imperial Phoenix Women's Denim",
+    label: 'Imperial Phoenix Signature Denim',
   },
 ];
 
@@ -479,15 +479,15 @@ export function formatINR(amount: number): string {
 export function formatPaymentMethod(method?: string): string {
   switch (method) {
     case 'upi':
-      return 'UPI';
+      return 'UPI (Manual Verification)';
     case 'debit_card':
-      return 'Debit Card';
+      return 'Debit Card (Manual Verification)';
     case 'credit_card':
-      return 'Credit Card';
+      return 'Credit Card (Manual Verification)';
     case 'card':
-      return 'Credit / Debit Card';
+      return 'Credit / Debit Card (Manual Verification)';
     case 'netbanking':
-      return 'Net Banking';
+      return 'Net Banking (Manual Verification)';
     case 'wallets':
       return 'Mobile Wallets (Manual Verification)';
     case 'cod':

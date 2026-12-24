@@ -371,7 +371,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
           type="button"
           disabled={loading !== 'idle'}
           onClick={handleGoogleSignIn}
-          className="w-full flex items-center justify-center gap-3 bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+          className="w-full flex items-center justify-center gap-3 bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] disabled:opacity-60 cursor-pointer luxury-transition"
         >
           <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -410,7 +410,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
                 href={currentHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full flex items-center justify-center gap-2 border border-[#111111]/30 bg-white px-4 py-2.5 text-[11px] uppercase tracking-[0.16em] font-medium text-[#111111] hover:border-[#111111] luxury-transition"
+                className="w-full flex items-center justify-center gap-2 border border-[#111111]/25 bg-[#111111] px-4 py-2.5 text-[11px] uppercase tracking-[0.16em] font-medium text-[#F6F2EA] hover:border-[#111111] luxury-transition"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 Open in New Tab to Sign In
@@ -420,7 +420,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
                 type="button"
                 disabled={loading !== 'idle'}
                 onClick={handleRedirectFallback}
-                className="w-full border border-[#D4B77E] bg-[#D4B77E]/15 px-4 py-2.5 text-xs uppercase tracking-[0.16em] font-medium text-[#111111] hover:bg-[#D4B77E] cursor-pointer luxury-transition"
+                className="w-full border border-[#C5A46D] bg-[#C5A46D]/15 px-4 py-2.5 text-xs uppercase tracking-[0.16em] font-medium text-[#111111] hover:bg-[#C5A46D] cursor-pointer luxury-transition"
               >
                 Try Google Redirect Sign-In Instead
               </button>
@@ -444,7 +444,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
       </div>
 
       {/* Sign In / Create Account Toggle */}
-      <div className="grid grid-cols-2 border border-[#111111]/20 bg-white/50 p-1">
+      <div className="grid grid-cols-2 border border-[#111111]/15 bg-[#ECE6DA]/50 p-1">
         <button
           type="button"
           onClick={() => {
@@ -492,7 +492,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Your full name"
-              className="w-full border border-[#111111]/25 bg-white px-3.5 py-2.5 text-sm text-[#111111] focus:outline-none focus:border-[#111111]"
+              className="w-full border border-[#111111]/20 bg-white px-3.5 py-2.5 text-sm text-[#111111] focus:outline-none focus:border-[#C5A46D]"
             />
           </div>
         )}
@@ -512,7 +512,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full border border-[#111111]/25 bg-white pl-10 pr-3.5 py-2.5 text-sm text-[#111111] focus:outline-none focus:border-[#111111]"
+              className="w-full border border-[#111111]/20 bg-white pl-10 pr-3.5 py-2.5 text-sm text-[#111111] focus:outline-none focus:border-[#C5A46D]"
             />
           </div>
         </div>
@@ -545,7 +545,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimum 6 characters"
-              className="w-full border border-[#111111]/25 bg-white pl-10 pr-10 py-2.5 text-sm text-[#111111] focus:outline-none focus:border-[#111111]"
+              className="w-full border border-[#111111]/20 bg-white pl-10 pr-10 py-2.5 text-sm text-[#111111] focus:outline-none focus:border-[#C5A46D]"
             />
             <button
               type="button"
@@ -564,7 +564,7 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
         <button
           type="submit"
           disabled={loading !== 'idle'}
-          className="w-full bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#C5A46D] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+          className="w-full bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] disabled:opacity-60 cursor-pointer luxury-transition"
         >
           {loading === 'email'
             ? mode === 'signin'

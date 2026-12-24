@@ -1,43 +1,32 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Crown, Instagram } from 'lucide-react';
 import {
+  ArrowRight,
+  BadgeCheck,
+  Banknote,
+  Crown,
+  Instagram,
+  RefreshCw,
+  ShieldCheck,
+  Star,
+  Truck,
+} from 'lucide-react';
+import {
+  formatDisplayDate,
+  formatINR,
   formatMembershipDuration,
   MEN_CATEGORIES,
   SHOP_THE_LOOK_GALLERY,
 } from '../data/seed';
-import { AppRoute, Product, SiteSettings } from '../types';
+import { AppRoute, Product, ProductReview, SiteSettings } from '../types';
 import { getInstagramUrl } from '../lib/socialLinks';
-const HERO_SLIDES = [
-  {
-    src: '/assets/hd/hd_hero_slide_1.webp',
-    alt: 'VALOREVITAE luxury fashion duo in sunlit travertine stone colonnade',
-  },
-  {
-    src: '/assets/hd/hd_hero_slide_2.webp',
-    alt: 'VALOREVITAE sandstone palace terrace luxury couple campaign at sunset',
-  },
-  {
-    src: '/assets/hd/hd_hero_slide_3.webp',
-    alt: 'VALOREVITAE dark honed-travertine and brushed-brass gallery luxury duo',
-  },
-  {
-    src: '/assets/hd/hd_hero_slide_4.webp',
-    alt: 'VALOREVITAE twilight limestone courtyard luxury fashion editorial',
-  },
-];
-
-const SLIDE_TRANSLATE_CLASSES = [
-  'translate-x-0',
-  '-translate-x-full',
-  '-translate-x-[200%]',
-  '-translate-x-[300%]',
-];
 
 interface HomePageProps {
   products: Product[];
   settings: SiteSettings;
   wishlist: string[];
   isMember: boolean;
+  productRatings?: Record<string, { avg: number; count: number }>;
+  approvedReviews?: ProductReview[];
   onToggleWishlist: (id: string) => void;
   onQuickAdd: (product: Product, size: string, color?: string) => void;
   onViewProduct: (product: Product) => void;
@@ -46,6 +35,29 @@ interface HomePageProps {
     email: string
   ) => Promise<{ couponCode?: string; alreadyClaimed?: boolean } | void>;
 }
+
+const HERO_SLIDES = [
+  {
+    src: '/assets/hd/hd_hero_slide_1.webp',
+    alt: 'VALOREVITAE quiet luxury campaign editorial slide 1',
+    position: 'object-[center_18%]',
+  },
+  {
+    src: '/assets/hd/hd_hero_slide_2.webp',
+    alt: 'VALOREVITAE quiet luxury campaign editorial slide 2',
+    position: 'object-[center_18%]',
+  },
+  {
+    src: '/assets/hd/hd_hero_slide_3.webp',
+    alt: 'VALOREVITAE quiet luxury campaign editorial slide 3',
+    position: 'object-[center_18%]',
+  },
+  {
+    src: '/assets/hd/hd_hero_slide_4.webp',
+    alt: 'VALOREVITAE quiet luxury campaign editorial slide 4',
+    position: 'object-[center_18%]',
+  },
+] as const;
 
 const UPCOMING_MAISON_LINES = [
   {
@@ -60,7 +72,7 @@ const UPCOMING_MAISON_LINES = [
     id: 'Handbags',
     title: 'Handbags',
     kicker: 'Leather Goods',
-    subtitle: 'Structured full-grain calfskin silhouettes finished with brushed champagne hardware.',
+    subtitle: 'Structured full-grain calfskin silhouettes finished with brushed champagne-gold hardware.',
     image: '/assets/hd/hd_handbags_editorial.webp',
     alt: 'VALOREVITAE structured black leather top-handle handbag on warm travertine plinth',
   },
@@ -70,49 +82,75 @@ const UPCOMING_MAISON_LINES = [
     kicker: 'Atelier Accents',
     subtitle: 'Printed silk-twill scarves, obsidian leather belts, and sculpted acetate eyewear.',
     image: '/assets/hd/hd_accessories_editorial.webp',
-    alt: 'VALOREVITAE silk scarf, obsidian leather belt with brass buckle, and tortoiseshell sunglasses',
+    alt: 'VALOREVITAE silk scarf, obsidian leather belt, and tortoiseshell sunglasses',
+  },
+] as const;
+
+const PHILOSOPHY_ITEMS = [
+  {
+    num: '01.',
+    title: 'Timeless Aesthetics',
+    desc: 'Balanced proportions and restrained palettes shaped to endure beyond seasonal shifts.',
+  },
+  {
+    num: '02.',
+    title: 'Quiet Luxury',
+    desc: 'Confidence expressed through hand-feel, drape, and woven details rather than loud branding.',
+  },
+  {
+    num: '03.',
+    title: 'Elevated Craftsmanship',
+    desc: 'Single-needle seams, reinforced collars, and careful hand finishing on every small-batch release.',
+  },
+  {
+    num: '04.',
+    title: 'Natural Breathability',
+    desc: 'Long-staple cotton-linen weaves and mercerized sateens chosen for comfort in warm Indian climates.',
+  },
+  {
+    num: '05.',
+    title: 'Small-Batch Editions',
+    desc: 'Numbered production runs that keep every silhouette distinctive and thoughtfully stocked.',
+  },
+  {
+    num: '06.',
+    title: 'Direct Client Care',
+    desc: 'Dedicated sizing guidance, swift exchanges, and personal support directly on WhatsApp.',
   },
 ] as const;
 
 export function HomePage({
   products,
   settings,
+  approvedReviews = [],
   onViewProduct,
   onNavigate,
   onSubscribeNewsletter,
 }: HomePageProps) {
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [showFabricDetails, setShowFabricDetails] = useState(false);
   const [email, setEmail] = useState('');
   const [subStatus, setSubStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [subErrorMsg, setSubErrorMsg] = useState<string | null>(null);
   const [subCouponCode, setSubCouponCode] = useState<string | null>(null);
   const [subAlreadyClaimed, setSubAlreadyClaimed] = useState(false);
   const [copiedCoupon, setCopiedCoupon] = useState(false);
-  const [heroIndex, setHeroIndex] = useState(0);
-  const [loadedSlides, setLoadedSlides] = useState<number[]>([0]);
   const [selectedUpcoming, setSelectedUpcoming] = useState<string | null>(null);
   const [waitlistEmail, setWaitlistEmail] = useState('');
   const [waitlistStatus, setWaitlistStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [waitlistErrorMsg, setWaitlistErrorMsg] = useState<string | null>(null);
   const [waitlistCouponCode, setWaitlistCouponCode] = useState<string | null>(null);
-  const [showMaterialDetails, setShowMaterialDetails] = useState(false);
 
   useEffect(() => {
-    const nextIdx = (heroIndex + 1) % HERO_SLIDES.length;
-    const preloadTimer = window.setTimeout(() => {
-      setLoadedSlides((prev) =>
-        prev.includes(nextIdx) && prev.includes(heroIndex)
-          ? prev
-          : Array.from(new Set([...prev, heroIndex, nextIdx]))
-      );
-    }, 1500);
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
     const timer = window.setInterval(() => {
-      setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 3000);
-    return () => {
-      window.clearTimeout(preloadTimer);
-      window.clearInterval(timer);
-    };
-  }, [heroIndex]);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -156,58 +194,67 @@ export function HomePage({
 
   return (
     <div className="bg-[#F6F2EA] text-[#111111]">
-      {/* 1. Full-screen Cinematic Hero Carousel (slides left every 3s, fixed editorial copy) */}
-      <section className="relative min-h-[78vh] lg:min-h-[86vh] w-full overflow-hidden bg-[#111111] flex items-end">
-        <div
-          className={`absolute inset-0 flex h-full w-full transition-transform duration-1000 ease-in-out ${SLIDE_TRANSLATE_CLASSES[heroIndex]}`}
-        >
-          {HERO_SLIDES.map((slide, idx) => (
-            <div key={slide.src} className="relative h-full w-full shrink-0">
-              {(idx === 0 || loadedSlides.includes(idx)) && (
-                <img
-                  src={slide.src}
-                  alt={slide.alt}
-                  width={1376}
-                  height={768}
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                  decoding={idx === 0 ? 'sync' : 'async'}
-                  fetchPriority={idx === 0 ? 'high' : 'low'}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-[66%_20%] lg:object-center"
-                />
-              )}
-            </div>
-          ))}
-        </div>
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15" />
+      {/* 1. Full-Bleed 4-Slide HD Editorial Hero Carousel */}
+      <section className="relative h-[82vh] min-h-[540px] max-h-[820px] w-full overflow-hidden bg-[#111111] text-[#F6F2EA]">
+        {HERO_SLIDES.map((slide, idx) => (
+          <img
+            key={slide.src}
+            src={slide.src}
+            alt={slide.alt}
+            width={1600}
+            height={1000}
+            loading={idx === 0 ? 'eager' : 'lazy'}
+            decoding="async"
+            fetchPriority={idx === 0 ? 'high' : 'auto'}
+            referrerPolicy="no-referrer"
+            className={`absolute inset-0 h-full w-full object-cover ${slide.position} transition-opacity duration-1000 ease-in-out ${
+              idx === activeSlide ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
+          />
+        ))}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/25" />
 
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-14 pt-32 sm:pb-20 lg:px-8 animate-vv-fade flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <p className="text-xs uppercase tracking-[0.26em] text-[#D4B77E] mb-4 font-medium">
-              Elevate Your Presence. Define Your Value.
+        <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-6 pb-16 sm:pb-20 lg:px-8">
+          <div className="max-w-2xl space-y-5">
+            <p className="text-xs uppercase tracking-[0.26em] text-[#D4B77E]">
+              VALOREVITAE · Quiet Luxury Atelier
             </p>
-            <h1 className="font-editorial text-4xl sm:text-6xl lg:text-7xl font-medium text-[#F6F2EA] leading-[1.05] text-balance">
+            <h1 className="font-editorial text-4xl sm:text-6xl lg:text-[64px] font-medium leading-[1.06] tracking-tight text-balance">
               {settings.heroHeadline}
             </h1>
-            <p className="mt-5 text-sm sm:text-base text-[#F6F2EA]/85 max-w-lg leading-relaxed">
+            <p className="text-sm sm:text-base text-[#F6F2EA]/85 max-w-xl leading-relaxed">
               {settings.heroSubheadline}
             </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('shop')}
+                className="bg-[#C5A46D] px-8 py-3.5 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#D4B77E] cursor-pointer luxury-transition"
+              >
+                Shop Collection
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('collections')}
+                className="border border-[#F6F2EA]/60 bg-black/25 backdrop-blur-[2px] px-8 py-3.5 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:border-[#C5A46D] hover:text-[#D4B77E] cursor-pointer luxury-transition"
+              >
+                Signature Series
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 pb-1" aria-label="Hero campaign slides">
+          {/* Slide indicators */}
+          <div className="mt-10 flex items-center gap-2.5" role="tablist" aria-label="Hero slides">
             {HERO_SLIDES.map((slide, idx) => (
               <button
                 key={slide.src}
                 type="button"
-                onClick={() => {
-                  setLoadedSlides((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
-                  setHeroIndex(idx);
-                }}
-                aria-label={`View hero campaign ${idx + 1}`}
-                className={`h-[2px] cursor-pointer luxury-transition ${
-                  heroIndex === idx
-                    ? 'w-8 bg-[#C5A46D]'
-                    : 'w-4 bg-[#F6F2EA]/35 hover:bg-[#F6F2EA]/70'
+                role="tab"
+                aria-selected={idx === activeSlide}
+                aria-label={`Show slide ${idx + 1}`}
+                onClick={() => setActiveSlide(idx)}
+                className={`h-[2px] cursor-pointer transition-all duration-500 ${
+                  idx === activeSlide ? 'w-12 bg-[#C5A46D]' : 'w-6 bg-[#F6F2EA]/45 hover:bg-[#F6F2EA]/80'
                 }`}
               />
             ))}
@@ -215,31 +262,69 @@ export function HomePage({
         </div>
       </section>
 
-      {/* 2. Featured Collection (Men) */}
-      <section className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
-        <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/12 pb-6">
-          <div>
-            <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
-              Curated Wardrobe
-            </p>
-            <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium">
-              Featured Collection
-            </h2>
+      {/* 2. Service Promise Strip */}
+      <section className="border-b border-[#111111]/10 bg-[#ECE6DA]/60">
+        <div className="mx-auto max-w-7xl px-6 py-6 lg:px-8">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4 text-center sm:text-left">
+            <div className="flex flex-col sm:flex-row items-center gap-3 justify-center sm:justify-start">
+              <Truck className="h-4 w-4 text-[#6E5221] shrink-0" />
+              <div>
+                <p className="text-xs uppercase tracking-[0.16em] font-semibold text-[#111111]">
+                  Free Delivery
+                </p>
+                <p className="text-xs text-[#292929]/75">
+                  On orders above {formatINR(settings.freeShippingThreshold)}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row items-center gap-3 justify-center sm:justify-start">
+              <RefreshCw className="h-4 w-4 text-[#6E5221] shrink-0" />
+              <div>
+                <p className="text-xs uppercase tracking-[0.16em] font-semibold text-[#111111]">
+                  {settings.exchangeDays}-Day Exchange
+                </p>
+                <p className="text-xs text-[#292929]/75">
+                  Easy size exchanges across India
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row items-center gap-3 justify-center sm:justify-start">
+              <Banknote className="h-4 w-4 text-[#6E5221] shrink-0" />
+              <div>
+                <p className="text-xs uppercase tracking-[0.16em] font-semibold text-[#111111]">
+                  {settings.codEnabled ? 'Cash on Delivery' : 'Verified Payments'}
+                </p>
+                <p className="text-xs text-[#292929]/75">
+                  {settings.codEnabled ? 'UPI, manual transfer & COD' : 'UPI & manual transfer'}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row items-center gap-3 justify-center sm:justify-start">
+              <ShieldCheck className="h-4 w-4 text-[#6E5221] shrink-0" />
+              <div>
+                <p className="text-xs uppercase tracking-[0.16em] font-semibold text-[#111111]">
+                  Pan-India Dispatch
+                </p>
+                <p className="text-xs text-[#292929]/75">
+                  Delivered in {settings.deliveryDaysRange} business days
+                </p>
+              </div>
+            </div>
           </div>
-          <button
-            onClick={() => onNavigate('shop')}
-            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition"
-          >
-            View All <ArrowRight className="h-3.5 w-3.5" />
-          </button>
         </div>
+      </section>
 
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3 items-stretch">
-          {/* Men's Casual Shirts */}
-          <div className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[420px]">
+      {/* 3. Three Divisions — Men, Signature Series, Women */}
+      <section className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 items-stretch">
+          {/* Men */}
+          <div
+            className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[460px] cursor-pointer"
+            onClick={() => onNavigate('men')}
+          >
             <img
               src="/assets/hd/hd_men_featured.webp"
-              alt="VALOREVITAE Men's Casualwear Collection"
+              alt="VALOREVITAE Men's Collection"
               width={896}
               height={1050}
               loading="lazy"
@@ -247,26 +332,28 @@ export function HomePage({
               referrerPolicy="no-referrer"
               className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
             <div className="relative z-10 mt-auto p-8">
-              <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E] font-medium">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E]">
                 Menswear Atelier
               </p>
-              <h3 className="mt-2 font-editorial text-4xl font-medium">Men</h3>
-              <p className="mt-3 text-xs text-[#F6F2EA]/75 leading-relaxed max-w-md">
+              <h2 className="mt-1 font-editorial text-4xl sm:text-5xl font-medium leading-none">
+                Men
+              </h2>
+              <p className="mt-3 text-xs text-[#F6F2EA]/80 leading-relaxed max-w-md">
                 {MEN_CATEGORIES.join(' · ')}
               </p>
-              <button
-                onClick={() => onNavigate('men')}
-                className="mt-6 inline-flex items-center gap-2 border-b border-[#C5A46D] pb-1 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:text-[#C5A46D] cursor-pointer luxury-transition"
-              >
+              <span className="mt-5 inline-flex items-center gap-2 border-b border-[#C5A46D] pb-1 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] group-hover:text-[#D4B77E] luxury-transition">
                 Explore Men <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+              </span>
             </div>
           </div>
 
-          {/* Heritage Signature Shirts */}
-          <div className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[420px]">
+          {/* Signature Series */}
+          <div
+            className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[460px] cursor-pointer"
+            onClick={() => onNavigate('collections')}
+          >
             <img
               src="/assets/hd/hd_signature_series.webp"
               alt="VALOREVITAE Signature Series luxury editorial campaign"
@@ -277,29 +364,31 @@ export function HomePage({
               referrerPolicy="no-referrer"
               className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
             <div className="relative z-10 mt-auto p-8">
-              <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E] font-medium">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E]">
                 Limited Editorial Release
               </p>
-              <h3 className="mt-2 font-editorial text-4xl font-medium">Signature Series</h3>
-              <p className="mt-3 text-xs text-[#F6F2EA]/75 leading-relaxed max-w-md">
-                Checkered cotton-linen &amp; brushed heritage plaid shirts crafted for composed everyday presence.
+              <h2 className="mt-1 font-editorial text-4xl sm:text-5xl font-medium leading-none">
+                Signature Series
+              </h2>
+              <p className="mt-3 text-xs text-[#F6F2EA]/80 leading-relaxed max-w-md">
+                Brushed heritage plaids, cotton-linen weaves &amp; small-batch evening statements.
               </p>
-              <button
-                onClick={() => onNavigate('collections')}
-                className="mt-6 inline-flex items-center gap-2 border-b border-[#C5A46D] pb-1 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:text-[#C5A46D] cursor-pointer luxury-transition"
-              >
+              <span className="mt-5 inline-flex items-center gap-2 border-b border-[#C5A46D] pb-1 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] group-hover:text-[#D4B77E] luxury-transition">
                 Explore Signature <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+              </span>
             </div>
           </div>
 
-          {/* Women's Exclusive Collection */}
-          <div className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[420px] md:col-span-2 lg:col-span-1">
+          {/* Women */}
+          <div
+            className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[460px] md:col-span-2 lg:col-span-1 cursor-pointer"
+            onClick={() => onNavigate('women-exclusive')}
+          >
             <img
               src="/assets/hd/woman_monochrome_coord_hd.webp"
-              alt="VALOREVITAE Women's tailored monochrome monogram co-ord set preview"
+              alt="VALOREVITAE Women's Exclusive Collection"
               width={896}
               height={1200}
               loading="lazy"
@@ -307,74 +396,114 @@ export function HomePage({
               referrerPolicy="no-referrer"
               className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
             <div className="relative z-10 mt-auto p-8">
-              <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E] font-medium">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E]">
                 Womenswear Collection
               </p>
-              <h3 className="mt-2 font-editorial text-3xl sm:text-4xl font-medium leading-tight">
+              <h2 className="mt-1 font-editorial text-4xl sm:text-5xl font-medium leading-none">
                 Women
-              </h3>
-              <p className="mt-3 text-xs text-[#F6F2EA]/75 leading-relaxed">
-                Explore signature women&apos;s denim now, with tailored blazers, silk-linen shirts, and co-ord sets expanding soon.
+              </h2>
+              <p className="mt-3 text-xs text-[#F6F2EA]/80 leading-relaxed">
+                Explore signature women&apos;s denim now, with tailored silhouettes expanding soon.
               </p>
-              <button
-                onClick={() => onNavigate('women-exclusive')}
-                className="mt-6 inline-flex items-center gap-2 border-b border-[#C5A46D] pb-1 text-xs uppercase tracking-[0.2em] text-[#C5A46D] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
-              >
+              <span className="mt-5 inline-flex items-center gap-2 border-b border-[#C5A46D] pb-1 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] group-hover:text-[#D4B77E] luxury-transition">
                 Explore Women&apos;s <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. The Atelier Story Teaser */}
+      <section className="border-y border-[#111111]/10 bg-[#ECE6DA]/45">
+        <div className="mx-auto max-w-7xl px-6 py-20 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-6 overflow-hidden bg-[#111111]">
+            <img
+              src="/assets/hd/hero_couple_courtyard_hd.webp"
+              alt="VALOREVITAE atelier campaign in a sunlit courtyard"
+              width={1200}
+              height={900}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className="aspect-[4/3] w-full object-cover object-top"
+            />
+          </div>
+          <div className="lg:col-span-6 space-y-5">
+            <p className="text-xs uppercase tracking-[0.24em] text-[#6E5221] font-medium">
+              The Atelier Story
+            </p>
+            <h2 className="font-editorial text-4xl sm:text-5xl font-medium leading-tight text-[#111111]">
+              Crafted With Restraint. Worn With Presence.
+            </h2>
+            <p className="text-sm sm:text-base text-[#292929]/80 leading-relaxed">
+              VALOREVITAE began with a simple standard: modern Indian menswear and womenswear shaped in calm natural tones, breathable weaves, and disciplined tailoring — designed to outlast fleeting trends.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('about')}
+                className="inline-flex items-center gap-2 bg-[#111111] px-7 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
+              >
+                Read Our Story <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('track-order')}
+                className="inline-flex items-center gap-2 border border-[#111111]/35 px-6 py-3 text-xs uppercase tracking-[0.2em] text-[#111111] hover:border-[#6E5221] hover:text-[#6E5221] cursor-pointer luxury-transition"
+              >
+                Track an Order
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Upcoming Maison Categories — Perfumes, Handbags & Accessories */}
-      <section id="upcoming-collections" className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
-        <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/12 pb-6">
+      {/* 5. Upcoming Maison Expansion — Perfumes, Handbags & Accessories */}
+      <section id="upcoming-collections" className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
+        <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/12 pb-5">
           <div>
             <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
-              Maison Expansion · Coming Soon
+              Next Chapters · Coming Soon
             </p>
-            <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium text-balance">
-              Perfumes, Handbags &amp; Accessories
+            <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium text-[#111111]">
+              Upcoming Maison Expansion
             </h2>
           </div>
-          <p className="text-xs uppercase tracking-[0.18em] text-[#292929]/75 whitespace-nowrap shrink-0">
-            Private Preview
+          <p className="text-xs uppercase tracking-[0.18em] text-[#292929]/70">
+            Private Waitlist Preview
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3 items-stretch">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3 items-stretch">
           {UPCOMING_MAISON_LINES.map((item) => {
             const isSelected = selectedUpcoming === item.id;
             return (
               <article
                 key={item.id}
-                className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[440px]"
+                className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[420px]"
               >
-                <div className="absolute inset-0 bg-[#ECE6DA]">
-                  <img
-                    src={item.image}
-                    alt={item.alt}
-                    width={896}
-                    height={1200}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
-                  />
-                </div>
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15" />
+                <img
+                  src={item.image}
+                  alt={item.alt}
+                  width={896}
+                  height={1200}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/88 via-black/40 to-black/15" />
 
-                <div className="relative z-10 mt-auto p-8 flex flex-col items-start">
-                  <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E] font-medium">
+                <div className="relative z-10 mt-auto p-7 flex flex-col items-start">
+                  <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E]">
                     {item.kicker}
                   </p>
-                  <h3 className="mt-2 font-editorial text-3xl sm:text-4xl font-medium leading-tight">
+                  <h3 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium leading-none">
                     {item.title}
                   </h3>
-                  <p className="mt-3 text-xs text-[#F6F2EA]/80 leading-relaxed">
+                  <p className="mt-2.5 text-xs text-[#F6F2EA]/80 leading-relaxed">
                     {item.subtitle}
                   </p>
                   <button
@@ -383,10 +512,10 @@ export function HomePage({
                       setSelectedUpcoming((prev) => (prev === item.id ? null : item.id));
                       setWaitlistStatus('idle');
                     }}
-                    className={`mt-6 inline-flex items-center gap-2 border px-6 py-2.5 text-xs uppercase tracking-[0.2em] font-medium whitespace-nowrap shrink-0 cursor-pointer luxury-transition ${
+                    className={`mt-5 inline-flex items-center gap-2 border px-5 py-2.5 text-xs uppercase tracking-[0.18em] cursor-pointer luxury-transition ${
                       isSelected
-                        ? 'border-[#C5A46D] bg-[#C5A46D] text-[#111111]'
-                        : 'border-[#C5A46D]/75 bg-[#111111]/80 text-[#C5A46D] hover:bg-[#C5A46D] hover:text-[#111111]'
+                        ? 'border-[#C5A46D] bg-[#C5A46D] text-[#111111] font-semibold'
+                        : 'border-[#F6F2EA]/50 bg-black/35 text-[#F6F2EA] hover:border-[#C5A46D] hover:bg-[#C5A46D] hover:text-[#111111]'
                     }`}
                   >
                     Notify Me <ArrowRight className="h-3.5 w-3.5" />
@@ -398,7 +527,7 @@ export function HomePage({
         </div>
 
         {selectedUpcoming && (
-          <div className="mt-8 border border-[#111111]/15 bg-[#ECE6DA]/65 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-vv-fade">
+          <div className="mt-6 border border-[#C5A46D]/50 bg-[#ECE6DA] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-vv-fade">
             <div className="max-w-lg">
               <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
                 {selectedUpcoming} · Private Waitlist
@@ -406,16 +535,13 @@ export function HomePage({
               <h3 className="mt-1 font-editorial text-2xl sm:text-3xl font-medium text-[#111111]">
                 Notify Me When {selectedUpcoming} Launches
               </h3>
-              <p className="mt-1.5 text-xs sm:text-sm text-[#292929]/75">
-                Leave your email to receive priority release notice when our {selectedUpcoming.toLowerCase()} collection opens.
+              <p className="mt-1.5 text-xs sm:text-sm text-[#292929]/80">
+                Leave your email for priority release notice when {selectedUpcoming.toLowerCase()} enters the collection.
               </p>
             </div>
 
-            <div className="w-full lg:w-auto lg:min-w-[400px]">
-              <form
-                onSubmit={handleWaitlistSubscribe}
-                className="flex flex-col sm:flex-row gap-3 w-full"
-              >
+            <div className="w-full lg:w-auto lg:min-w-[380px]">
+              <form onSubmit={handleWaitlistSubscribe} className="flex flex-col sm:flex-row gap-3 w-full">
                 <input
                   type="email"
                   required
@@ -423,22 +549,22 @@ export function HomePage({
                   value={waitlistEmail}
                   onChange={(e) => setWaitlistEmail(e.target.value)}
                   placeholder="Your email address"
-                  className="flex-1 border border-[#111111]/25 bg-[#F6F2EA] px-4 py-3 text-sm text-[#111111] focus:outline-none focus:border-[#111111]"
+                  className="flex-1 border border-[#111111]/25 bg-white px-4 py-3 text-sm text-[#111111] focus:outline-none focus:border-[#6E5221]"
                 />
                 <button
                   type="submit"
                   disabled={waitlistStatus === 'loading'}
-                  className="bg-[#111111] px-7 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer luxury-transition"
+                  className="bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer luxury-transition"
                 >
                   {waitlistStatus === 'loading' ? 'Saving...' : 'Notify Me'}
                 </button>
               </form>
               {waitlistStatus === 'success' && (
                 <p className="mt-2.5 text-xs text-[#292929]">
-                  You are registered for {selectedUpcoming} launch updates.
+                  Registered for {selectedUpcoming} launch updates.
                   {waitlistCouponCode ? (
                     <>
-                      {' '}First-order code: <strong>{waitlistCouponCode}</strong> ({settings.newsletterDiscountPercent}% off).
+                      {' '}First-order code: <strong className="text-[#6E5221]">{waitlistCouponCode}</strong> ({settings.newsletterDiscountPercent}% off).
                     </>
                   ) : null}
                 </p>
@@ -453,142 +579,217 @@ export function HomePage({
         )}
       </section>
 
-      {/* 4. Signature Collection Editorial Banner */}
-      <section className="bg-[#111111] text-[#F6F2EA] my-8">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 lg:grid-cols-2 items-stretch">
-          <div className="relative min-h-[380px] lg:min-h-[520px] overflow-hidden">
-            <img
-              src="/assets/hd/hd_signature_banner.webp"
-              alt="VALOREVITAE warm ivory tailored cotton-linen shirt with obsidian-and-gold collar label"
-              width={1024}
-              height={1024}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-cover"
-            />
+      {/* 6. Signature Collection Editorial Banner */}
+      <section className="relative overflow-hidden bg-[#111111] text-[#F6F2EA]">
+        <img
+          src="/assets/hd/hd_signature_banner.webp"
+          alt="VALOREVITAE Signature Collection woven fabric editorial banner"
+          width={1600}
+          height={900}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-55"
+        />
+        <div className="relative z-10 mx-auto max-w-5xl px-6 py-20 sm:py-24 text-center space-y-5">
+          <p className="text-xs uppercase tracking-[0.26em] text-[#D4B77E]">
+            Textile Standard
+          </p>
+          <h2 className="font-editorial text-4xl sm:text-5xl font-medium">
+            Signature Collection Fabrics
+          </h2>
+          <p className="mx-auto max-w-2xl text-sm sm:text-base text-[#F6F2EA]/85 leading-relaxed">
+            Every Signature Series garment is cut from breathable natural blends — selected for structured drape, refined matte lustre, and lasting comfort across seasons.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowFabricDetails((prev) => !prev)}
+              className="border border-[#C5A46D] px-7 py-3 text-xs uppercase tracking-[0.2em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
+            >
+              {showFabricDetails ? 'Hide Fabric Notes' : 'Explore Our Fabrics'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('collections')}
+              className="bg-[#C5A46D] px-7 py-3 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#D4B77E] cursor-pointer luxury-transition"
+            >
+              Shop Signature Series
+            </button>
           </div>
-          <div className="flex flex-col justify-center px-8 py-14 sm:px-14 lg:px-16">
-            <p className="text-xs uppercase tracking-[0.24em] text-[#D4B77E] font-medium">
-              Signature Collection · Atelier Standard
-            </p>
-            <h2 className="mt-3 font-editorial text-4xl sm:text-5xl font-medium leading-[1.1] text-balance">
-              We Don&apos;t Design Clothes. We Design Status Symbols.
-            </h2>
-            <p className="mt-5 text-sm text-[#F6F2EA]/80 leading-relaxed max-w-lg">
-              Every VALOREVITAE garment begins with exceptional fabric. Woven from long-staple breathable cotton-linen and mercerized cotton-sateen, our textiles deliver a crisp architectural drape, natural airflow, and enduring softness against the skin—finished with high-density stitching, horn-style buttons, and our woven obsidian-and-gold collar crest.
-            </p>
-            <div className="mt-8">
-              <button
-                type="button"
-                aria-expanded={showMaterialDetails}
-                onClick={() => setShowMaterialDetails((prev) => !prev)}
-                className="bg-[#C5A46D] px-8 py-3.5 text-xs uppercase tracking-[0.22em] font-semibold text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
-              >
-                THE MATERIAL
-              </button>
 
-              {showMaterialDetails && (
-                <div className="mt-6 border-t border-[#C5A46D]/30 pt-5 space-y-3 text-xs text-[#F6F2EA]/80 leading-relaxed animate-vv-fade">
-                  <div>
-                    <span className="uppercase tracking-[0.18em] text-[#C5A46D] font-medium">
-                      01 · Noble Natural Fibers:
-                    </span>{' '}
-                    Pre-washed cotton-linen checks and mercerized sateen retain sharp collar lines without stiffness and resist everyday creasing.
-                  </div>
-                  <div>
-                    <span className="uppercase tracking-[0.18em] text-[#C5A46D] font-medium">
-                      02 · Precision Construction:
-                    </span>{' '}
-                    Reinforced single-needle seams, contoured cuffs, and durable tonal buttons built to hold their form season after season.
-                  </div>
-                  <div>
-                    <span className="uppercase tracking-[0.18em] text-[#C5A46D] font-medium">
-                      03 · Quiet Presence:
-                    </span>{' '}
-                    Finished with our signature obsidian-and-gold collar emblem—crafted to elevate every room you walk into.
-                  </div>
-                </div>
-              )}
+          {showFabricDetails && (
+            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-3 text-left border-t border-[#C5A46D]/30 pt-8">
+              <div className="space-y-1.5">
+                <p className="text-xs uppercase tracking-[0.18em] text-[#D4B77E]">
+                  Cotton-Linen Blends
+                </p>
+                <p className="text-xs text-[#F6F2EA]/80 leading-relaxed">
+                  High-airflow long-staple yarns pre-washed for softness while preserving collar structure.
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-xs uppercase tracking-[0.18em] text-[#D4B77E]">
+                  Brushed Heritage Twill
+                </p>
+                <p className="text-xs text-[#F6F2EA]/80 leading-relaxed">
+                  Medium-weight yarn-dyed checks finished with subtle surface brushing for evening poise.
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-xs uppercase tracking-[0.18em] text-[#D4B77E]">
+                  Heavyweight Indigo Denim
+                </p>
+                <p className="text-xs text-[#F6F2EA]/80 leading-relaxed">
+                  Crisp structured silhouettes reinforced with tonal bar-tacks and antique brushed hardware.
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 
-      {/* 5. Brand Philosophy & Why VALOREVITAE */}
+      {/* 7. Brand Philosophy (01. – 06.) */}
       <section className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
-        <div className="mx-auto max-w-3xl text-center">
+        <div className="mb-12 text-center max-w-2xl mx-auto">
           <p className="text-xs uppercase tracking-[0.24em] text-[#6E5221] font-medium">
-            Brand Philosophy
+            Our Standard
           </p>
-          <h2 className="mt-3 font-editorial text-4xl sm:text-5xl font-medium text-balance">
-            Not Just What You Wear. Who You Are.
+          <h2 className="mt-2 font-editorial text-4xl sm:text-5xl font-medium text-[#111111]">
+            The VALOREVITAE Philosophy
           </h2>
-          <p className="mt-6 text-sm sm:text-base text-[#292929]/85 leading-relaxed">
-            Built on the conviction that true sophistication requires no excess, every VALOREVITAE silhouette pairs thoughtfully selected natural fabrics with balanced proportions and quiet permanence across menswear and womenswear.
-          </p>
         </div>
 
-        <div className="mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 border-t border-[#111111]/12 pt-12">
-          {[
-            { num: '01', title: 'Selected Fabrics', desc: 'Breathable cotton-linen blends chosen for natural texture, comfort, and graceful drape.' },
-            { num: '02', title: 'Refined Tailoring', desc: 'Clean shoulder geometry, structured collars, and balanced hems made to move with you.' },
-            { num: '03', title: 'Timeless Design', desc: 'Composed palettes of terracotta, pine, slate indigo, and crimson that outlast fleeting trends.' },
-            { num: '04', title: 'Attention to Detail', desc: 'Reinforced seams, tonal buttons, and the woven VALOREVITAE collar emblem.' },
-            { num: '05', title: 'Everyday Comfort', desc: 'Pre-washed finishes engineered for long days from morning meetings to evening gatherings.' },
-            { num: '06', title: 'Small-Batch Production', desc: 'Every release is produced in focused atelier runs to preserve fabric character and finish.' },
-          ].map((item) => (
-            <div key={item.num} className="space-y-2">
-              <span className="font-editorial text-xl text-[#6E5221] tabular-nums">{item.num}.</span>
-              <h3 className="font-editorial text-2xl font-medium text-[#111111]">{item.title}</h3>
-              <p className="text-sm text-[#292929]/80 leading-relaxed">{item.desc}</p>
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 border-t border-[#111111]/12 pt-10">
+          {PHILOSOPHY_ITEMS.map((item) => (
+            <div key={item.num} className="space-y-2.5 border-b border-[#111111]/10 pb-8">
+              <span className="font-editorial text-2xl text-[#6E5221] tabular-nums">
+                {item.num}
+              </span>
+              <h3 className="font-editorial text-2xl font-medium text-[#111111]">
+                {item.title}
+              </h3>
+              <p className="text-sm text-[#292929]/75 leading-relaxed">
+                {item.desc}
+              </p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* 6. Privilege Membership Editorial Callout */}
+      {/* 8. Verified Client Reviews (renders ONLY when real approved reviews exist) */}
+      {approvedReviews.length > 0 && (
+        <section className="mx-auto max-w-7xl px-6 pb-20 lg:px-8">
+          <div className="mb-8 border-b border-[#111111]/12 pb-5">
+            <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
+              Verified Perspectives
+            </p>
+            <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium text-[#111111]">
+              Words From Our Clients
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {approvedReviews.slice(0, 3).map((rev) => {
+              const matchedProd = products.find((p) => p.id === rev.productId);
+              return (
+                <article
+                  key={rev.id}
+                  className="border border-[#111111]/12 bg-[#ECE6DA]/50 p-6 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            className={`h-3.5 w-3.5 ${
+                              star <= rev.rating
+                                ? 'fill-[#C5A46D] text-[#C5A46D]'
+                                : 'text-[#111111]/20'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-[11px] text-[#292929]/65">
+                        {formatDisplayDate(rev.createdAt)}
+                      </span>
+                    </div>
+                    <p className="text-sm text-[#292929]/85 leading-relaxed line-clamp-4">
+                      &ldquo;{rev.comment}&rdquo;
+                    </p>
+                  </div>
+                  <div className="border-t border-[#111111]/10 pt-3 flex items-center justify-between gap-2 text-xs">
+                    <div>
+                      <p className="font-medium text-[#111111] flex items-center gap-1.5">
+                        <span>{rev.authorName}</span>
+                        {rev.verifiedBuyer && (
+                          <BadgeCheck className="h-3.5 w-3.5 text-[#6E5221]" aria-label="Verified buyer" />
+                        )}
+                      </p>
+                      <p className="text-[11px] uppercase tracking-[0.12em] text-[#292929]/60 mt-0.5">
+                        Fit: {rev.fitRating}
+                      </p>
+                    </div>
+                    {matchedProd && (
+                      <button
+                        type="button"
+                        onClick={() => onViewProduct(matchedProd)}
+                        className="text-[11px] underline text-[#6E5221] hover:text-[#111111] cursor-pointer text-right"
+                      >
+                        {matchedProd.name}
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 9. Privilege Club Editorial Callout */}
       <section className="mx-auto max-w-7xl px-6 pb-20 lg:px-8">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-8 bg-[#111111] border border-[#D4B77E]/60 px-8 py-12 sm:px-12 text-[#F6F2EA]">
-          <div className="max-w-xl">
-            <div className="flex items-center gap-2 text-[#D4B77E] mb-2">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 bg-[#111111] border border-[#C5A46D]/50 text-[#F6F2EA] px-8 py-12 sm:px-12">
+          <div className="max-w-xl space-y-2.5">
+            <div className="flex items-center gap-2 text-[#D4B77E]">
               <Crown className="h-4 w-4" />
-              <span className="text-xs uppercase tracking-[0.22em] font-medium">
+              <span className="text-xs uppercase tracking-[0.22em]">
                 VALOREVITAE Privilege Club
               </span>
             </div>
             <h2 className="font-editorial text-3xl sm:text-4xl font-medium">
               Not Everyone Gets Access.
             </h2>
-            <p className="mt-3 text-sm text-[#F6F2EA]/80 leading-relaxed">
-              Enjoy a flat {settings.membershipDiscountPercent}% discount on eligible purchases, free home delivery, early access to new seasonal drops, and opt-in WhatsApp launch dispatches for {formatMembershipDuration(settings.membershipDurationMonths)}.
+            <p className="text-sm text-[#F6F2EA]/80 leading-relaxed">
+              Flat {settings.membershipDiscountPercent}% off eligible purchases, free home delivery, early access to new drops, and opt-in WhatsApp launch dispatches for {formatMembershipDuration(settings.membershipDurationMonths)}.
             </p>
           </div>
           <div className="flex flex-col items-start lg:items-end shrink-0 gap-3">
-            <p className="font-editorial text-3xl text-[#D4B77E] tabular-nums">
+            <p className="font-editorial text-4xl text-[#D4B77E] tabular-nums">
               ₹{settings.membershipPrice}{' '}
-              <span className="text-sm text-[#F6F2EA]/80 font-sans">
+              <span className="font-sans text-xs text-[#F6F2EA]/70 uppercase tracking-[0.14em]">
                 / {formatMembershipDuration(settings.membershipDurationMonths)}
               </span>
             </p>
             <button
+              type="button"
               onClick={() => onNavigate('membership')}
-              className="bg-[#D4B77E] px-8 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
+              className="bg-[#C5A46D] px-8 py-3 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#D4B77E] cursor-pointer luxury-transition"
             >
-              Join The Privilege Club
+              Join The Club
             </button>
           </div>
         </div>
       </section>
 
-      {/* 7. The World of VALOREVITAE (Shop the Look Gallery) */}
+      {/* 10. The World of VALOREVITAE Lookbook Gallery */}
       <section className="mx-auto max-w-7xl px-6 pb-20 lg:px-8">
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/12 pb-5">
           <div>
             <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
-              Editorial Journal · Shop The Look
+              Lookbook
             </p>
-            <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium">
+            <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium text-[#111111]">
               The World of VALOREVITAE
             </h2>
           </div>
@@ -596,7 +797,7 @@ export function HomePage({
             href={getInstagramUrl(settings.instagramUrl)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#111111] hover:text-[#7A5E2C] luxury-transition"
+            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#292929] hover:text-[#6E5221] luxury-transition"
           >
             <Instagram className="h-4 w-4" />
             Follow on Instagram
@@ -617,7 +818,7 @@ export function HomePage({
                   }
                 }}
                 className="group relative aspect-[3/4] overflow-hidden bg-[#ECE6DA] text-left cursor-pointer"
-                aria-label={`Shop ${look.label}`}
+                aria-label={`View ${look.label}`}
               >
                 <img
                   src={look.src}
@@ -627,11 +828,11 @@ export function HomePage({
                   loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                  className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 group-hover:opacity-100 luxury-transition flex flex-col justify-end p-3">
-                  <p className="text-xs uppercase tracking-[0.14em] text-[#D4B77E] font-medium">
-                    Shop This Look
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-[#D4B77E]">
+                    View Piece
                   </p>
                   <p className="mt-0.5 text-xs font-medium text-[#F6F2EA] line-clamp-2">
                     {look.label}
@@ -643,57 +844,57 @@ export function HomePage({
         </div>
       </section>
 
-      {/* 8. Newsletter */}
-      <section
-        id="newsletter"
-        className="border-t border-[#111111]/12 bg-[#ECE6DA]/60 px-6 py-20 lg:px-8"
-      >
-        <div className="mx-auto max-w-xl text-center">
-          <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
+      {/* 11. Newsletter */}
+      <section id="newsletter" className="border-t border-[#111111]/12 bg-[#ECE6DA]">
+        <div className="mx-auto max-w-3xl px-6 py-20 text-center space-y-5">
+          <p className="text-xs uppercase tracking-[0.24em] text-[#6E5221] font-medium">
             Private Dispatches
           </p>
-          <h2 className="mt-2 font-editorial text-3xl sm:text-4xl font-medium">
-            Enter The World of VALOREVITAE
+          <h2 className="font-editorial text-4xl sm:text-5xl font-medium text-[#111111]">
+            Enter the World of VALOREVITAE
           </h2>
-          <p className="mt-3 text-sm text-[#292929]/80">
-            Receive quiet notices for new menswear and womenswear releases, limited atelier drops, and seasonal arrivals.
+          <p className="mx-auto max-w-lg text-sm text-[#292929]/80 leading-relaxed">
+            Receive quiet notice ahead of new releases, seasonal archive openings
+            {settings.newsletterOfferEnabled
+              ? `, and a single-use ${settings.newsletterDiscountPercent}% first-order code.`
+              : '.'}
           </p>
-          <form onSubmit={handleSubscribe} className="mt-8 flex flex-col sm:flex-row gap-3">
+
+          <form
+            onSubmit={handleSubscribe}
+            className="mx-auto flex max-w-md flex-col sm:flex-row gap-3 pt-2"
+          >
             <input
               type="email"
               required
-              aria-label="Email address for newsletter"
+              aria-label="Email address for VALOREVITAE newsletter"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Your email address"
-              className="flex-1 border border-[#111111]/25 bg-[#F6F2EA] px-4 py-3 text-sm focus:outline-none focus:border-[#111111]"
+              className="flex-1 border border-[#111111]/25 bg-white px-4 py-3 text-sm text-[#111111] focus:outline-none focus:border-[#6E5221]"
             />
             <button
               type="submit"
               disabled={subStatus === 'loading'}
-              className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+              className="bg-[#111111] px-7 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] disabled:opacity-60 cursor-pointer luxury-transition shrink-0"
             >
               {subStatus === 'loading' ? 'Subscribing...' : 'Subscribe'}
             </button>
           </form>
-          {settings.newsletterOfferEnabled && (
-            <p className="mt-2 text-xs uppercase tracking-[0.16em] text-[#6E5221] font-medium">
-              Get {settings.newsletterDiscountPercent}% off your first order upon signup
-            </p>
-          )}
+
           {subStatus === 'success' && (
-            <div className="mt-4 space-y-2">
+            <div className="pt-2 space-y-2.5">
               <p className="text-xs text-[#292929]">
                 {subAlreadyClaimed
-                  ? 'You are already subscribed — check your inbox or previous code for your first-order offer.'
-                  : 'Thank you for entering the world of VALOREVITAE.'}
+                  ? 'You are already subscribed — check your earlier code for your first-order offer.'
+                  : 'Welcome to the VALOREVITAE private list.'}
               </p>
               {subCouponCode && (
-                <div className="inline-flex flex-wrap items-center justify-center gap-3 border border-[#C5A46D] bg-[#111111] px-5 py-3 text-[#F6F2EA]">
-                  <span className="text-xs uppercase tracking-[0.14em] text-[#D4B77E]">
-                    Your {settings.newsletterDiscountPercent}% Off Code:
+                <div className="inline-flex flex-wrap items-center justify-center gap-3 border border-[#C5A46D]/60 bg-[#111111] px-5 py-3 text-[#F6F2EA]">
+                  <span className="text-[11px] uppercase tracking-[0.16em] text-[#D4B77E]">
+                    {settings.newsletterDiscountPercent}% Off Code:
                   </span>
-                  <strong className="text-sm tracking-[0.14em] tabular-nums">
+                  <strong className="text-sm tracking-[0.16em] tabular-nums">
                     {subCouponCode}
                   </strong>
                   <button
@@ -703,7 +904,7 @@ export function HomePage({
                       setCopiedCoupon(true);
                       window.setTimeout(() => setCopiedCoupon(false), 1800);
                     }}
-                    className="border border-[#D4B77E]/60 px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] text-[#D4B77E] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer"
+                    className="border border-[#C5A46D]/60 px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer"
                   >
                     {copiedCoupon ? 'Copied' : 'Copy'}
                   </button>
@@ -711,8 +912,9 @@ export function HomePage({
               )}
             </div>
           )}
+
           {subStatus === 'error' && (
-            <p className="mt-3 text-xs text-red-700">
+            <p className="text-xs text-red-700">
               {subErrorMsg || 'We could not save your email right now. Please try again.'}
             </p>
           )}

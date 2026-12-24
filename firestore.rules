@@ -112,17 +112,22 @@ service cloud.firestore {
         (items.size() >= 5 && itemMatchesBundle(items[4], rule) ? items[4].quantity : 0);
     }
 
+    function effectiveBundleRule() {
+      return (exists(/databases/$(database)/documents/settings/global) &&
+        'bundleRule' in get(/databases/$(database)/documents/settings/global).data)
+        ? get(/databases/$(database)/documents/settings/global).data.bundleRule
+        : {'enabled': true, 'categoryMatch': 'shirt', 'minQty': 2, 'discountPerItem': 200};
+    }
+
     function isValidBundleDiscount(data) {
       return (!('bundleDiscount' in data) || data.bundleDiscount == 0) || (
         data.bundleDiscount is number &&
         data.bundleDiscount > 0 &&
-        exists(/databases/$(database)/documents/settings/global) &&
-        'bundleRule' in get(/databases/$(database)/documents/settings/global).data &&
-        get(/databases/$(database)/documents/settings/global).data.bundleRule.enabled == true &&
-        bundleEligibleQty(data.items, get(/databases/$(database)/documents/settings/global).data.bundleRule) >= get(/databases/$(database)/documents/settings/global).data.bundleRule.minQty &&
+        effectiveBundleRule().enabled == true &&
+        bundleEligibleQty(data.items, effectiveBundleRule()) >= effectiveBundleRule().minQty &&
         data.bundleDiscount <= (
-          bundleEligibleQty(data.items, get(/databases/$(database)/documents/settings/global).data.bundleRule) *
-          get(/databases/$(database)/documents/settings/global).data.bundleRule.discountPerItem
+          bundleEligibleQty(data.items, effectiveBundleRule()) *
+          effectiveBundleRule().discountPerItem
         )
       );
     }
@@ -549,16 +554,20 @@ service cloud.firestore {
         isValidBundleDiscount(incoming()) &&
         isValidOrderCoupon(incoming(), orderId) &&
         (incoming().membershipDiscount == 0 || (
-          exists(/databases/$(database)/documents/settings/global) &&
           hasActiveMembership(request.auth.uid) &&
-          incoming().membershipDiscount <= (incoming().subtotal * (get(/databases/$(database)/documents/settings/global).data.membershipDiscountPercent / 100.0) + 1)
+          incoming().membershipDiscount <= (incoming().subtotal * (
+            (exists(/databases/$(database)/documents/settings/global) &&
+              'membershipDiscountPercent' in get(/databases/$(database)/documents/settings/global).data &&
+              get(/databases/$(database)/documents/settings/global).data.membershipDiscountPercent is number)
+              ? get(/databases/$(database)/documents/settings/global).data.membershipDiscountPercent
+              : 25
+          ) / 100.0 + 1)
         )) &&
         isValidShippingFee(incoming()) &&
-        (incoming().paymentMethod != 'cod' || (
-          exists(/databases/$(database)/documents/settings/global) &&
-          'codEnabled' in get(/databases/$(database)/documents/settings/global).data &&
-          get(/databases/$(database)/documents/settings/global).data.codEnabled == true
-        ));
+        (incoming().paymentMethod != 'cod' ||
+          !exists(/databases/$(database)/documents/settings/global) ||
+          !('codEnabled' in get(/databases/$(database)/documents/settings/global).data) ||
+          get(/databases/$(database)/documents/settings/global).data.codEnabled == true);
       allow update: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming(), orderId) && (
         (isAdmin() &&
           incoming().id == existing().id &&

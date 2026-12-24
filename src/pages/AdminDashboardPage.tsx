@@ -168,7 +168,7 @@ function AdminOrderRow({
               onError(err instanceof Error ? err.message : 'Unable to update payment status.');
             }
           }}
-          className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
+          className="border border-[#111111]/20 bg-white px-2 py-1 text-xs"
         >
           {['pending', 'paid', 'failed', 'refunded'].map((s) => (
             <option key={s} value={s}>
@@ -190,7 +190,7 @@ function AdminOrderRow({
               onError(err instanceof Error ? err.message : 'Unable to update order status.');
             }
           }}
-          className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
+          className="border border-[#111111]/20 bg-white px-2 py-1 text-xs"
         >
           {['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'].map((s) => (
             <option key={s} value={s}>
@@ -207,7 +207,7 @@ function AdminOrderRow({
             maxLength={80}
             value={courierName}
             onChange={(e) => setCourierName(e.target.value)}
-            className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
+            className="border border-[#111111]/20 bg-white px-2 py-1 text-xs"
           />
           <input
             aria-label={`Tracking number for order ${order.id}`}
@@ -215,7 +215,7 @@ function AdminOrderRow({
             maxLength={80}
             value={trackingNumber}
             onChange={(e) => setTrackingNumber(e.target.value)}
-            className="border border-[#111111]/25 bg-white px-2 py-1 text-xs"
+            className="border border-[#111111]/20 bg-white px-2 py-1 text-xs"
           />
           <div className="flex gap-1.5">
             <input
@@ -224,13 +224,13 @@ function AdminOrderRow({
               maxLength={60}
               value={estimatedDelivery}
               onChange={(e) => setEstimatedDelivery(e.target.value)}
-              className="flex-1 min-w-0 border border-[#111111]/25 bg-white px-2 py-1 text-xs"
+              className="flex-1 min-w-0 border border-[#111111]/20 bg-white px-2 py-1 text-xs"
             />
             <button
               type="button"
               disabled={saving}
               onClick={handleSaveDispatch}
-              className="bg-[#111111] px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer shrink-0"
+              className="bg-[#111111] px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] text-[#F6F2EA] hover:bg-[#C5A46D] cursor-pointer shrink-0"
             >
               {saving ? '...' : 'Save'}
             </button>
@@ -470,14 +470,14 @@ export function AdminDashboardPage({
               setSeeding(false);
             }
           }}
-          className="border border-[#111111] px-4 py-2 text-xs uppercase tracking-[0.16em] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+          className="border border-[#111111]/30 px-4 py-2 text-xs uppercase tracking-[0.16em] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
         >
           {seeding ? 'Syncing...' : 'Sync Default Catalog to Cloud'}
         </button>
       </div>
 
       {adminError && (
-        <div className="mt-4 border border-red-300 bg-red-50 px-4 py-2.5 text-xs text-red-800">
+        <div className="mt-4 border border-[#C5A46D]/45 bg-red-50 px-4 py-2.5 text-xs text-red-700">
           {adminError}
         </div>
       )}
@@ -485,7 +485,7 @@ export function AdminDashboardPage({
       {pendingOrdersCount > 0 && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-[#C5A46D] bg-[#111111] px-4 py-3 text-xs text-[#F6F2EA]">
           <span className="inline-flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[#D4B77E] shrink-0" />
+            <Bell className="h-4 w-4 text-[#6E5221] shrink-0" />
             <span>
               <strong>{pendingOrdersCount}</strong> new/pending{' '}
               {pendingOrdersCount === 1 ? 'order awaits' : 'orders await'} payment verification.
@@ -494,7 +494,7 @@ export function AdminDashboardPage({
           <button
             type="button"
             onClick={() => setTab('orders')}
-            className="border border-[#D4B77E] px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-[#D4B77E] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer luxury-transition"
+            className="border border-[#C5A46D] px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-[#6E5221] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
           >
             Review Orders
           </button>
@@ -535,7 +535,7 @@ export function AdminDashboardPage({
               onClick={() => setTab(item.id as typeof tab)}
               className={`inline-flex items-center gap-2 px-4 py-3 text-xs uppercase tracking-[0.15em] whitespace-nowrap cursor-pointer ${
                 tab === item.id
-                  ? 'border-b-2 border-[#111111] text-[#111111] font-semibold'
+                  ? 'border-b-2 border-[#111111]/30 text-[#111111] font-semibold'
                   : 'text-[#292929]/75 hover:text-[#111111]'
               }`}
             >
@@ -550,7 +550,7 @@ export function AdminDashboardPage({
       {tab === 'overview' && (
         <div className="space-y-10">
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="border border-[#111111]/15 bg-white/60 p-6">
+            <div className="border border-[#111111]/15 bg-[#ECE6DA]/60 p-6">
               <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/75">
                 Verified Order Revenue
               </p>
@@ -558,19 +558,19 @@ export function AdminDashboardPage({
                 {formatINR(paidRevenue)}
               </p>
             </div>
-            <div className="border border-[#111111]/15 bg-white/60 p-6">
+            <div className="border border-[#111111]/15 bg-[#ECE6DA]/60 p-6">
               <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/75">
                 Total Orders
               </p>
               <p className="mt-2 font-editorial text-3xl tabular-nums">{orders.length}</p>
             </div>
             <div className="border border-[#C5A46D]/50 bg-[#111111] text-[#F6F2EA] p-6">
-              <p className="text-xs uppercase tracking-[0.16em] text-[#D4B77E]">
+              <p className="text-xs uppercase tracking-[0.16em] text-[#6E5221]">
                 Active Privilege Members
               </p>
               <p className="mt-2 font-editorial text-3xl tabular-nums">{activeMembersCount}</p>
             </div>
-            <div className="border border-[#111111]/15 bg-white/60 p-6">
+            <div className="border border-[#111111]/15 bg-[#ECE6DA]/60 p-6">
               <p className="text-[11px] uppercase tracking-[0.16em] text-[#292929]/75">
                 Membership Revenue
               </p>
@@ -581,7 +581,7 @@ export function AdminDashboardPage({
           </div>
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-            <div className="border border-[#111111]/15 p-6 bg-white/50">
+            <div className="border border-[#111111]/15 p-6 bg-[#ECE6DA]/50">
               <h2 className="font-editorial text-2xl mb-4">
                 Newsletter Subscribers ({subscribers.length})
               </h2>
@@ -601,7 +601,7 @@ export function AdminDashboardPage({
               </div>
             </div>
 
-            <div className="border border-[#111111]/15 p-6 bg-white/50">
+            <div className="border border-[#111111]/15 p-6 bg-[#ECE6DA]/50">
               <h2 className="font-editorial text-2xl mb-4">
                 Customer Inquiries ({inquiries.length})
               </h2>
@@ -638,13 +638,13 @@ export function AdminDashboardPage({
                 placeholder="Product Name"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
               <select
                 aria-label="Product Category"
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value as 'men' | 'women')}
-                className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               >
                 <option value="men">Men</option>
                 <option value="women">Women</option>
@@ -654,7 +654,7 @@ export function AdminDashboardPage({
                 placeholder="Subcategory (e.g. Casual Shirts)"
                 value={newSubcategory}
                 onChange={(e) => setNewSubcategory(e.target.value)}
-                className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
               <input
                 required
@@ -665,7 +665,7 @@ export function AdminDashboardPage({
                 placeholder="Price (INR)"
                 value={newPrice}
                 onChange={(e) => setNewPrice(e.target.value)}
-                className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
               <input
                 required
@@ -676,14 +676,14 @@ export function AdminDashboardPage({
                 placeholder="Stock"
                 value={newStock}
                 onChange={(e) => setNewStock(e.target.value)}
-                className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
               <input
                 aria-label="Product Color Name"
                 placeholder="Color Name"
                 value={newColor}
                 onChange={(e) => setNewColor(e.target.value)}
-                className="border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
             <input
@@ -692,7 +692,7 @@ export function AdminDashboardPage({
               placeholder="Image URL or /assets/hd/..."
               value={newImage}
               onChange={(e) => setNewImage(e.target.value)}
-              className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
             />
             <textarea
               rows={2}
@@ -700,7 +700,7 @@ export function AdminDashboardPage({
               placeholder="Description"
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
-              className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
             />
             <label className="flex items-center gap-2 text-sm cursor-pointer">
               <input
@@ -713,13 +713,13 @@ export function AdminDashboardPage({
             </label>
             <button
               type="submit"
-              className="bg-[#111111] px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] cursor-pointer"
+              className="bg-white px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#111111] cursor-pointer"
             >
               Save Product
             </button>
           </form>
 
-          <div className="overflow-x-auto border border-[#111111]/15 bg-white/60">
+          <div className="overflow-x-auto border border-[#111111]/15 bg-[#ECE6DA]/60">
             <table className="w-full text-sm text-left tabular-nums">
               <thead className="border-b border-[#111111]/15 text-xs uppercase tracking-[0.14em] text-[#292929]/75">
                 <tr>
@@ -739,7 +739,7 @@ export function AdminDashboardPage({
                         src={p.images[0]}
                         alt={p.name}
                         referrerPolicy="no-referrer"
-                        className="h-12 w-9 object-cover bg-[#ECE6DA]"
+                        className="h-12 w-9 object-cover bg-[#111111]"
                       />
                       <span className="font-medium">{p.name}</span>
                     </td>
@@ -763,7 +763,7 @@ export function AdminDashboardPage({
                         className={`border px-2.5 py-1 text-xs uppercase tracking-[0.12em] cursor-pointer luxury-transition ${
                           p.memberOnly
                             ? 'border-[#C5A46D] bg-[#111111] text-[#D4B77E]'
-                            : 'border-[#111111]/25 text-[#292929] hover:border-[#111111]'
+                            : 'border-[#111111]/20 text-[#292929] hover:border-[#111111]'
                         }`}
                       >
                         {p.memberOnly ? 'Members only' : 'Public'}
@@ -885,7 +885,7 @@ export function AdminDashboardPage({
                     setEditSaving(false);
                   }
                 }}
-                className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#F6F2EA] border border-[#111111]/20 p-6 sm:p-8 space-y-4 shadow-2xl"
+                className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#F6F2EA] border border-[#111111]/15 p-6 sm:p-8 space-y-4 shadow-2xl"
               >
                 <button
                   type="button"
@@ -908,7 +908,7 @@ export function AdminDashboardPage({
                       required
                       value={editingProduct.name}
                       onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
-                      className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                      className="w-full border border-[#111111]/20 bg-white px-3 py-2"
                     />
                   </div>
                   <div>
@@ -923,7 +923,7 @@ export function AdminDashboardPage({
                           sizeChartKey: e.target.value as SizeChartKey,
                         })
                       }
-                      className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                      className="w-full border border-[#111111]/20 bg-white px-3 py-2"
                     >
                       <option value="shirts">Shirts &amp; Tops</option>
                       <option value="trousers">Trousers</option>
@@ -941,7 +941,7 @@ export function AdminDashboardPage({
                       onChange={(e) =>
                         setEditingProduct({ ...editingProduct, price: Number(e.target.value) || 0 })
                       }
-                      className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                      className="w-full border border-[#111111]/20 bg-white px-3 py-2"
                     />
                   </div>
                   <div>
@@ -958,7 +958,7 @@ export function AdminDashboardPage({
                           discountPrice: e.target.value ? Number(e.target.value) : undefined,
                         })
                       }
-                      className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                      className="w-full border border-[#111111]/20 bg-white px-3 py-2"
                     />
                   </div>
                   <div>
@@ -972,7 +972,7 @@ export function AdminDashboardPage({
                       onChange={(e) =>
                         setEditingProduct({ ...editingProduct, stock: Number(e.target.value) || 0 })
                       }
-                      className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                      className="w-full border border-[#111111]/20 bg-white px-3 py-2"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -986,7 +986,7 @@ export function AdminDashboardPage({
                         onChange={(e) =>
                           setEditingProduct({ ...editingProduct, modelHeight: e.target.value })
                         }
-                        className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                        className="w-full border border-[#111111]/20 bg-white px-3 py-2"
                       />
                     </div>
                     <div>
@@ -999,7 +999,7 @@ export function AdminDashboardPage({
                         onChange={(e) =>
                           setEditingProduct({ ...editingProduct, modelSize: e.target.value })
                         }
-                        className="w-full border border-[#111111]/25 bg-white px-3 py-2"
+                        className="w-full border border-[#111111]/20 bg-white px-3 py-2"
                       />
                     </div>
                   </div>
@@ -1013,7 +1013,7 @@ export function AdminDashboardPage({
                     value={editingProduct.fitNote || ''}
                     onChange={(e) => setEditingProduct({ ...editingProduct, fitNote: e.target.value })}
                     placeholder="e.g. Relaxed tailored drape; size down for a closer fit."
-                    className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                    className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1023,7 +1023,7 @@ export function AdminDashboardPage({
                   <input
                     value={editingProduct.fabric}
                     onChange={(e) => setEditingProduct({ ...editingProduct, fabric: e.target.value })}
-                    className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                    className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1036,7 +1036,7 @@ export function AdminDashboardPage({
                       setEditingProduct({ ...editingProduct, careInstructions: e.target.value })
                     }
                     placeholder={editingProduct.care}
-                    className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                    className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1048,7 +1048,7 @@ export function AdminDashboardPage({
                     value={editDetailImagesText}
                     onChange={(e) => setEditDetailImagesText(e.target.value)}
                     placeholder="/assets/hd/..."
-                    className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs"
+                    className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
@@ -1059,7 +1059,7 @@ export function AdminDashboardPage({
                     value={editMatchingIdsText}
                     onChange={(e) => setEditMatchingIdsText(e.target.value)}
                     placeholder="e.g. vv-..., vv-..."
-                    className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs"
+                    className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-xs"
                   />
                 </div>
 
@@ -1067,7 +1067,7 @@ export function AdminDashboardPage({
                   <button
                     type="button"
                     onClick={() => setEditingProduct(null)}
-                    className="border border-[#111111]/30 px-5 py-2 text-xs uppercase tracking-[0.14em] cursor-pointer"
+                    className="border border-[#111111]/25 px-5 py-2 text-xs uppercase tracking-[0.14em] cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1087,7 +1087,7 @@ export function AdminDashboardPage({
 
       {/* Orders */}
       {tab === 'orders' && (
-        <div className="overflow-x-auto border border-[#111111]/15 bg-white/60">
+        <div className="overflow-x-auto border border-[#111111]/15 bg-[#ECE6DA]/60">
           <table className="w-full text-sm text-left tabular-nums">
             <thead className="border-b border-[#111111]/15 text-[11px] uppercase tracking-[0.14em] text-[#292929]/70">
               <tr>
@@ -1129,9 +1129,9 @@ export function AdminDashboardPage({
             placeholder="Search by Membership ID, name, or email..."
             value={memberSearch}
             onChange={(e) => setMemberSearch(e.target.value)}
-            className="w-full max-w-md border border-[#111111]/25 bg-white px-4 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
+            className="w-full max-w-md border border-[#111111]/20 bg-white px-4 py-2.5 text-sm focus:outline-none focus:border-[#C5A46D]"
           />
-          <div className="overflow-x-auto border border-[#111111]/15 bg-white/60">
+          <div className="overflow-x-auto border border-[#111111]/15 bg-[#ECE6DA]/60">
             <table className="w-full text-sm text-left tabular-nums">
               <thead className="border-b border-[#111111]/15 text-[11px] uppercase tracking-[0.14em] text-[#292929]/70">
                 <tr>
@@ -1167,7 +1167,7 @@ export function AdminDashboardPage({
                       <td className="p-4 text-xs">
                         {m.whatsappConsent ? `Opted In (${m.whatsappNumber})` : 'Opted Out'}
                       </td>
-                      <td className="p-4 uppercase text-xs font-semibold text-[#7A5E2C]">
+                      <td className="p-4 uppercase text-xs font-semibold text-[#6E5221]">
                         <div>
                           {m.status} · {m.paymentStatus}
                         </div>
@@ -1182,7 +1182,7 @@ export function AdminDashboardPage({
                         {m.status !== 'active' && (
                           <button
                             onClick={() => handleActivateMembership(m)}
-                            className="bg-[#111111] px-3 py-1.5 text-xs uppercase tracking-[0.14em] text-[#D4B77E] cursor-pointer"
+                            className="bg-[#111111] px-3 py-1.5 text-xs uppercase tracking-[0.14em] text-[#6E5221] cursor-pointer"
                           >
                             Verify &amp; Activate
                           </button>
@@ -1226,7 +1226,7 @@ export function AdminDashboardPage({
               placeholder="CODE (e.g. WELCOME10)"
               value={couponCode}
               onChange={(e) => setCouponCode(e.target.value)}
-              className="border border-[#111111]/25 bg-white px-3 py-2 text-sm uppercase"
+              className="border border-[#111111]/20 bg-white px-3 py-2 text-sm uppercase"
             />
             <input
               required
@@ -1237,7 +1237,7 @@ export function AdminDashboardPage({
               placeholder="Discount %"
               value={couponPct}
               onChange={(e) => setCouponPct(e.target.value)}
-              className="w-28 border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              className="w-28 border border-[#111111]/20 bg-white px-3 py-2 text-sm"
             />
             <input
               required
@@ -1247,7 +1247,7 @@ export function AdminDashboardPage({
               placeholder="Min Order ₹"
               value={couponMin}
               onChange={(e) => setCouponMin(e.target.value)}
-              className="w-32 border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              className="w-32 border border-[#111111]/20 bg-white px-3 py-2 text-sm"
             />
             <button
               type="submit"
@@ -1257,7 +1257,7 @@ export function AdminDashboardPage({
             </button>
           </form>
 
-          <div className="divide-y divide-[#111111]/10 border border-[#111111]/15 bg-white/60">
+          <div className="divide-y divide-[#111111]/10 border border-[#111111]/15 bg-[#ECE6DA]/60">
             {coupons.map((c) => (
               <div key={c.code} className="p-4 flex items-center justify-between text-sm">
                 <div>
@@ -1295,7 +1295,7 @@ export function AdminDashboardPage({
                 className={`border px-3.5 py-1.5 text-xs uppercase tracking-[0.14em] cursor-pointer ${
                   reviewFilter === f
                     ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                    : 'border-[#111111]/20 text-[#111111]'
+                    : 'border-[#111111]/15 text-[#111111]'
                 }`}
               >
                 {f} (
@@ -1315,18 +1315,18 @@ export function AdminDashboardPage({
                 return (
                   <div
                     key={r.id}
-                    className="border border-[#111111]/15 bg-white/70 p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+                    className="border border-[#111111]/15 bg-[#ECE6DA]/70 p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
                   >
                     <div className="space-y-1.5 flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <span className="font-semibold text-[#111111]">{r.authorName}</span>
                         <span className="text-[#292929]/70">on {prodName}</span>
                         {r.verifiedBuyer && (
-                          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.1em] text-[#6E5221] bg-[#ECE6DA] px-1.5 py-0.5">
+                          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.1em] text-[#6E5221] bg-[#111111] px-1.5 py-0.5">
                             <BadgeCheck className="h-3 w-3" /> Verified buyer
                           </span>
                         )}
-                        <span className="uppercase tracking-[0.12em] text-[10px] border border-[#111111]/20 px-1.5 py-0.5">
+                        <span className="uppercase tracking-[0.12em] text-[10px] border border-[#111111]/15 px-1.5 py-0.5">
                           {status}
                         </span>
                       </div>
@@ -1335,7 +1335,7 @@ export function AdminDashboardPage({
                           <Star
                             key={s}
                             className={`h-3.5 w-3.5 ${
-                              s <= r.rating ? 'fill-[#C5A46D] text-[#C5A46D]' : 'text-[#111111]/20'
+                              s <= r.rating ? 'fill-[#C5A46D] text-[#6E5221]' : 'text-[#111111]/20'
                             }`}
                           />
                         ))}
@@ -1364,7 +1364,7 @@ export function AdminDashboardPage({
                               setAdminError(err instanceof Error ? err.message : 'Unable to approve review.')
                             )
                           }
-                          className="inline-flex items-center gap-1 bg-[#111111] px-3 py-1.5 text-xs uppercase tracking-[0.12em] text-[#D4B77E] cursor-pointer"
+                          className="inline-flex items-center gap-1 bg-[#111111] px-3 py-1.5 text-xs uppercase tracking-[0.12em] text-[#6E5221] cursor-pointer"
                         >
                           <Check className="h-3.5 w-3.5" /> Approve
                         </button>
@@ -1377,7 +1377,7 @@ export function AdminDashboardPage({
                               setAdminError(err instanceof Error ? err.message : 'Unable to reject review.')
                             )
                           }
-                          className="border border-[#111111]/25 px-3 py-1.5 text-xs uppercase tracking-[0.12em] cursor-pointer"
+                          className="border border-[#111111]/20 px-3 py-1.5 text-xs uppercase tracking-[0.12em] cursor-pointer"
                         >
                           Reject
                         </button>
@@ -1400,7 +1400,7 @@ export function AdminDashboardPage({
               })}
             {reviews.filter((r) => reviewFilter === 'all' || (r.status || 'approved') === reviewFilter)
               .length === 0 && (
-              <p className="border border-[#111111]/12 bg-white/50 p-8 text-center text-sm text-[#292929]/75">
+              <p className="border border-[#111111]/12 bg-[#ECE6DA]/50 p-8 text-center text-sm text-[#292929]/75">
                 No reviews in this filter yet.
               </p>
             )}
@@ -1410,7 +1410,7 @@ export function AdminDashboardPage({
 
       {/* Restock Notify Me Alerts */}
       {tab === 'alerts' && (
-        <div className="overflow-x-auto border border-[#111111]/15 bg-white/60">
+        <div className="overflow-x-auto border border-[#111111]/15 bg-[#ECE6DA]/60">
           <table className="w-full text-sm text-left">
             <thead className="border-b border-[#111111]/15 text-[11px] uppercase tracking-[0.14em] text-[#292929]/70">
               <tr>
@@ -1557,7 +1557,7 @@ export function AdminDashboardPage({
               setSavingSettings(false);
             }
           }}
-          className="max-w-3xl space-y-5 border border-[#111111]/15 bg-white/60 p-6 sm:p-8"
+          className="max-w-3xl space-y-5 border border-[#111111]/15 bg-[#ECE6DA]/60 p-6 sm:p-8"
         >
           <h2 className="font-editorial text-2xl font-medium">Website &amp; Contact Settings</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1572,7 +1572,7 @@ export function AdminDashboardPage({
                   setDraftSettings({ ...draftSettings, whatsappNumber: e.target.value })
                 }
                 placeholder="+91XXXXXXXXXX"
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -1586,7 +1586,7 @@ export function AdminDashboardPage({
                   setDraftSettings({ ...draftSettings, supportPhone: e.target.value })
                 }
                 placeholder="+91XXXXXXXXXX"
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -1599,7 +1599,7 @@ export function AdminDashboardPage({
                 onChange={(e) =>
                   setDraftSettings({ ...draftSettings, businessEmail: e.target.value })
                 }
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -1612,7 +1612,7 @@ export function AdminDashboardPage({
                 onChange={(e) =>
                   setDraftSettings({ ...draftSettings, instagramUrl: e.target.value })
                 }
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -1626,7 +1626,7 @@ export function AdminDashboardPage({
                   setDraftSettings({ ...draftSettings, upiId: e.target.value })
                 }
                 placeholder="valorevitae@okicici"
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -1640,7 +1640,7 @@ export function AdminDashboardPage({
                   setDraftSettings({ ...draftSettings, upiQrUrl: e.target.value })
                 }
                 placeholder="https://... or leave blank for auto QR"
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -1655,7 +1655,7 @@ export function AdminDashboardPage({
               onChange={(e) =>
                 setDraftSettings({ ...draftSettings, announcementText: e.target.value })
               }
-              className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+              className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
             />
           </div>
 
@@ -1676,7 +1676,7 @@ export function AdminDashboardPage({
                     standardShippingFee: Math.max(0, Math.min(10000, Number(e.target.value) || 0)),
                   })
                 }
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -1695,7 +1695,7 @@ export function AdminDashboardPage({
                     membershipPrice: Math.max(1, Math.min(100000, Number(e.target.value) || 1)),
                   })
                 }
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -1714,7 +1714,7 @@ export function AdminDashboardPage({
                     membershipDiscountPercent: Math.max(0, Math.min(90, Number(e.target.value) || 0)),
                   })
                 }
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -1733,7 +1733,7 @@ export function AdminDashboardPage({
                     membershipDurationMonths: Math.max(1, Math.min(120, Number(e.target.value) || 12)),
                   })
                 }
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -1755,7 +1755,7 @@ export function AdminDashboardPage({
                     freeShippingThreshold: Math.max(0, Math.min(1000000, Number(e.target.value) || 0)),
                   })
                 }
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -1777,7 +1777,7 @@ export function AdminDashboardPage({
                     ),
                   })
                 }
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -1799,7 +1799,7 @@ export function AdminDashboardPage({
                     ),
                   })
                 }
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -1837,7 +1837,7 @@ export function AdminDashboardPage({
                       exchangeDays: Math.max(0, Math.min(90, Math.round(Number(e.target.value) || 0))),
                     })
                   }
-                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -1850,7 +1850,7 @@ export function AdminDashboardPage({
                     setDraftSettings({ ...draftSettings, deliveryDaysRange: e.target.value })
                   }
                   placeholder="4–6"
-                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -1871,7 +1871,7 @@ export function AdminDashboardPage({
                       ),
                     })
                   }
-                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -1919,7 +1919,7 @@ export function AdminDashboardPage({
                     })
                   }
                   placeholder="shirt"
-                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -1940,7 +1940,7 @@ export function AdminDashboardPage({
                       },
                     })
                   }
-                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -1964,7 +1964,7 @@ export function AdminDashboardPage({
                       },
                     })
                   }
-                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -1981,7 +1981,7 @@ export function AdminDashboardPage({
                   })
                 }
                 placeholder="2 or more shirts: ₹200 off each"
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-sm"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -1992,7 +1992,7 @@ export function AdminDashboardPage({
             <div className="space-y-2">
               {draftSettings.pinDeliveryTable.map((row, idx) => (
                 <div key={`${row.prefix}-${idx}`} className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="border border-[#111111]/20 bg-white px-2.5 py-1 font-medium tabular-nums">
+                  <span className="border border-[#111111]/15 bg-[#111111] px-2.5 py-1 font-medium tabular-nums">
                     {row.prefix}xxx
                   </span>
                   <span className="flex-1 min-w-[120px]">{row.region}</span>
@@ -2019,13 +2019,13 @@ export function AdminDashboardPage({
                 placeholder="Prefix (e.g. 40)"
                 value={newPinPrefix}
                 onChange={(e) => setNewPinPrefix(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                className="border border-[#111111]/25 bg-white px-2.5 py-1.5 text-xs"
+                className="border border-[#111111]/20 bg-white px-2.5 py-1.5 text-xs"
               />
               <input
                 placeholder="Region (e.g. Mumbai)"
                 value={newPinRegion}
                 onChange={(e) => setNewPinRegion(e.target.value)}
-                className="border border-[#111111]/25 bg-white px-2.5 py-1.5 text-xs sm:col-span-2"
+                className="border border-[#111111]/20 bg-white px-2.5 py-1.5 text-xs sm:col-span-2"
               />
               <div className="flex gap-1">
                 <input
@@ -2035,7 +2035,7 @@ export function AdminDashboardPage({
                   value={newPinMin}
                   onChange={(e) => setNewPinMin(e.target.value)}
                   placeholder="Min"
-                  className="w-1/2 border border-[#111111]/25 bg-white px-2 py-1.5 text-xs"
+                  className="w-1/2 border border-[#111111]/20 bg-white px-2 py-1.5 text-xs"
                 />
                 <input
                   type="number"
@@ -2044,7 +2044,7 @@ export function AdminDashboardPage({
                   value={newPinMax}
                   onChange={(e) => setNewPinMax(e.target.value)}
                   placeholder="Max"
-                  className="w-1/2 border border-[#111111]/25 bg-white px-2 py-1.5 text-xs"
+                  className="w-1/2 border border-[#111111]/20 bg-white px-2 py-1.5 text-xs"
                 />
               </div>
               <button
@@ -2063,7 +2063,7 @@ export function AdminDashboardPage({
                   setNewPinPrefix('');
                   setNewPinRegion('');
                 }}
-                className="border border-[#111111] px-3 py-1.5 text-xs uppercase tracking-[0.12em] cursor-pointer"
+                className="border border-[#111111]/30 px-3 py-1.5 text-xs uppercase tracking-[0.12em] cursor-pointer"
               >
                 Add Rule
               </button>
@@ -2084,7 +2084,7 @@ export function AdminDashboardPage({
                   className={`border px-3 py-1 text-xs uppercase tracking-[0.12em] cursor-pointer ${
                     activeChartEditKey === key
                       ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                      : 'border-[#111111]/20'
+                      : 'border-[#111111]/15'
                   }`}
                 >
                   {(draftSettings.sizeCharts[key] || DEFAULT_SIZE_CHARTS[key]).label}
@@ -2113,7 +2113,7 @@ export function AdminDashboardPage({
                       rows={2}
                       value={chart.howToMeasure}
                       onChange={(e) => updateChart({ ...chart, howToMeasure: e.target.value })}
-                      className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs"
+                      className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-xs"
                     />
                   </div>
                   <div className="overflow-x-auto">
@@ -2148,7 +2148,7 @@ export function AdminDashboardPage({
                                   rows[rIdx] = { ...rows[rIdx], size: e.target.value };
                                   updateChart({ ...chart, rows });
                                 }}
-                                className="w-14 border border-[#111111]/20 bg-white px-1.5 py-1"
+                                className="w-14 border border-[#111111]/15 bg-white px-1.5 py-1"
                               />
                             </td>
                             {(isTops
@@ -2163,7 +2163,7 @@ export function AdminDashboardPage({
                                     rows[rIdx] = { ...rows[rIdx], [col]: e.target.value };
                                     updateChart({ ...chart, rows });
                                   }}
-                                  className="w-16 border border-[#111111]/20 bg-white px-1.5 py-1"
+                                  className="w-16 border border-[#111111]/15 bg-white px-1.5 py-1"
                                 />
                               </td>
                             ))}
@@ -2180,7 +2180,7 @@ export function AdminDashboardPage({
           <button
             type="submit"
             disabled={savingSettings}
-            className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+            className="bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#C5A46D] disabled:opacity-60 cursor-pointer luxury-transition"
           >
             {savingSettings ? 'Saving...' : 'Save Settings'}
           </button>

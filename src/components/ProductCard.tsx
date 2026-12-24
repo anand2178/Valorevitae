@@ -37,9 +37,10 @@ export function ProductCard({
       ? activeColor.images
       : product.images;
 
-  const effectivePrice = product.discountPrice && product.discountPrice < product.price
-    ? product.discountPrice
-    : product.price;
+  const effectivePrice =
+    product.discountPrice && product.discountPrice < product.price
+      ? product.discountPrice
+      : product.price;
   const memberPrice =
     isMember && product.membershipEligible
       ? Math.round(effectivePrice * (1 - membershipDiscountPercent / 100))
@@ -77,7 +78,7 @@ export function ProductCard({
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />
           {showAlt && gallery[1] && (
             <img
@@ -99,30 +100,30 @@ export function ProductCard({
             onToggleWishlist(product.id);
           }}
           aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center bg-[#F6F2EA]/90 text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#F6F2EA]/90 text-[#111111] shadow-sm hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
         >
-          <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-[#C5A46D] text-[#C5A46D]' : ''}`} />
+          <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-[#6E5221] text-[#6E5221]' : ''}`} />
         </button>
 
-        {/* Subtle label */}
+        {/* Status label */}
         {(product.stock <= 0 ||
           product.memberOnly ||
           product.isEarlyAccess ||
           (product.stock > 0 && product.stock <= 5)) && (
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 bg-[#111111]/95 px-2.5 py-1 text-xs uppercase tracking-[0.16em] text-[#D4B77E]">
-            {product.memberOnly && product.stock > 0 && <Crown className="h-3.5 w-3.5 shrink-0" />}
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 bg-[#111111]/90 px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-[#D4B77E]">
+            {product.memberOnly && product.stock > 0 && <Crown className="h-3 w-3 shrink-0" />}
             {product.stock <= 0
-              ? 'Out of stock'
+              ? 'Out of Stock'
               : product.memberOnly
-              ? 'Members only'
+              ? 'Members Only'
               : product.isEarlyAccess
               ? 'Early Access'
-              : `Only ${product.stock} left`}
+              : `Only ${product.stock} Left`}
           </span>
         )}
 
-        {/* Quick Add hover overlay or Join to unlock */}
-        <div className="absolute inset-x-0 bottom-0 translate-y-full bg-[#111111]/95 px-3 py-2.5 transition-transform duration-300 ease-out group-hover:translate-y-0">
+        {/* Quick Add hover overlay */}
+        <div className="absolute inset-x-0 bottom-0 translate-y-full bg-[#F6F2EA]/95 border-t border-[#111111]/10 px-3 py-2.5 transition-transform duration-300 ease-out group-hover:translate-y-0">
           {isLockedForNonMember ? (
             <button
               type="button"
@@ -134,14 +135,14 @@ export function ProductCard({
                   onViewProduct(product);
                 }
               }}
-              className="w-full inline-flex items-center justify-center gap-2 border border-[#D4B77E] px-3 py-2 text-xs uppercase tracking-[0.16em] text-[#D4B77E] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer luxury-transition"
+              className="w-full inline-flex items-center justify-center gap-2 bg-[#111111] px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
             >
               <Crown className="h-3.5 w-3.5" />
-              Join to unlock
+              Join to Unlock
             </button>
           ) : (
             <>
-              <p className="mb-1.5 text-xs uppercase tracking-[0.16em] text-[#F6F2EA]/80 text-center">
+              <p className="mb-1.5 text-[10px] uppercase tracking-[0.16em] text-[#292929]/75 text-center">
                 Quick Add · {activeColor?.name || 'Size'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -156,7 +157,7 @@ export function ProductCard({
                         onQuickAdd(product, size, activeColor?.name);
                       }}
                       title={sizeAvail <= 0 ? `Size ${size} Out of Stock` : `Add size ${size}`}
-                      className={`min-w-[34px] border border-[#F6F2EA]/30 px-2 py-1 text-xs font-medium text-[#F6F2EA] hover:border-[#D4B77E] hover:bg-[#D4B77E] hover:text-[#111111] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer luxury-transition ${
+                      className={`min-w-[34px] border border-[#111111]/25 bg-white px-2 py-1 text-xs font-medium text-[#111111] hover:border-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer luxury-transition ${
                         sizeAvail <= 0 ? 'line-through' : ''
                       }`}
                     >
@@ -170,30 +171,30 @@ export function ProductCard({
         </div>
       </div>
 
-      {/* Clean editorial metadata */}
+      {/* Product metadata */}
       <div className="pt-3.5 flex flex-col flex-1">
-        <div className="flex items-center justify-between gap-2 text-[11px] text-[#292929]/75 tracking-[0.12em] uppercase">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-[#292929]/65 tracking-[0.12em] uppercase">
           <span className="truncate">{product.subcategory}</span>
           <span className="shrink-0">
             {product.stock <= 0
-              ? 'Out of stock'
+              ? 'Out of Stock'
               : product.colors.length > 1
               ? `${product.colors.length} Colors`
               : product.stock <= 5
-              ? `Only ${product.stock} left`
+              ? `Only ${product.stock} Left`
               : `${product.sizes.length} ${product.sizes.length === 1 ? 'Size' : 'Sizes'}`}
           </span>
         </div>
 
         <button
           onClick={() => onViewProduct(product)}
-          className="mt-1 text-left font-editorial text-xl font-medium text-[#111111] hover:text-[#7A5E2C] cursor-pointer luxury-transition line-clamp-1"
+          className="mt-1 text-left font-editorial text-xl sm:text-[22px] font-medium text-[#111111] hover:text-[#6E5221] cursor-pointer luxury-transition line-clamp-1"
         >
           {product.name}
         </button>
 
         {typeof reviewCount === 'number' && reviewCount > 0 && typeof averageRating === 'number' && (
-          <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#292929]/80 tabular-nums">
+          <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#292929]/75 tabular-nums">
             <Star className="h-3 w-3 fill-[#C5A46D] text-[#C5A46D]" />
             <span className="font-medium text-[#111111]">{averageRating.toFixed(1)}</span>
             <span>({reviewCount})</span>
@@ -207,10 +208,10 @@ export function ProductCard({
                 <span className="text-sm font-semibold text-[#111111]">
                   {formatINR(memberPrice)}
                 </span>
-                <span className="text-xs text-[#292929]/75 line-through">
+                <span className="text-xs text-[#292929]/50 line-through">
                   {formatINR(effectivePrice)}
                 </span>
-                <span className="text-xs uppercase tracking-[0.12em] text-[#6E5221]">
+                <span className="text-[10px] uppercase tracking-[0.12em] text-[#6E5221] font-medium">
                   Member
                 </span>
               </>
@@ -220,7 +221,7 @@ export function ProductCard({
                   {formatINR(effectivePrice)}
                 </span>
                 {product.discountPrice && product.discountPrice < product.price && (
-                  <span className="text-xs text-[#292929]/75 line-through">
+                  <span className="text-xs text-[#292929]/50 line-through">
                     {formatINR(product.price)}
                   </span>
                 )}
@@ -244,7 +245,7 @@ export function ProductCard({
                 }`}
               >
                 <span
-                  className="block h-full w-full rounded-full border border-[#111111]/20"
+                  className="block h-full w-full rounded-full border border-[#111111]/15"
                   style={{ backgroundColor: c.hex }}
                 />
               </button>
@@ -252,23 +253,21 @@ export function ProductCard({
           </div>
         </div>
 
-        {/* Mobile Quick Add / Join to unlock button */}
+        {/* Mobile Quick Add */}
         {isLockedForNonMember ? (
           <button
             type="button"
             onClick={() => (onOpenMembership ? onOpenMembership() : onViewProduct(product))}
-            className="mt-3 sm:hidden inline-flex items-center justify-center gap-2 border border-[#111111] bg-[#111111] px-3 py-2 text-xs uppercase tracking-[0.16em] text-[#D4B77E] hover:bg-[#292929] cursor-pointer luxury-transition"
+            className="mt-3 sm:hidden inline-flex items-center justify-center gap-2 bg-[#111111] px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
           >
             <Crown className="h-3.5 w-3.5" />
-            Join to unlock
+            Join to Unlock
           </button>
         ) : (
           <button
-            onClick={() =>
-              onQuickAdd(product, mobileQuickSize, activeColor?.name)
-            }
+            onClick={() => onQuickAdd(product, mobileQuickSize, activeColor?.name)}
             disabled={!hasAnySizeStock}
-            className="mt-3 sm:hidden inline-flex items-center justify-center gap-2 border border-[#111111] px-3 py-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer luxury-transition"
+            className="mt-3 sm:hidden inline-flex items-center justify-center gap-2 border border-[#111111]/30 px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-[#111111] hover:bg-[#111111] hover:text-[#F6F2EA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer luxury-transition"
           >
             <ShoppingBag className="h-3.5 w-3.5" />
             {hasAnySizeStock ? 'Quick Add' : 'Out of Stock'}

@@ -134,7 +134,7 @@ export function AccountPage({
   if (!user) {
     return (
       <div className="mx-auto max-w-lg px-6 py-16 lg:py-20 text-center">
-        <UserIcon className="mx-auto h-10 w-10 text-[#7A5E2C] mb-4" />
+        <UserIcon className="mx-auto h-10 w-10 text-[#6E5221] mb-4" />
         <p className="text-xs uppercase tracking-[0.24em] text-[#6E5221]">
           Client Portal
         </p>
@@ -171,16 +171,16 @@ export function AccountPage({
     const cleanCity = addrCity.trim().slice(0, 80);
     const cleanState = addrState.trim().slice(0, 80);
     const cleanPin = addrPin.replace(/\D/g, '').slice(0, 6);
-    if (!/^\d{10}$/.test(cleanPhone)) {
-      setAccountError('Please enter a valid 10-digit phone number.');
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      setAccountError('Please enter a valid 10-digit Indian mobile number (starting with 6–9).');
       return;
     }
     if (!cleanLine || !cleanCity || !cleanState) {
       setAccountError('Please complete street address, city, and state.');
       return;
     }
-    if (!/^\d{6}$/.test(cleanPin)) {
-      setAccountError('Please enter a valid 6-digit PIN code.');
+    if (!/^[1-9]\d{5}$/.test(cleanPin)) {
+      setAccountError('Please enter a valid 6-digit Indian PIN code.');
       return;
     }
     setSavingAddress(true);
@@ -226,7 +226,7 @@ export function AccountPage({
           {isAdmin && (
             <button
               onClick={() => onNavigate('admin')}
-              className="inline-flex items-center gap-2 border border-[#C5A46D] bg-[#111111] px-4 py-2 text-xs uppercase tracking-[0.16em] text-[#C5A46D] hover:bg-[#292929] cursor-pointer luxury-transition"
+              className="inline-flex items-center gap-2 border border-[#C5A46D] bg-[#111111] px-4 py-2 text-xs uppercase tracking-[0.16em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
             >
               <ShieldCheck className="h-4 w-4" />
               Admin Dashboard
@@ -234,7 +234,7 @@ export function AccountPage({
           )}
           <button
             onClick={onSignOut}
-            className="inline-flex items-center gap-2 border border-[#111111]/25 px-4 py-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:border-[#111111] cursor-pointer luxury-transition"
+            className="inline-flex items-center gap-2 border border-[#111111]/20 px-4 py-2 text-xs uppercase tracking-[0.16em] text-[#111111] hover:border-[#111111] cursor-pointer luxury-transition"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
@@ -260,7 +260,7 @@ export function AccountPage({
               }}
               className={`inline-flex items-center gap-2 px-5 py-3 text-xs uppercase tracking-[0.16em] whitespace-nowrap cursor-pointer luxury-transition ${
                 tab === item.id
-                  ? 'border-b-2 border-[#111111] text-[#111111] font-semibold'
+                  ? 'border-b-2 border-[#111111]/30 text-[#111111] font-semibold'
                   : 'text-[#292929]/75 hover:text-[#111111]'
               }`}
             >
@@ -272,7 +272,7 @@ export function AccountPage({
       </div>
 
       {accountError && (
-        <div className="mb-6 border border-red-300 bg-red-50 px-4 py-2.5 text-xs text-red-800">
+        <div className="mb-6 border border-[#C5A46D]/45 bg-red-50 px-4 py-2.5 text-xs text-red-700">
           {accountError}
         </div>
       )}
@@ -293,12 +293,12 @@ export function AccountPage({
                 <h3 className="font-editorial text-3xl font-medium">
                   Unlock {settings.membershipDiscountPercent}% Off &amp; Free Delivery
                 </h3>
-                <p className="text-sm text-[#F6F2EA]/75 leading-relaxed">
+                <p className="text-sm text-[#F6F2EA]/80 leading-relaxed">
                   Join the VALOREVITAE Privilege Membership for ₹{settings.membershipPrice} for {formatMembershipDuration(settings.membershipDurationMonths)}.
                 </p>
                 <button
                   onClick={() => onNavigate('membership')}
-                  className="mt-2 bg-[#C5A46D] px-8 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
+                  className="mt-2 bg-[#C5A46D] px-8 py-3 text-xs uppercase tracking-[0.2em] font-medium text-[#111111] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer luxury-transition"
                 >
                   Join Now
                 </button>
@@ -331,7 +331,7 @@ export function AccountPage({
                 </div>
                 <div className="flex justify-between border-b border-[#111111]/10 pb-3">
                   <span className="text-[#292929]/70">Status</span>
-                  <span className="uppercase tracking-[0.14em] text-[#7A5E2C] font-semibold">
+                  <span className="uppercase tracking-[0.14em] text-[#6E5221] font-semibold">
                     {latestMembership.status}
                   </span>
                 </div>
@@ -403,7 +403,7 @@ export function AccountPage({
                                 if (Number(bdayDay) > max) setBdayDay(String(max));
                               }
                             }}
-                            className="flex-1 min-w-[120px] border border-[#111111]/25 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#111111]"
+                            className="flex-1 min-w-[120px] border border-[#111111]/20 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#C5A46D]"
                           >
                             <option value="">Month</option>
                             {MONTH_NAMES.map((label, idx) => (
@@ -416,7 +416,7 @@ export function AccountPage({
                             aria-label="Birth day"
                             value={bdayDay}
                             onChange={(e) => setBdayDay(e.target.value)}
-                            className="w-20 border border-[#111111]/25 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#111111]"
+                            className="w-20 border border-[#111111]/20 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#C5A46D]"
                           >
                             <option value="">Day</option>
                             {Array.from({ length: maxDays }, (_, i) => i + 1).map((d) => (
@@ -444,7 +444,7 @@ export function AccountPage({
                                 setSavingBirthday(false);
                               }
                             }}
-                            className="border border-[#111111] px-4 py-1.5 text-xs uppercase tracking-[0.14em] hover:bg-[#111111] hover:text-[#F6F2EA] disabled:opacity-50 cursor-pointer luxury-transition"
+                            className="border border-[#111111]/30 px-4 py-1.5 text-xs uppercase tracking-[0.14em] hover:bg-[#C5A46D] hover:text-[#111111] disabled:opacity-50 cursor-pointer luxury-transition"
                           >
                             {savingBirthday ? 'Saving...' : 'Save'}
                           </button>
@@ -468,7 +468,7 @@ export function AccountPage({
                         setAccountError(err instanceof Error ? err.message : 'Unable to update WhatsApp preference.');
                       }
                     }}
-                    className="border border-[#111111] px-4 py-1.5 text-xs uppercase tracking-[0.14em] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+                    className="border border-[#111111]/30 px-4 py-1.5 text-xs uppercase tracking-[0.14em] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
                   >
                     {latestMembership.whatsappConsent ? 'Opt Out' : 'Opt In'}
                   </button>
@@ -507,7 +507,7 @@ export function AccountPage({
               return (
                 <div
                   key={order.id}
-                  className="border border-[#111111]/15 bg-white/60 p-6 space-y-5"
+                  className="border border-[#111111]/15 bg-[#ECE6DA]/60 p-6 space-y-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#111111]/10 pb-3">
                     <div>
@@ -520,13 +520,13 @@ export function AccountPage({
                       <span className="text-[#292929]/75">
                         {formatPaymentMethod(order.paymentMethod)} · {order.paymentStatus}
                       </span>
-                      <span className="text-[#7A5E2C] font-semibold">{order.orderStatus}</span>
+                      <span className="text-[#6E5221] font-semibold">{order.orderStatus}</span>
                     </div>
                   </div>
 
                   {/* Order Tracking Timeline */}
                   {order.orderStatus === 'cancelled' ? (
-                    <div className="border border-red-200 bg-red-50/70 px-4 py-2.5 text-xs text-red-800">
+                    <div className="border border-red-200 bg-red-50/70 px-4 py-2.5 text-xs text-red-700">
                       This order was cancelled.
                     </div>
                   ) : (
@@ -538,7 +538,7 @@ export function AccountPage({
                             <div key={step.key} className="space-y-1.5">
                               <div
                                 className={`h-1 w-full ${
-                                  completed ? 'bg-[#C5A46D]' : 'bg-[#111111]/12'
+                                  completed ? 'bg-[#C5A46D]' : 'bg-[#111111]/10'
                                 }`}
                               />
                               <p
@@ -561,7 +561,7 @@ export function AccountPage({
                   {(order.courierName || order.trackingNumber || order.estimatedDelivery) && (
                     <div className="flex flex-wrap items-center justify-between gap-3 border border-[#111111]/12 bg-[#ECE6DA]/50 px-4 py-3 text-xs">
                       <div className="flex flex-wrap items-center gap-3">
-                        <Truck className="h-4 w-4 text-[#7A5E2C] shrink-0" />
+                        <Truck className="h-4 w-4 text-[#6E5221] shrink-0" />
                         <span>
                           {order.courierName && <strong>{order.courierName}</strong>}
                           {order.courierName && order.trackingNumber ? ' · ' : ''}
@@ -584,7 +584,7 @@ export function AccountPage({
                         >
                           {copiedTrackingId === order.id ? (
                             <>
-                              <Check className="h-3.5 w-3.5 text-[#7A5E2C]" /> Copied
+                              <Check className="h-3.5 w-3.5 text-[#6E5221]" /> Copied
                             </>
                           ) : (
                             <>
@@ -596,7 +596,7 @@ export function AccountPage({
                     </div>
                   )}
 
-                  <div className="divide-y divide-[#111111]/5">
+                  <div className="divide-y divide-white/5">
                     {order.items.map((item) => (
                       <div
                         key={`${order.id}-${item.productId}-${item.size}-${item.color}`}
@@ -618,7 +618,7 @@ export function AccountPage({
                       <button
                         type="button"
                         onClick={() => setInvoiceOrder(order)}
-                        className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#111111] hover:text-[#6E5221] cursor-pointer"
                       >
                         <FileText className="h-3.5 w-3.5" />
                         View Invoice
@@ -626,7 +626,7 @@ export function AccountPage({
                       <button
                         type="button"
                         onClick={() => onReorder(order)}
-                        className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#7A5E2C] hover:text-[#111111] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#6E5221] hover:text-[#111111] cursor-pointer"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         Reorder
@@ -663,7 +663,7 @@ export function AccountPage({
             <h2 className="font-editorial text-2xl font-medium">Saved Delivery Addresses</h2>
             {savedAddresses.length === 0 ? (
               <div className="border border-[#111111]/12 bg-[#ECE6DA]/40 p-8 text-center">
-                <MapPin className="mx-auto h-6 w-6 text-[#7A5E2C] mb-2" />
+                <MapPin className="mx-auto h-6 w-6 text-[#6E5221] mb-2" />
                 <p className="text-sm text-[#292929]/75">
                   No saved addresses yet. Add one here or save during checkout for one-tap autofill.
                 </p>
@@ -673,7 +673,7 @@ export function AccountPage({
                 {savedAddresses.map((addr) => (
                   <div
                     key={addr.id}
-                    className="border border-[#111111]/15 bg-white/60 p-5 flex flex-col justify-between gap-4"
+                    className="border border-[#111111]/15 bg-[#ECE6DA]/60 p-5 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-1 text-xs">
                       <p className="text-xs uppercase tracking-[0.18em] text-[#6E5221] font-semibold">
@@ -712,7 +712,7 @@ export function AccountPage({
             className="lg:col-span-5 border border-[#111111]/15 bg-[#ECE6DA]/50 p-6 space-y-4"
           >
             <h3 className="font-editorial text-2xl font-medium flex items-center gap-2">
-              <Plus className="h-4 w-4 text-[#7A5E2C]" />
+              <Plus className="h-4 w-4 text-[#6E5221]" />
               Add New Address
             </h3>
             <div className="grid grid-cols-2 gap-3">
@@ -727,7 +727,7 @@ export function AccountPage({
                   value={addrLabel}
                   onChange={(e) => setAddrLabel(e.target.value)}
                   placeholder="Home / Office"
-                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#C5A46D]"
                 />
               </div>
               <div>
@@ -745,7 +745,7 @@ export function AccountPage({
                   onChange={(e) => setAddrPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                   placeholder="10-digit mobile"
                   title="Enter a valid 10-digit phone number"
-                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#C5A46D]"
                 />
               </div>
             </div>
@@ -759,7 +759,7 @@ export function AccountPage({
                 maxLength={120}
                 value={addrName}
                 onChange={(e) => setAddrName(e.target.value)}
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#C5A46D]"
               />
             </div>
             <div>
@@ -773,7 +773,7 @@ export function AccountPage({
                 maxLength={300}
                 value={addrLine}
                 onChange={(e) => setAddrLine(e.target.value)}
-                className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#C5A46D]"
               />
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -787,7 +787,7 @@ export function AccountPage({
                   maxLength={80}
                   value={addrCity}
                   onChange={(e) => setAddrCity(e.target.value)}
-                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#C5A46D]"
                 />
               </div>
               <div>
@@ -799,7 +799,7 @@ export function AccountPage({
                   required
                   value={addrState}
                   onChange={(e) => setAddrState(e.target.value)}
-                  className="w-full border border-[#111111]/25 bg-white px-2 py-2 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+                  className="w-full border border-[#111111]/20 bg-white px-2 py-2 text-xs text-[#111111] focus:outline-none focus:border-[#C5A46D]"
                 >
                   <option value="">State / UT</option>
                   {INDIAN_STATES.map((st) => (
@@ -824,14 +824,14 @@ export function AccountPage({
                   title="Enter a valid 6-digit PIN code"
                   value={addrPin}
                   onChange={(e) => setAddrPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className="w-full border border-[#111111]/25 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#111111]"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#C5A46D]"
                 />
               </div>
             </div>
             <button
               type="submit"
               disabled={savingAddress}
-              className="w-full bg-[#111111] py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#292929] disabled:opacity-60 cursor-pointer luxury-transition"
+              className="w-full bg-[#111111] py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#C5A46D] disabled:opacity-60 cursor-pointer luxury-transition"
             >
               {savingAddress ? 'Saving...' : 'Save Address'}
             </button>
@@ -856,7 +856,7 @@ export function AccountPage({
                     onClick={() => onViewProduct(p)}
                     className="text-left group cursor-pointer"
                   >
-                    <div className="aspect-[3/4] overflow-hidden bg-[#ECE6DA]">
+                    <div className="aspect-[3/4] overflow-hidden bg-[#111111]">
                       <img
                         src={p.images[0]}
                         alt={p.name}

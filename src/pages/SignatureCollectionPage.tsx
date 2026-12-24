@@ -85,11 +85,11 @@ export function SignatureCollectionPage({
   return (
     <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8 min-h-[70vh]">
       {/* Page Header */}
-      <div className="border-b border-[#111111]/15 pb-8">
+      <div className="border-b border-[#111111]/12 pb-8">
         <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
           VALOREVITAE Atelier
         </p>
-        <h1 className="mt-2 font-editorial text-4xl sm:text-5xl font-medium">
+        <h1 className="mt-2 font-editorial text-4xl sm:text-5xl font-medium text-[#111111]">
           Signature Collection
         </h1>
         <p className="mt-3 text-sm text-[#292929]/80 max-w-2xl">
@@ -164,7 +164,7 @@ export function SignatureCollectionPage({
                   <SlidersHorizontal className="h-3.5 w-3.5" />
                   Filters
                 </button>
-                <span className="text-xs text-[#292929]/75 tabular-nums">
+                <span className="text-xs text-[#292929]/70 tabular-nums">
                   {visibleSignatureProducts.length}{' '}
                   {visibleSignatureProducts.length === 1 ? 'piece' : 'pieces'}
                 </span>
@@ -174,7 +174,7 @@ export function SignatureCollectionPage({
                 aria-label="Sort signature products"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                className="border border-[#111111]/20 bg-transparent px-3 py-2 text-xs uppercase tracking-[0.14em] focus:outline-none focus:border-[#111111]"
+                className="border border-[#111111]/20 bg-white px-3 py-2 text-xs uppercase tracking-[0.14em] focus:outline-none focus:border-[#6E5221]"
               >
                 <option value="featured">Sort: Featured</option>
                 <option value="newest">Sort: Newest</option>
@@ -185,7 +185,7 @@ export function SignatureCollectionPage({
 
             {showFilters && (
               <div className="py-6 border-b border-[#111111]/10">
-                <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/75 mb-2.5">
+                <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/70 mb-2.5">
                   Size
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -199,7 +199,7 @@ export function SignatureCollectionPage({
                       className={`border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
                         selectedSize === s
                           ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                          : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
+                          : 'border-[#111111]/20 bg-white text-[#111111] hover:border-[#111111]'
                       }`}
                     >
                       {s === 'ALL' ? 'All Sizes' : s}
@@ -212,7 +212,7 @@ export function SignatureCollectionPage({
         )}
 
         {visibleSignatureProducts.length === 0 ? (
-          <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/40 px-6">
+          <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/50 px-6">
             <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium mb-2">
               {activeTab === 'mens-exclusive'
                 ? "Men's Exclusive Collection"
@@ -246,7 +246,7 @@ export function SignatureCollectionPage({
         )}
 
         {/* Upcoming pieces notice */}
-        <div className="mt-16 border border-[#111111]/15 bg-[#ECE6DA]/55 px-6 py-8 sm:px-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="mt-16 border border-[#111111]/12 bg-[#ECE6DA]/60 px-6 py-8 sm:px-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="space-y-1.5">
             <p className="text-xs uppercase tracking-[0.2em] text-[#6E5221] font-medium">
               Atelier Releases
@@ -262,7 +262,7 @@ export function SignatureCollectionPage({
             <button
               type="button"
               onClick={onGoToNewsletter}
-              className="inline-flex items-center justify-center gap-2 border border-[#111111] bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition shrink-0"
+              className="inline-flex items-center justify-center gap-2 bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition shrink-0"
             >
               Join Newsletter <ArrowRight className="h-3.5 w-3.5" />
             </button>

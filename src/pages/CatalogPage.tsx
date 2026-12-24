@@ -115,11 +115,13 @@ export function CatalogPage({
   return (
     <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8 min-h-[65vh]">
       {/* Page header */}
-      <div className="border-b border-[#111111]/15 pb-8">
+      <div className="border-b border-[#111111]/12 pb-8">
         <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
           VALOREVITAE Collection
         </p>
-        <h1 className="mt-2 font-editorial text-4xl sm:text-5xl font-medium">{title}</h1>
+        <h1 className="mt-2 font-editorial text-4xl sm:text-5xl font-medium text-[#111111]">
+          {title}
+        </h1>
         <p className="mt-3 text-sm text-[#292929]/80 max-w-2xl">{subtitle}</p>
         {searchQuery && (
           <div className="mt-4 flex items-center gap-3 text-xs">
@@ -148,7 +150,7 @@ export function CatalogPage({
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 Filters
               </button>
-              <span className="text-xs text-[#292929]/75 tabular-nums">
+              <span className="text-xs text-[#292929]/70 tabular-nums">
                 {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
               </span>
             </div>
@@ -157,7 +159,7 @@ export function CatalogPage({
               aria-label="Sort products"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="border border-[#111111]/20 bg-transparent px-3 py-2 text-xs uppercase tracking-[0.14em] focus:outline-none focus:border-[#111111]"
+              className="border border-[#111111]/20 bg-white px-3 py-2 text-xs uppercase tracking-[0.14em] focus:outline-none focus:border-[#6E5221]"
             >
               <option value="featured">Sort: Featured</option>
               <option value="newest">Sort: Newest</option>
@@ -169,7 +171,7 @@ export function CatalogPage({
           {showFilters && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6 border-b border-[#111111]/10">
               <div>
-                <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/75 mb-2.5">
+                <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/70 mb-2.5">
                   Size
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -180,7 +182,7 @@ export function CatalogPage({
                       className={`border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
                         selectedSize === s
                           ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                          : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
+                          : 'border-[#111111]/20 bg-white text-[#111111] hover:border-[#111111]'
                       }`}
                     >
                       {s === 'ALL' ? 'All Sizes' : s}
@@ -190,7 +192,7 @@ export function CatalogPage({
               </div>
               {categoryFilter !== 'signature' && (
                 <div>
-                  <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/75 mb-2.5">
+                  <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/70 mb-2.5">
                     Category
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -199,7 +201,7 @@ export function CatalogPage({
                       className={`border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
                         selectedSubcategory === 'ALL'
                           ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                          : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
+                          : 'border-[#111111]/20 bg-white text-[#111111] hover:border-[#111111]'
                       }`}
                     >
                       All
@@ -211,7 +213,7 @@ export function CatalogPage({
                         className={`border px-3 py-1.5 text-xs cursor-pointer luxury-transition ${
                           selectedSubcategory === sub
                             ? 'border-[#111111] bg-[#111111] text-[#F6F2EA]'
-                            : 'border-[#111111]/20 text-[#111111] hover:border-[#111111]'
+                            : 'border-[#111111]/20 bg-white text-[#111111] hover:border-[#111111]'
                         }`}
                       >
                         {sub}
@@ -227,7 +229,7 @@ export function CatalogPage({
 
       {/* Results grid */}
       {filtered.length === 0 ? (
-        <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/40 px-6">
+        <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/50 px-6">
           <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium mb-2">
             Catalog Notice
           </p>
@@ -259,7 +261,7 @@ export function CatalogPage({
       )}
 
       {/* Upcoming pieces notice */}
-      <div className="mt-16 border border-[#111111]/15 bg-[#ECE6DA]/55 px-6 py-8 sm:px-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <div className="mt-16 border border-[#111111]/12 bg-[#ECE6DA]/60 px-6 py-8 sm:px-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="space-y-1.5">
           <p className="text-xs uppercase tracking-[0.2em] text-[#6E5221] font-medium">
             Atelier Releases
@@ -275,7 +277,7 @@ export function CatalogPage({
           <button
             type="button"
             onClick={onGoToNewsletter}
-            className="inline-flex items-center justify-center gap-2 border border-[#111111] bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#292929] cursor-pointer luxury-transition shrink-0"
+            className="inline-flex items-center justify-center gap-2 bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition shrink-0"
           >
             Join Newsletter <ArrowRight className="h-3.5 w-3.5" />
           </button>

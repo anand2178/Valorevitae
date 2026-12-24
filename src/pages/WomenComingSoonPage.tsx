@@ -52,7 +52,7 @@ export function WomenComingSoonPage({
       <section className="mx-auto max-w-7xl px-6 py-14 lg:py-20 lg:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 items-stretch">
           {/* Left: Editorial Portrait */}
-          <div className="lg:col-span-5 relative min-h-[440px] lg:min-h-[620px] overflow-hidden bg-[#181818] border border-[#C5A46D]/25">
+          <div className="lg:col-span-5 relative min-h-[440px] lg:min-h-[620px] overflow-hidden bg-[#161616] border border-[#C5A46D]/25">
             <img
               src="/assets/hd/woman_monochrome_coord_hd.webp"
               alt="VALOREVITAE Women's tailored monochrome monogram co-ord set preview"
@@ -101,7 +101,7 @@ export function WomenComingSoonPage({
             </p>
 
             {/* Upcoming categories */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs tracking-[0.16em] uppercase text-[#C5A46D]/90 border-t border-b border-[#F6F2EA]/12 py-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs tracking-[0.16em] uppercase text-[#D4B77E]/90 border-t border-b border-[#F6F2EA]/12 py-4">
               {UPCOMING_SILHOUETTES.map((item, idx) => (
                 <span key={item} className="inline-flex items-center gap-4">
                   <span>{item}</span>
@@ -115,7 +115,7 @@ export function WomenComingSoonPage({
             </div>
 
             {/* Private Waitlist Form */}
-            <div className="border border-[#C5A46D]/40 bg-[#181818] p-6 sm:p-8">
+            <div className="border border-[#C5A46D]/40 bg-[#161616] p-6 sm:p-8">
               <p className="text-xs uppercase tracking-[0.22em] text-[#D4B77E]">
                 Private Launch List
               </p>
@@ -127,7 +127,7 @@ export function WomenComingSoonPage({
               </p>
 
               {status === 'success' ? (
-                <div className="mt-5 space-y-2 text-sm text-[#C5A46D]">
+                <div className="mt-5 space-y-2 text-sm text-[#D4B77E]">
                   <div className="flex items-center gap-2">
                     <Check className="h-4 w-4 shrink-0" />
                     <span>You are registered on the Women&apos;s launch list.</span>
@@ -152,7 +152,7 @@ export function WomenComingSoonPage({
                   <button
                     type="submit"
                     disabled={status === 'loading'}
-                    className="bg-[#C5A46D] px-7 py-3 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#F6F2EA] disabled:opacity-60 cursor-pointer luxury-transition whitespace-nowrap"
+                    className="bg-[#C5A46D] px-7 py-3 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#D4B77E] hover:text-[#111111] disabled:opacity-60 cursor-pointer luxury-transition whitespace-nowrap"
                   >
                     {status === 'loading' ? 'Saving...' : 'Notify Me'}
                   </button>
@@ -170,21 +170,21 @@ export function WomenComingSoonPage({
             <div className="flex flex-wrap items-center gap-4 pt-1">
               <button
                 onClick={() => onNavigate('collections')}
-                className="inline-flex items-center gap-2 bg-[#C5A46D] px-6 py-3 text-xs uppercase tracking-[0.18em] font-semibold text-[#111111] hover:bg-[#F6F2EA] cursor-pointer luxury-transition"
+                className="inline-flex items-center gap-2 bg-[#C5A46D] px-6 py-3 text-xs uppercase tracking-[0.18em] font-semibold text-[#111111] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer luxury-transition"
               >
                 Shop Women&apos;s Signature
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={() => onNavigate('membership')}
-                className="inline-flex items-center gap-2 border border-[#C5A46D] px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#C5A46D] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
+                className="inline-flex items-center gap-2 border border-[#C5A46D] px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
               >
                 <Crown className="h-4 w-4" />
                 Privilege Club (₹{settings.membershipPrice})
               </button>
               <button
                 onClick={() => onNavigate('men')}
-                className="inline-flex items-center gap-2 border border-[#F6F2EA]/30 px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:border-[#F6F2EA] cursor-pointer luxury-transition"
+                className="inline-flex items-center gap-2 border border-[#F6F2EA]/30 px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:border-[#F6F2EA]/35 cursor-pointer luxury-transition"
               >
                 Explore Men&apos;s Collection
                 <ArrowRight className="h-3.5 w-3.5" />
