@@ -143,7 +143,7 @@ export function MembershipCard({
 
           <div
             onClick={onVerifyClick}
-            className={`bg-[#F6F2EA] p-1.5 shrink-0 ${onVerifyClick ? 'cursor-pointer' : ''}`}
+            className={`bg-[#F6F2EA] vv-keep-light p-1.5 shrink-0 ${onVerifyClick ? 'cursor-pointer' : ''}`}
             title="Scan or click to verify membership"
           >
             <QRCodeSVG

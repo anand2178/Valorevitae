@@ -408,7 +408,7 @@ export function CheckoutPage({
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-6">
-              <div className="bg-white p-3 shrink-0">
+              <div className="bg-white vv-keep-light p-3 shrink-0">
                 {merchantQrUrl ? (
                   <img
                     src={merchantQrUrl}

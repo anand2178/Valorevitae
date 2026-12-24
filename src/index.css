@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-obsidian: #111111;
   --color-charcoal: #292929;
@@ -20,6 +22,283 @@ html {
   font-family: var(--font-sans);
   background-color: #F6F2EA;
   color: #111111;
+}
+
+/* ==========================================================================
+   VALOREVITAE Luxury Night Mode (Warm Obsidian & Champagne Gold)
+   Excludes #vv-printable-invoice and .vv-keep-light (QR scanners / print)
+   ========================================================================== */
+html.dark {
+  color-scheme: dark;
+  background-color: #12110F;
+  color: #F6F2EA;
+}
+
+html.dark body {
+  background-color: #12110F;
+  color: #F6F2EA;
+}
+
+/* Page & surface backgrounds */
+html.dark [class~="bg-[#F6F2EA]"]:not(#vv-printable-invoice):not(#vv-printable-invoice *):not(.vv-keep-light):not(.vv-keep-light *) {
+  background-color: #12110F;
+}
+html.dark [class~="bg-[#F6F2EA]/95"]:not(#vv-printable-invoice *) {
+  background-color: rgba(18, 17, 15, 0.94);
+}
+html.dark [class~="bg-[#F6F2EA]/90"]:not(#vv-printable-invoice *) {
+  background-color: rgba(18, 17, 15, 0.88);
+}
+html.dark [class~="bg-[#F6F2EA]/45"]:not(#vv-printable-invoice *) {
+  background-color: rgba(246, 242, 234, 0.25);
+}
+
+/* Secondary sand cards & elevated panels */
+html.dark [class~="bg-[#ECE6DA]"]:not(#vv-printable-invoice):not(#vv-printable-invoice *) {
+  background-color: #1B1916;
+}
+html.dark [class~="bg-[#ECE6DA]/80"]:not(#vv-printable-invoice *) {
+  background-color: rgba(27, 25, 22, 0.92);
+}
+html.dark [class~="bg-[#ECE6DA]/75"]:not(#vv-printable-invoice *),
+html.dark [class~="bg-[#ECE6DA]/70"]:not(#vv-printable-invoice *),
+html.dark [class~="bg-[#ECE6DA]/65"]:not(#vv-printable-invoice *),
+html.dark [class~="bg-[#ECE6DA]/60"]:not(#vv-printable-invoice *) {
+  background-color: rgba(27, 25, 22, 0.82);
+}
+html.dark [class~="bg-[#ECE6DA]/55"]:not(#vv-printable-invoice *),
+html.dark [class~="bg-[#ECE6DA]/50"]:not(#vv-printable-invoice *),
+html.dark [class~="bg-[#ECE6DA]/45"]:not(#vv-printable-invoice *),
+html.dark [class~="bg-[#ECE6DA]/40"]:not(#vv-printable-invoice *) {
+  background-color: rgba(27, 25, 22, 0.68);
+}
+
+/* White inputs, cards, and dropdowns -> dark charcoal */
+html.dark [class~="bg-white"]:not(#vv-printable-invoice):not(#vv-printable-invoice *):not(.vv-keep-light):not(.vv-keep-light *),
+html.dark [class~="bg-white/80"]:not(#vv-printable-invoice *):not(.vv-keep-light *) {
+  background-color: #1A1815;
+}
+
+/* Progress track & subtle dark-tinted overlays */
+html.dark [class~="bg-[#111111]/10"]:not(#vv-printable-invoice *),
+html.dark [class~="bg-[#111111]/15"]:not(#vv-printable-invoice *) {
+  background-color: rgba(246, 242, 234, 0.14);
+}
+html.dark [class~="bg-[#111111]/55"]:not(#vv-printable-invoice *) {
+  background-color: rgba(12, 11, 9, 0.72);
+}
+html.dark [class~="bg-[#111111]/85"]:not(#vv-printable-invoice *) {
+  background-color: rgba(12, 11, 9, 0.9);
+}
+html.dark [class~="bg-[#111111]/90"]:not(#vv-printable-invoice *),
+html.dark [class~="bg-[#111111]/95"]:not(#vv-printable-invoice *) {
+  background-color: rgba(12, 11, 9, 0.94);
+}
+
+/* Header announcement bar subtle gold frame in dark mode */
+html.dark header > div:first-child {
+  background-color: #090908;
+  border-bottom: 1px solid rgba(197, 164, 109, 0.22);
+}
+
+/* Keep solid obsidian sections sleek & distinct; elevate dark buttons subtly with gold hairline */
+html.dark main [class~="bg-[#111111]"]:not(button):not(a):not(.vv-keep-light) {
+  background-color: #0D0C0A;
+}
+html.dark button[class~="bg-[#111111]"]:not(#vv-printable-invoice *),
+html.dark a[class~="bg-[#111111]"]:not(#vv-printable-invoice *) {
+  background-color: #24211C;
+  border: 1px solid rgba(197, 164, 109, 0.5);
+  color: #F6F2EA;
+}
+html.dark button[class~="bg-[#111111]"][class~="text-[#D4B77E]"]:not(#vv-printable-invoice *) {
+  color: #D4B77E;
+}
+html.dark button[class~="bg-[#111111]"]:hover:not(:disabled):not(#vv-printable-invoice *),
+html.dark a[class~="bg-[#111111]"]:hover:not(#vv-printable-invoice *) {
+  background-color: #C5A46D;
+  border-color: #C5A46D;
+  color: #111111;
+}
+
+/* Primary & body ink */
+html.dark [class~="text-[#111111]"]:not(#vv-printable-invoice):not(#vv-printable-invoice *):not(.vv-keep-light):not(.vv-keep-light *):not([class~="bg-[#C5A46D]"]):not([class~="bg-[#D4B77E]"]) {
+  color: #F6F2EA;
+}
+html.dark [class~="text-[#111111]/85"]:not(#vv-printable-invoice *) {
+  color: rgba(246, 242, 234, 0.88);
+}
+html.dark [class~="text-[#111111]/80"]:not(#vv-printable-invoice *) {
+  color: rgba(246, 242, 234, 0.82);
+}
+html.dark [class~="text-[#111111]/75"]:not(#vv-printable-invoice *),
+html.dark [class~="text-[#111111]/70"]:not(#vv-printable-invoice *) {
+  color: rgba(246, 242, 234, 0.76);
+}
+html.dark [class~="text-[#111111]/25"]:not(#vv-printable-invoice *),
+html.dark [class~="text-[#111111]/20"]:not(#vv-printable-invoice *) {
+  color: rgba(246, 242, 234, 0.25);
+}
+
+/* Keep crisp dark ink inside solid gold buttons & badges */
+html.dark [class~="bg-[#C5A46D]"],
+html.dark [class~="bg-[#D4B77E]"] {
+  color: #111111;
+}
+html.dark [class~="bg-[#C5A46D]"] *,
+html.dark [class~="bg-[#D4B77E]"] * {
+  color: inherit;
+}
+
+/* Secondary charcoal ink -> warm parchment */
+html.dark [class~="text-[#292929]"]:not(#vv-printable-invoice *) {
+  color: #D8D1C4;
+}
+html.dark [class~="text-[#292929]/85"]:not(#vv-printable-invoice *) {
+  color: rgba(216, 209, 196, 0.88);
+}
+html.dark [class~="text-[#292929]/80"]:not(#vv-printable-invoice *) {
+  color: rgba(216, 209, 196, 0.82);
+}
+html.dark [class~="text-[#292929]/75"]:not(#vv-printable-invoice *),
+html.dark [class~="text-[#292929]/70"]:not(#vv-printable-invoice *) {
+  color: rgba(216, 209, 196, 0.76);
+}
+html.dark [class~="text-[#292929]/65"]:not(#vv-printable-invoice *),
+html.dark [class~="text-[#292929]/60"]:not(#vv-printable-invoice *) {
+  color: rgba(216, 209, 196, 0.68);
+}
+html.dark [class~="text-[#292929]/50"]:not(#vv-printable-invoice *),
+html.dark [class~="text-[#292929]/45"]:not(#vv-printable-invoice *),
+html.dark [class~="text-[#292929]/40"]:not(#vv-printable-invoice *) {
+  color: rgba(216, 209, 196, 0.52);
+}
+
+/* Dark gold labels -> luminous champagne gold for night readability */
+html.dark [class~="text-[#6E5221]"]:not(#vv-printable-invoice *),
+html.dark [class~="text-[#7A5E2C]"]:not(#vv-printable-invoice *) {
+  color: #D4B77E;
+}
+html.dark [class~="fill-[#6E5221]"]:not(#vv-printable-invoice *) {
+  fill: #D4B77E;
+}
+html.dark [class~="accent-[#111111]"]:not(#vv-printable-invoice *) {
+  accent-color: #C5A46D;
+}
+
+/* Hairline borders & dividers */
+html.dark [class~="border-[#111111]"]:not(#vv-printable-invoice *) {
+  border-color: rgba(212, 183, 126, 0.65);
+}
+html.dark [class~="border-[#111111]/35"]:not(#vv-printable-invoice *),
+html.dark [class~="border-[#111111]/30"]:not(#vv-printable-invoice *) {
+  border-color: rgba(246, 242, 234, 0.28);
+}
+html.dark [class~="border-[#111111]/25"]:not(#vv-printable-invoice *),
+html.dark [class~="border-[#111111]/20"]:not(#vv-printable-invoice *) {
+  border-color: rgba(246, 242, 234, 0.18);
+}
+html.dark [class~="border-[#111111]/15"]:not(#vv-printable-invoice *),
+html.dark [class~="border-[#111111]/12"]:not(#vv-printable-invoice *),
+html.dark [class~="border-[#111111]/10"]:not(#vv-printable-invoice *) {
+  border-color: rgba(246, 242, 234, 0.12);
+}
+html.dark [class~="divide-[#111111]/12"]:not(#vv-printable-invoice *) > :not(:first-child),
+html.dark [class~="divide-[#111111]/10"]:not(#vv-printable-invoice *) > :not(:first-child) {
+  border-color: rgba(246, 242, 234, 0.12);
+}
+html.dark [class~="ring-offset-[#F6F2EA]"] {
+  --tw-ring-offset-color: #12110F;
+}
+
+/* Hover states */
+html.dark [class~="hover:text-[#111111]"]:hover:not([class~="hover:bg-[#C5A46D]"]):not([class~="hover:bg-[#D4B77E]"]):not([class~="bg-[#C5A46D]"]):not([class~="bg-[#D4B77E]"]):not(#vv-printable-invoice *) {
+  color: #F6F2EA;
+}
+html.dark [class~="hover:text-[#6E5221]"]:hover:not(#vv-printable-invoice *),
+html.dark [class~="hover:text-[#7A5E2C]"]:hover:not(#vv-printable-invoice *) {
+  color: #D4B77E;
+}
+html.dark [class~="hover:bg-[#ECE6DA]"]:hover:not(#vv-printable-invoice *) {
+  background-color: #292520;
+}
+html.dark [class~="hover:bg-[#111111]"]:hover:not(#vv-printable-invoice *) {
+  background-color: #C5A46D;
+  color: #111111;
+}
+html.dark [class~="hover:bg-[#111111]/10"]:hover:not(#vv-printable-invoice *) {
+  background-color: rgba(246, 242, 234, 0.12);
+}
+html.dark [class~="hover:bg-[#C5A46D]"]:hover:not(#vv-printable-invoice *),
+html.dark [class~="hover:bg-[#D4B77E]"]:hover:not(#vv-printable-invoice *) {
+  color: #111111;
+}
+html.dark [class~="hover:border-[#111111]"]:hover:not(#vv-printable-invoice *) {
+  border-color: #D4B77E;
+}
+html.dark [class~="hover:border-[#111111]/40"]:hover:not(#vv-printable-invoice *),
+html.dark [class~="hover:border-[#111111]/45"]:hover:not(#vv-printable-invoice *),
+html.dark [class~="hover:border-[#111111]/50"]:hover:not(#vv-printable-invoice *) {
+  border-color: rgba(212, 183, 126, 0.55);
+}
+html.dark [class~="focus:border-[#6E5221]"]:focus:not(#vv-printable-invoice *) {
+  border-color: #D4B77E;
+}
+
+/* Native form inputs inside dark mode */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not(#vv-printable-invoice *),
+html.dark select:not(#vv-printable-invoice *),
+html.dark textarea:not(#vv-printable-invoice *) {
+  color: #F6F2EA;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: rgba(216, 209, 196, 0.5);
+}
+html.dark select option {
+  background-color: #1A1815;
+  color: #F6F2EA;
+}
+
+/* Alert & status badges in night mode */
+html.dark [class~="bg-red-50"],
+html.dark [class~="bg-red-50/70"],
+html.dark [class~="bg-red-50/80"] {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+html.dark [class~="text-red-700"],
+html.dark [class~="text-red-900"] {
+  color: #FCA5A5;
+}
+html.dark [class~="border-red-200"],
+html.dark [class~="border-red-700/30"],
+html.dark [class~="border-red-800/25"] {
+  border-color: rgba(248, 113, 113, 0.38);
+}
+html.dark [class~="text-emerald-800"] {
+  color: #6EE7B7;
+}
+
+/* Keep printable invoice always bright paper */
+html.dark #vv-printable-invoice {
+  background-color: #ffffff;
+  color: #111111;
+}
+
+/* Keep QR frames crisp white for phone cameras */
+html.dark .vv-keep-light {
+  background-color: #ffffff;
+  color: #111111;
+}
+
+/* Smooth transition for surface & text switches */
+body,
+header,
+header > div,
+main,
+footer,
+nav {
+  transition: background-color 260ms ease, color 260ms ease, border-color 260ms ease;
 }
 
 /* Visible keyboard focus outlines across all interactive controls */
@@ -76,7 +355,13 @@ textarea:focus-visible,
   .animate-vv-fade {
     animation: none;
   }
-  .luxury-transition {
+  .luxury-transition,
+  body,
+  header,
+  header > div,
+  main,
+  footer,
+  nav {
     transition: none;
   }
 }

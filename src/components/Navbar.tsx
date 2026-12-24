@@ -3,9 +3,11 @@ import {
   Crown,
   Heart,
   Menu,
+  Moon,
   Search,
   ShieldCheck,
   ShoppingBag,
+  Sun,
   User,
   X,
 } from 'lucide-react';
@@ -19,6 +21,8 @@ interface NavbarProps {
   wishlistCount: number;
   isAdmin: boolean;
   isMember: boolean;
+  isDarkMode: boolean;
+  onToggleDarkMode: () => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onSearchSubmit: () => void;
@@ -33,6 +37,8 @@ export function Navbar({
   wishlistCount,
   isAdmin,
   isMember,
+  isDarkMode,
+  onToggleDarkMode,
   searchQuery,
   onSearchChange,
   onSearchSubmit,
@@ -93,7 +99,7 @@ export function Navbar({
           </div>
 
           {/* Center: Clean single-line navigation */}
-          <nav className="hidden lg:flex items-center gap-7">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-7">
             {navLinks.map((link) => {
               const active = currentRoute === link.route;
               return (
@@ -113,7 +119,25 @@ export function Navbar({
           </nav>
 
           {/* Right: Functional icons */}
-          <div className="flex items-center gap-0.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onToggleDarkMode}
+              aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-pressed={isDarkMode}
+              title={isDarkMode ? 'Switch to light mode' : 'Night dark mode'}
+              className="inline-flex items-center gap-1.5 border border-[#111111]/15 px-2 py-1.5 sm:px-2.5 sm:py-1.5 text-[10px] uppercase tracking-[0.14em] text-[#111111] hover:border-[#C5A46D] hover:text-[#7A5E2C] cursor-pointer luxury-transition shrink-0"
+            >
+              {isDarkMode ? (
+                <Sun className="h-[15px] w-[15px] text-[#D4B77E] shrink-0" />
+              ) : (
+                <Moon className="h-[15px] w-[15px] shrink-0" />
+              )}
+              <span className="hidden sm:inline lg:hidden xl:inline font-medium">
+                {isDarkMode ? 'Light' : 'Dark'}
+              </span>
+            </button>
+
             <button
               onClick={() => setSearchOpen(!searchOpen)}
               aria-label="Search collection"
@@ -264,6 +288,14 @@ export function Navbar({
             >
               <User className="h-4 w-4" />
               Account
+            </button>
+            <button
+              type="button"
+              onClick={onToggleDarkMode}
+              className="flex items-center gap-2 text-left text-xs uppercase tracking-[0.18em] text-[#7A5E2C] font-medium"
+            >
+              {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             </button>
             {isAdmin && (
               <button
