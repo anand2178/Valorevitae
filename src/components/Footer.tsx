@@ -48,7 +48,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                   onClick={() => onNavigate('men')}
                   className="hover:text-[#F6F2EA] cursor-pointer luxury-transition"
                 >
-                  Men&apos;s Collection
+                  Men&apos;s Exclusive Collection
                 </button>
               </li>
               <li>
@@ -56,7 +56,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                   onClick={() => onNavigate('women-exclusive')}
                   className="hover:text-[#C5A46D] cursor-pointer luxury-transition"
                 >
-                  Women&apos;s Collection
+                  Women&apos;s Exclusive Collection
                 </button>
               </li>
               <li>
@@ -263,8 +263,8 @@ export function Footer({ settings, onNavigate }: FooterProps) {
         <div className="mt-8 pt-6 border-t border-[#F6F2EA]/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#F6F2EA]/75 text-center">
           <p>© {new Date().getFullYear()} {settings.businessName || 'VALOREVITAE'}. All rights reserved.</p>
           <p className="tracking-[0.08em] text-[#F6F2EA]/80">
-            Accepted Payments: UPI · Debit Card (Manual) · Credit Card (Manual) · Net Banking (Manual) · Wallets (Manual)
-            {settings.codEnabled ? ' · COD' : ''}
+            Accepted Payments: UPI
+            {settings.codEnabled ? ' · Cash on Delivery (COD)' : ''}
           </p>
           <p className="tracking-[0.14em] uppercase">
             Elevate Your Presence. Define Your Value.

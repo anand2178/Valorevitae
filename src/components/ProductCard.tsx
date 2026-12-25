@@ -57,7 +57,11 @@ export function ProductCard({
     getSizeStock(preferredMobileSize) > 0
       ? preferredMobileSize
       : product.sizes.find((s) => getSizeStock(s) > 0) || preferredMobileSize;
-  const hasAnySizeStock = product.sizes.some((s) => getSizeStock(s) > 0) && product.stock > 0;
+  const hasSizeStock = Boolean(product.sizeStock && typeof product.sizeStock === 'object');
+  const totalRealStock = hasSizeStock
+    ? product.sizes.reduce((sum, s) => sum + Math.max(0, getSizeStock(s)), 0)
+    : Math.max(0, product.stock);
+  const hasAnySizeStock = product.sizes.some((s) => getSizeStock(s) > 0) && totalRealStock > 0;
 
   return (
     <article className="group flex flex-col">
@@ -79,7 +83,7 @@ export function ProductCard({
           )}
           <img
             src={gallery[0]}
-            alt={`${product.name} — ${activeColor?.name || ''}`}
+            alt={activeColor?.name ? `${product.name} — ${activeColor.name}` : product.name}
             width={720}
             height={960}
             loading="lazy"
@@ -116,19 +120,19 @@ export function ProductCard({
         </button>
 
         {/* Status label */}
-        {(product.stock <= 0 ||
+        {(totalRealStock <= 0 ||
           product.memberOnly ||
           product.isEarlyAccess ||
-          (product.stock > 0 && product.stock <= 5)) && (
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 bg-[#111111]/90 px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-[#D4B77E]">
-            {product.memberOnly && product.stock > 0 && <Crown className="h-3 w-3 shrink-0" />}
-            {product.stock <= 0
-              ? 'Out of Stock'
+          (totalRealStock > 0 && totalRealStock <= 5)) && (
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 bg-[#111111]/90 px-2.5 py-1 text-xs uppercase tracking-[0.16em] text-[#D4B77E]">
+            {product.memberOnly && totalRealStock > 0 && <Crown className="h-3 w-3 shrink-0" />}
+            {totalRealStock <= 0
+              ? 'Out of stock'
               : product.memberOnly
               ? 'Members Only'
               : product.isEarlyAccess
               ? 'Early Access'
-              : `Only ${product.stock} Left`}
+              : `Only ${totalRealStock} left`}
           </span>
         )}
 
@@ -145,7 +149,7 @@ export function ProductCard({
                   onViewProduct(product);
                 }
               }}
-              className="w-full inline-flex items-center justify-center gap-2 bg-[#111111] px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
+              className="w-full inline-flex items-center justify-center gap-2 bg-[#111111] px-3 py-2 text-xs uppercase tracking-[0.16em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
             >
               <Crown className="h-3.5 w-3.5" />
               Join to Unlock
@@ -186,12 +190,12 @@ export function ProductCard({
         <div className="flex items-center justify-between gap-2 text-[11px] text-[#292929]/65 tracking-[0.12em] uppercase">
           <span className="truncate">{product.subcategory}</span>
           <span className="shrink-0">
-            {product.stock <= 0
-              ? 'Out of Stock'
+            {totalRealStock <= 0
+              ? 'Out of stock'
+              : totalRealStock <= 5
+              ? `Only ${totalRealStock} left`
               : product.colors.length > 1
               ? `${product.colors.length} Colors`
-              : product.stock <= 5
-              ? `Only ${product.stock} Left`
               : `${product.sizes.length} ${product.sizes.length === 1 ? 'Size' : 'Sizes'}`}
           </span>
         </div>
@@ -221,7 +225,7 @@ export function ProductCard({
                 <span className="text-xs text-[#292929]/50 line-through">
                   {formatINR(effectivePrice)}
                 </span>
-                <span className="text-[10px] uppercase tracking-[0.12em] text-[#6E5221] font-medium">
+                <span className="text-xs uppercase tracking-[0.12em] text-[#6E5221] font-medium">
                   Member
                 </span>
               </>
@@ -271,7 +275,7 @@ export function ProductCard({
           <button
             type="button"
             onClick={() => (onOpenMembership ? onOpenMembership() : onViewProduct(product))}
-            className="mt-3 sm:hidden inline-flex items-center justify-center gap-2 bg-[#111111] px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
+            className="mt-3 sm:hidden inline-flex items-center justify-center gap-2 bg-[#111111] px-3 py-2 text-xs uppercase tracking-[0.16em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
           >
             <Crown className="h-3.5 w-3.5" />
             Join to Unlock

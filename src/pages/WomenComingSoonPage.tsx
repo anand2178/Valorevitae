@@ -188,7 +188,7 @@ export function WomenComingSoonPage({
                 onClick={() => onNavigate('men')}
                 className="inline-flex items-center gap-2 border border-[#F6F2EA]/30 px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:border-[#F6F2EA]/35 cursor-pointer luxury-transition"
               >
-                Explore Men&apos;s Collection
+                Explore Men&apos;s Exclusive Collection
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>

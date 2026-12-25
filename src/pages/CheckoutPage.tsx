@@ -277,7 +277,12 @@ export function CheckoutPage({
         msg.includes('Cash on Delivery is currently unavailable') ||
         msg.includes('shopping bag is empty') ||
         msg.includes('check all delivery') ||
-        msg.includes('coupon');
+        msg.includes('outside the allowed range') ||
+        msg.includes('Privilege Club members only') ||
+        msg.includes('Please sign in') ||
+        msg.includes('already used this coupon') ||
+        msg.includes('already been redeemed') ||
+        msg.includes('coupon code is no longer valid');
       setError(isFriendlyBusinessError ? msg : ORDER_FAILURE_MESSAGE);
     } finally {
       setSubmitting(false);
@@ -360,10 +365,9 @@ export function CheckoutPage({
         setShowUtrForm(false);
         setUtrInput('');
       } catch (err) {
+        console.error('UTR save failed:', err);
         setUtrError(
-          err instanceof Error
-            ? err.message
-            : "We couldn't save your UTR reference. Please share it on WhatsApp."
+          "We couldn't save your UTR reference. Please share it on WhatsApp."
         );
       } finally {
         setUtrSaving(false);
@@ -386,8 +390,8 @@ export function CheckoutPage({
           {isCodOrder
             ? `Order placed. Please keep ${formatINR(confirmedOrder.total)} ready at delivery. We will confirm your order on WhatsApp before dispatch.`
             : isUpiOrder
-            ? 'Order placed. Complete your UPI payment below and tap "I Have Paid" to share your UTR reference. We will confirm on WhatsApp after verification.'
-            : 'Order placed. Your payment will be confirmed after we verify it. We will message you on WhatsApp.'}
+            ? 'Your order is confirmed once your payment is verified. Complete your UPI payment below and tap "I have paid" to enter your UTR reference.'
+            : 'Your order is confirmed once your payment is verified.'}
         </p>
         <p className="mt-2 text-xs text-[#292929]/75 max-w-md mx-auto leading-relaxed">
           Payment status:{' '}
@@ -507,7 +511,7 @@ export function CheckoutPage({
 
             {utrSaved ? (
               <div className="border border-[#C5A46D]/60 bg-[#161616] px-4 py-3 text-xs text-[#D4B77E]">
-                Thank you — your UTR reference has been recorded. We will verify your payment and confirm your order on WhatsApp shortly.
+                Thank you — your UTR reference has been recorded. Your order is confirmed once your payment is verified.
               </div>
             ) : !showUtrForm ? (
               <button
@@ -515,7 +519,7 @@ export function CheckoutPage({
                 onClick={() => setShowUtrForm(true)}
                 className="w-full bg-[#C5A46D] py-3 text-xs uppercase tracking-[0.2em] font-semibold text-[#111111] hover:bg-[#D4B77E] hover:text-[#111111] cursor-pointer luxury-transition"
               >
-                I Have Paid
+                I have paid
               </button>
             ) : (
               <form onSubmit={handleUtrSubmit} className="space-y-3 border-t border-[#F6F2EA]/15 pt-4">
@@ -642,9 +646,16 @@ export function CheckoutPage({
                       await onLinkGoogleAccount();
                       setLinkMsg('Account created and linked to this order!');
                     } catch (err) {
+                      console.error('Google account link failed:', err);
+                      const msg = err instanceof Error ? err.message : '';
+                      const isSafeFriendly =
+                        msg.startsWith('This Google account already exists') ||
+                        msg.startsWith('Sign-in is temporarily unavailable') ||
+                        msg.startsWith('Your browser blocked') ||
+                        msg.startsWith('Network problem');
                       setLinkMsg(
-                        err instanceof Error
-                          ? err.message
+                        isSafeFriendly
+                          ? msg
                           : 'Could not link account right now. You can still track using your Order ID and phone number.'
                       );
                     } finally {
@@ -696,7 +707,7 @@ export function CheckoutPage({
   }
 
   const inputBase = (hasError?: boolean) =>
-    `w-full box-border min-w-0 border px-3.5 py-2.5 text-sm bg-[#ECE6DA]/75 focus:outline-none ${
+    `w-full max-w-full box-border min-w-0 border px-3.5 py-2.5 text-sm bg-[#ECE6DA]/75 focus:outline-none ${
       hasError
         ? 'border-red-700 focus:border-red-800'
         : 'border-[#111111]/20 focus:border-[#C5A46D]'
@@ -818,6 +829,7 @@ export function CheckoutPage({
                     id="vv-co-name"
                     required
                     maxLength={120}
+                    aria-invalid={Boolean(fieldErrors.customerName)}
                     value={customerName}
                     onChange={(e) => {
                       setSelectedAddressId(null);
@@ -842,12 +854,22 @@ export function CheckoutPage({
                     type="tel"
                     inputMode="numeric"
                     maxLength={10}
+                    aria-invalid={Boolean(fieldErrors.phone)}
                     placeholder="10-digit Indian mobile"
                     value={phone}
                     onChange={(e) => {
                       setSelectedAddressId(null);
                       setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
                       clearFieldError('phone');
+                    }}
+                    onBlur={() => {
+                      const clean = phone.replace(/\D/g, '');
+                      if (clean && !/^[6-9]\d{9}$/.test(clean)) {
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          phone: 'Enter a valid 10-digit Indian mobile number (starting with 6–9).',
+                        }));
+                      }
                     }}
                     className={inputBase(Boolean(fieldErrors.phone))}
                   />
@@ -867,10 +889,20 @@ export function CheckoutPage({
                   required
                   type="email"
                   maxLength={200}
+                  aria-invalid={Boolean(fieldErrors.email)}
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
                     clearFieldError('email');
+                  }}
+                  onBlur={() => {
+                    const clean = email.trim();
+                    if (clean && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        email: 'Enter a valid email address.',
+                      }));
+                    }
                   }}
                   className={inputBase(Boolean(fieldErrors.email))}
                 />
@@ -889,6 +921,7 @@ export function CheckoutPage({
                   required
                   rows={2}
                   maxLength={300}
+                  aria-invalid={Boolean(fieldErrors.address)}
                   value={address}
                   onChange={(e) => {
                     setSelectedAddressId(null);
@@ -912,6 +945,7 @@ export function CheckoutPage({
                     id="vv-co-city"
                     required
                     maxLength={80}
+                    aria-invalid={Boolean(fieldErrors.city)}
                     value={city}
                     onChange={(e) => {
                       setSelectedAddressId(null);
@@ -933,13 +967,14 @@ export function CheckoutPage({
                   <select
                     id="vv-co-state"
                     required
+                    aria-invalid={Boolean(fieldErrors.state)}
                     value={state}
                     onChange={(e) => {
                       setSelectedAddressId(null);
                       setState(e.target.value);
                       clearFieldError('state');
                     }}
-                    className={`${inputBase(Boolean(fieldErrors.state))} text-[#111111]`}
+                    className={`${inputBase(Boolean(fieldErrors.state))} text-[#111111] truncate`}
                   >
                     <option value="">Select State / UT</option>
                     {INDIAN_STATES.map((st) => (
@@ -964,12 +999,22 @@ export function CheckoutPage({
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
+                    aria-invalid={Boolean(fieldErrors.pinCode)}
                     placeholder="6-digit PIN code"
                     value={pinCode}
                     onChange={(e) => {
                       setSelectedAddressId(null);
                       setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6));
                       clearFieldError('pinCode');
+                    }}
+                    onBlur={() => {
+                      const clean = pinCode.replace(/\D/g, '');
+                      if (clean && !/^[1-9]\d{5}$/.test(clean)) {
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          pinCode: 'Enter a valid 6-digit Indian PIN code.',
+                        }));
+                      }
                     }}
                     className={inputBase(Boolean(fieldErrors.pinCode))}
                   />
@@ -1029,7 +1074,7 @@ export function CheckoutPage({
               )}
               <p className="text-xs text-[#292929]/80 flex items-center gap-1.5">
                 <Lock className="h-3.5 w-3.5 text-[#6E5221] shrink-0" />
-                Orders remain marked Pending until we verify your payment manually.
+                Your order is confirmed once your payment is verified.
               </p>
             </div>
           </div>

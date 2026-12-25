@@ -3,9 +3,9 @@ import type { User } from 'firebase/auth';
 import {
   DEFAULT_FAQ_ITEMS,
   DEFAULT_SETTINGS,
+  formatINR,
   generateSafeId,
   getDaysInMonth,
-  INITIAL_COUPONS,
   INITIAL_PRODUCTS,
   isMembershipActive,
   LEGACY_PRODUCT_SLUGS,
@@ -48,6 +48,7 @@ import {
   Membership,
   NewsletterSubscriber,
   Order,
+  OrderItem,
   OrderLookup,
   PaymentMethod,
   Product,
@@ -552,6 +553,17 @@ export default function App() {
                 ? remote.faqItems
                 : DEFAULT_FAQ_ITEMS,
           });
+        } else {
+          // Safe fail-closed defaults when settings/global is missing in Firestore:
+          // disable discounts, newsletter coupon minting, COD, and free-shipping threshold.
+          setSettings((prev) => ({
+            ...prev,
+            bundleRule: { ...prev.bundleRule, enabled: false, discountPerItem: 0 },
+            newsletterOfferEnabled: false,
+            codEnabled: false,
+            freeShippingThreshold: 9999999,
+            standardShippingFee: 149,
+          }));
         }
       } else {
         console.warn('Using default settings until configured.', settingsRes.reason);
@@ -612,31 +624,99 @@ export default function App() {
     });
   }, [products]);
 
-  // Dynamic page titles & Product structured data for SEO
+  // Dynamic page titles, OpenGraph/Twitter tags & Product structured data for SEO
   useEffect(() => {
+    const SITE_ORIGIN = 'https://valorevitae.vercel.app';
+    const OG_IMAGE_URL = `${SITE_ORIGIN}/og-preview.jpg`;
+    const DEFAULT_DESCRIPTION =
+      'Luxury menswear and womenswear by VALOREVITAE. Explore tailored cotton-linen shirts, limited-release Signature Collection pieces, and Privilege Club benefits.';
+
+    const setMetaTag = (
+      attrName: 'name' | 'property',
+      attrValue: string,
+      content: string
+    ) => {
+      const selector = `meta[${attrName}="${attrValue}"]`;
+      let el = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attrName, attrValue);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    const setCanonical = (href: string) => {
+      let el = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+      if (!el) {
+        el = document.createElement('link');
+        el.setAttribute('rel', 'canonical');
+        document.head.appendChild(el);
+      }
+      el.setAttribute('href', href);
+    };
+
     const existingScript = document.getElementById('vv-product-ld');
     if (route === 'product' && selectedProduct) {
-      document.title = `${selectedProduct.name} | VALOREVITAE`;
+      const pageTitle = `${selectedProduct.name} | VALOREVITAE`;
       const effectivePrice =
         selectedProduct.discountPrice && selectedProduct.discountPrice < selectedProduct.price
           ? selectedProduct.discountPrice
           : selectedProduct.price;
+      const canonicalUrl = `${SITE_ORIGIN}/products/${selectedProduct.slug}`;
+      const metaDesc = `${selectedProduct.name} (${formatINR(effectivePrice)}). ${selectedProduct.description}`;
+      const rawImg = selectedProduct.images[0] || '';
+      const absoluteProductImage = rawImg.startsWith('http')
+        ? rawImg
+        : rawImg.startsWith('/')
+        ? `${SITE_ORIGIN}${rawImg}`
+        : OG_IMAGE_URL;
+      const hasSizeStock = Boolean(
+        selectedProduct.sizeStock && typeof selectedProduct.sizeStock === 'object'
+      );
+      const totalRealStock = hasSizeStock
+        ? selectedProduct.sizes.reduce((sum, sz) => {
+            const st = selectedProduct.sizeStock?.[sz];
+            return sum + Math.max(0, typeof st === 'number' ? st : selectedProduct.stock);
+          }, 0)
+        : Math.max(0, selectedProduct.stock);
+
+      document.title = pageTitle;
+      setCanonical(canonicalUrl);
+      setMetaTag('name', 'description', metaDesc);
+      setMetaTag('property', 'og:type', 'product');
+      setMetaTag('property', 'og:url', canonicalUrl);
+      setMetaTag('property', 'og:title', pageTitle);
+      setMetaTag('property', 'og:description', metaDesc);
+      setMetaTag('property', 'og:image', OG_IMAGE_URL);
+      setMetaTag('property', 'og:image:secure_url', OG_IMAGE_URL);
+      setMetaTag('property', 'og:image:type', 'image/jpeg');
+      setMetaTag('property', 'og:image:width', '1200');
+      setMetaTag('property', 'og:image:height', '630');
+      setMetaTag('property', 'og:image:alt', selectedProduct.name);
+      setMetaTag('name', 'twitter:title', pageTitle);
+      setMetaTag('name', 'twitter:description', metaDesc);
+      setMetaTag('name', 'twitter:image', OG_IMAGE_URL);
+      setMetaTag('name', 'twitter:image:alt', selectedProduct.name);
+
       const ld = {
         '@context': 'https://schema.org',
         '@type': 'Product',
         name: selectedProduct.name,
         description: selectedProduct.description,
-        image: selectedProduct.images[0] || '',
+        image: [absoluteProductImage],
+        sku: selectedProduct.id,
         brand: {
           '@type': 'Brand',
           name: 'VALOREVITAE',
         },
         offers: {
           '@type': 'Offer',
+          url: canonicalUrl,
           priceCurrency: 'INR',
           price: effectivePrice,
           availability:
-            selectedProduct.stock > 0
+            totalRealStock > 0
               ? 'https://schema.org/InStock'
               : 'https://schema.org/OutOfStock',
         },
@@ -655,7 +735,7 @@ export default function App() {
       const routeTitles: Record<AppRoute, string> = {
         home: 'VALOREVITAE — Luxury Menswear & Womenswear',
         shop: 'Complete Collection — Luxury Menswear & Womenswear | VALOREVITAE',
-        men: "Men's Collection — VALOREVITAE",
+        men: "Men's Exclusive Collection — VALOREVITAE",
         'women-exclusive': "Women's Exclusive Collection — VALOREVITAE",
         'new-arrivals': 'New Arrivals — VALOREVITAE',
         collections: 'Signature Collection — VALOREVITAE',
@@ -676,7 +756,26 @@ export default function App() {
         admin: 'Admin Dashboard — VALOREVITAE',
         'not-found': 'Page Not Found — VALOREVITAE',
       };
-      document.title = routeTitles[route] || 'VALOREVITAE — Luxury Menswear & Womenswear';
+      const pageTitle = routeTitles[route] || 'VALOREVITAE — Luxury Menswear & Womenswear';
+      const canonicalUrl = route === 'home' ? SITE_ORIGIN : `${SITE_ORIGIN}/${route}`;
+
+      document.title = pageTitle;
+      setCanonical(canonicalUrl);
+      setMetaTag('name', 'description', DEFAULT_DESCRIPTION);
+      setMetaTag('property', 'og:type', 'website');
+      setMetaTag('property', 'og:url', canonicalUrl);
+      setMetaTag('property', 'og:title', pageTitle);
+      setMetaTag('property', 'og:description', DEFAULT_DESCRIPTION);
+      setMetaTag('property', 'og:image', OG_IMAGE_URL);
+      setMetaTag('property', 'og:image:secure_url', OG_IMAGE_URL);
+      setMetaTag('property', 'og:image:type', 'image/jpeg');
+      setMetaTag('property', 'og:image:width', '1200');
+      setMetaTag('property', 'og:image:height', '630');
+      setMetaTag('property', 'og:image:alt', 'VALOREVITAE luxury fashion campaign');
+      setMetaTag('name', 'twitter:title', pageTitle);
+      setMetaTag('name', 'twitter:description', DEFAULT_DESCRIPTION);
+      setMetaTag('name', 'twitter:image', OG_IMAGE_URL);
+      setMetaTag('name', 'twitter:image:alt', 'VALOREVITAE luxury fashion campaign');
     }
   }, [route, selectedProduct]);
 
@@ -701,16 +800,11 @@ export default function App() {
           clearPendingAuthRedirect();
           console.error('Redirect auth completion error:', err);
           const friendly = getFriendlyAuthError(err);
-          if (friendly.type === 'silent') {
-            return;
-          }
-          if (friendly.type === 'cancelled') {
-            showToast(friendly.message);
+          if (friendly.type === 'silent' || friendly.type === 'cancelled') {
             return;
           }
           setAuthRedirectError(friendly.message);
           setAuthModalOpen(true);
-          showToast('Unable to sign in right now');
         });
 
       authUnsubRef.current = onAuthStateChanged(auth, (currentUser) => {
@@ -1306,6 +1400,9 @@ export default function App() {
         coupon = snap.data() as Coupon;
       }
       if (coupon && user) {
+        if (!coupon.singleUseGlobal && user.isAnonymous) {
+          return 'Please sign in with Google or email to use this coupon code.';
+        }
         const redemptionId = coupon.singleUseGlobal
           ? `GLOBAL_${normalizedCode}`
           : `${user.uid}_${normalizedCode}`;
@@ -1586,12 +1683,39 @@ export default function App() {
       });
     }
 
+    let verifiedCoupon: Coupon | null = null;
+    if (appliedCoupon) {
+      const { db, doc, getDoc } = await getFirebaseDb();
+      const couponSnap = await getDoc(doc(db, 'coupons', appliedCoupon.code));
+      if (!couponSnap.exists() || !(couponSnap.data() as Coupon).active) {
+        setAppliedCoupon(null);
+        throw new Error('This coupon code is no longer valid.');
+      }
+      const remoteCoupon = couponSnap.data() as Coupon;
+      if (!remoteCoupon.singleUseGlobal && user.isAnonymous) {
+        throw new Error('Please sign in with Google or email to use this coupon code.');
+      }
+      const redemptionId = remoteCoupon.singleUseGlobal
+        ? `GLOBAL_${remoteCoupon.code}`
+        : `${user.uid}_${remoteCoupon.code}`;
+      const redemptionSnap = await getDoc(doc(db, 'couponRedemptions', redemptionId));
+      if (redemptionSnap.exists()) {
+        setAppliedCoupon(null);
+        throw new Error(
+          remoteCoupon.singleUseGlobal
+            ? 'This welcome coupon code has already been redeemed.'
+            : 'You have already used this coupon code on a previous order.'
+        );
+      }
+      verifiedCoupon = remoteCoupon;
+    }
+
     const totals = calculateCartTotals(
       verifiedItems,
       products,
       settings,
       isMember,
-      appliedCoupon
+      verifiedCoupon
     );
     const {
       subtotal,
@@ -1611,15 +1735,22 @@ export default function App() {
     const cleanInstructions = payload.deliveryInstructions.trim().slice(0, 400);
     const cleanPaymentRef = (payload.paymentReference || '').trim().slice(0, 120);
 
-    const sanitizedItems = verifiedItems.map((i) => ({
-      productId: i.productId,
-      name: i.name.slice(0, 140),
-      image: i.image.slice(0, 500),
+    const sanitizedItems: OrderItem[] = verifiedItems.map((i) => ({
+      productId: String(i.productId),
+      name: String(i.name).slice(0, 140),
+      image: String(i.image || '').slice(0, 500),
       price: Number(i.price),
-      size: i.size.slice(0, 20),
-      color: i.color.slice(0, 60),
+      size: String(i.size).slice(0, 20),
+      color: String(i.color).slice(0, 60),
       quantity: Math.round(Number(i.quantity)),
     }));
+
+    const safeSubtotal = Number(subtotal) || 0;
+    const safeMembershipDiscount = Number(membershipDiscount) || 0;
+    const safeBundleDiscount = Number(bundleDiscount) || 0;
+    const safeCouponDiscount = Number(couponDiscount) || 0;
+    const safeShippingFee = Number(shippingFee) || 0;
+    const safeTotal = Number(total) || 0;
 
     const order: Order = {
       id,
@@ -1632,11 +1763,12 @@ export default function App() {
       state: cleanState,
       pinCode: cleanPin,
       items: sanitizedItems,
-      subtotal,
-      membershipDiscount,
-      couponDiscount,
-      shippingFee,
-      total,
+      subtotal: safeSubtotal,
+      membershipDiscount: safeMembershipDiscount,
+      bundleDiscount: safeBundleDiscount,
+      couponDiscount: safeCouponDiscount,
+      shippingFee: safeShippingFee,
+      total: safeTotal,
       paymentMethod: payload.paymentMethod,
       paymentStatus: 'pending',
       orderStatus: 'placed',
@@ -1648,18 +1780,19 @@ export default function App() {
     if (user.isAnonymous) {
       order.isGuest = true;
     }
-    if (bundleDiscount > 0) {
-      order.bundleDiscount = bundleDiscount;
-    }
     if (cleanInstructions) {
       order.deliveryInstructions = cleanInstructions;
     }
-    if (couponEligible && appliedCoupon && couponDiscount > 0) {
-      order.couponCode = appliedCoupon.code;
+    if (couponEligible && verifiedCoupon && safeCouponDiscount > 0) {
+      order.couponCode = verifiedCoupon.code;
     }
     if (cleanPaymentRef) {
       order.paymentReference = cleanPaymentRef;
     }
+
+    const cleanOrder = Object.fromEntries(
+      Object.entries(order).filter(([, val]) => val !== undefined && val !== null)
+    ) as Order;
 
     const lookupKey = buildOrderLookupKey(id, cleanPhone);
     const orderLookup: OrderLookup = {
@@ -1672,7 +1805,7 @@ export default function App() {
       orderStatus: 'placed',
       paymentStatus: 'pending',
       paymentMethod: payload.paymentMethod,
-      total,
+      total: safeTotal,
       items: sanitizedItems,
       createdAt: now,
       updatedAt: now,
@@ -1681,23 +1814,23 @@ export default function App() {
     try {
       const { db, doc, updateDoc, writeBatch } = await getFirebaseDb();
       const batch = writeBatch(db);
-      batch.set(doc(db, 'orders', id), order);
+      batch.set(doc(db, 'orders', id), cleanOrder);
       batch.set(doc(db, 'orderLookups', lookupKey), orderLookup);
-      if (order.couponCode) {
-        const redemptionId = appliedCoupon?.singleUseGlobal
-          ? `GLOBAL_${order.couponCode}`
-          : `${user.uid}_${order.couponCode}`;
+      if (cleanOrder.couponCode) {
+        const redemptionId = verifiedCoupon?.singleUseGlobal
+          ? `GLOBAL_${cleanOrder.couponCode}`
+          : `${user.uid}_${cleanOrder.couponCode}`;
         batch.set(doc(db, 'couponRedemptions', redemptionId), {
           id: redemptionId,
           userId: user.uid,
-          couponCode: order.couponCode,
+          couponCode: cleanOrder.couponCode,
           orderId: id,
           redeemedAt: now,
         });
       }
       await batch.commit();
-      trackPurchase(order);
-      setOrders((prev) => [order, ...prev]);
+      trackPurchase(cleanOrder);
+      setOrders((prev) => [cleanOrder, ...prev]);
       setCart([]);
       setAppliedCoupon(null);
       if (payload.saveAddress && !user.isAnonymous) {
@@ -1726,7 +1859,7 @@ export default function App() {
         }
       }
       showToast(`Order ${id} placed`);
-      return order;
+      return cleanOrder;
     } catch (err) {
       console.error('Order placement error:', err);
       logFirestoreError(err, OperationType.CREATE, `orders/${id}`);
@@ -2370,9 +2503,6 @@ export default function App() {
       for (const p of INITIAL_PRODUCTS) {
         await setDoc(doc(db, 'products', p.id), p);
       }
-      for (const c of INITIAL_COUPONS) {
-        await setDoc(doc(db, 'coupons', c.code), c);
-      }
       await setDoc(doc(db, 'settings', 'global'), settings);
       try {
         localStorage.removeItem('vv_deleted_seed_ids');
@@ -2532,7 +2662,7 @@ export default function App() {
         {route === 'men' && (
           <CatalogPage
             key={route}
-            title="Men's Collection"
+            title="Men's Exclusive Collection"
             subtitle="Structured collars, breathable cotton-linen checks, and refined casualwear priced at ₹1,500."
             categoryFilter="men"
             products={products}
@@ -2922,7 +3052,7 @@ export default function App() {
       <FloatingSupport
         settings={settings}
         onNavigateContact={() => navigate('contact')}
-        hidden={route === 'checkout'}
+        hidden={route === 'checkout' || route === 'product' || cartOpen}
         liftOnMobile={route === 'product'}
       />
 

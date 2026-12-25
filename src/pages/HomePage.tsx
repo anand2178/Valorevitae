@@ -355,7 +355,7 @@ export function HomePage({
           >
             <img
               src="/assets/hd/hd_men_featured.webp"
-              alt="VALOREVITAE Men's Collection"
+              alt="VALOREVITAE Men's Exclusive Collection"
               width={896}
               height={1050}
               loading="lazy"
@@ -765,7 +765,7 @@ export function HomePage({
                       <button
                         type="button"
                         onClick={() => onViewProduct(matchedProd)}
-                        className="text-[11px] underline text-[#6E5221] hover:text-[#111111] cursor-pointer text-right"
+                        className="text-xs underline text-[#6E5221] hover:text-[#111111] cursor-pointer text-right"
                       >
                         {matchedProd.name}
                       </button>
@@ -851,7 +851,7 @@ export function HomePage({
                   className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 group-hover:opacity-100 luxury-transition flex flex-col justify-end p-3">
-                  <p className="text-[10px] uppercase tracking-[0.16em] text-[#D4B77E]">
+                  <p className="text-xs uppercase tracking-[0.16em] text-[#D4B77E]">
                     View Piece
                   </p>
                   <p className="mt-0.5 text-xs font-medium text-[#F6F2EA] line-clamp-2">
@@ -940,7 +940,7 @@ export function HomePage({
               </p>
               {subCouponCode && (
                 <div className="inline-flex flex-wrap items-center justify-center gap-3 border border-[#C5A46D]/60 bg-[#111111] px-5 py-3 text-[#F6F2EA]">
-                  <span className="text-[11px] uppercase tracking-[0.16em] text-[#D4B77E]">
+                  <span className="text-xs uppercase tracking-[0.16em] text-[#D4B77E]">
                     {settings.newsletterDiscountPercent}% Off Code:
                   </span>
                   <strong className="text-sm tracking-[0.16em] tabular-nums">
@@ -953,7 +953,7 @@ export function HomePage({
                       setCopiedCoupon(true);
                       window.setTimeout(() => setCopiedCoupon(false), 1800);
                     }}
-                    className="border border-[#C5A46D]/60 px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer"
+                    className="border border-[#C5A46D]/60 px-2.5 py-1 text-xs uppercase tracking-[0.14em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer"
                   >
                     {copiedCoupon ? 'Copied' : 'Copy'}
                   </button>

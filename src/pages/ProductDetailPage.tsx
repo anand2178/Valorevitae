@@ -491,26 +491,36 @@ export function ProductDetailPage({
                   setFullscreenOpen(true);
                 }}
                 aria-label="View photo full screen"
-                className="absolute right-4 bottom-4 inline-flex items-center gap-1.5 bg-[#111111]/85 px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#111111] hover:bg-[#C5A46D] cursor-pointer luxury-transition"
+                className="absolute right-4 bottom-4 inline-flex items-center gap-1.5 bg-[#111111]/85 px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
                 Full Screen
               </button>
-              {(product.memberOnly ||
-                product.isEarlyAccess ||
-                product.stock <= 0 ||
-                (product.stock > 0 && product.stock <= 5)) && (
-                <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 bg-[#111111]/95 px-3 py-1 text-xs uppercase tracking-[0.18em] text-[#D4B77E]">
-                  {product.memberOnly && <Crown className="h-3.5 w-3.5 shrink-0" />}
-                  {product.stock <= 0
-                    ? 'Out of Stock'
-                    : product.memberOnly
-                    ? 'Members Only'
-                    : product.isEarlyAccess
-                    ? 'Early Access'
-                    : `Only ${product.stock} Left`}
-                </span>
-              )}
+              {(() => {
+                const totalRealStock =
+                  product.sizeStock && typeof product.sizeStock === 'object'
+                    ? product.sizes.reduce((sum, sz) => sum + Math.max(0, getSizeStock(sz)), 0)
+                    : Math.max(0, product.stock);
+                if (
+                  !product.memberOnly &&
+                  !product.isEarlyAccess &&
+                  totalRealStock > 5
+                ) {
+                  return null;
+                }
+                return (
+                  <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 bg-[#111111]/95 px-3 py-1 text-xs uppercase tracking-[0.18em] text-[#D4B77E]">
+                    {product.memberOnly && totalRealStock > 0 && <Crown className="h-3.5 w-3.5 shrink-0" />}
+                    {totalRealStock <= 0
+                      ? 'Out of stock'
+                      : product.memberOnly
+                      ? 'Members Only'
+                      : product.isEarlyAccess
+                      ? 'Early Access'
+                      : `Only ${totalRealStock} left`}
+                  </span>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -519,8 +529,8 @@ export function ProductDetailPage({
         <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
           <div>
             <div className="flex items-center justify-between gap-3">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-[#6E5221]">
-                {product.category === 'women' ? "Women's Collection" : "Men's Collection"} ·{' '}
+              <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221]">
+                {product.category === 'women' ? "Women's Exclusive Collection" : "Men's Exclusive Collection"} ·{' '}
                 {product.subcategory}
               </p>
               <button
@@ -557,7 +567,7 @@ export function ProductDetailPage({
                   <span className="text-base text-[#292929]/75 line-through">
                     {formatINR(effectivePrice)}
                   </span>
-                  <span className="text-[11px] uppercase tracking-[0.16em] text-[#6E5221]">
+                  <span className="text-xs uppercase tracking-[0.16em] text-[#6E5221]">
                     Privilege Price (−{settings.membershipDiscountPercent}%)
                   </span>
                 </>
@@ -721,10 +731,10 @@ export function ProductDetailPage({
               }`}
             >
               {selectedSizeStock <= 0
-                ? 'Out of Stock'
+                ? 'Out of stock'
                 : selectedSizeStock <= 5
-                ? `Only ${selectedSizeStock} Left`
-                : 'In Stock'}
+                ? `Only ${selectedSizeStock} left`
+                : 'In stock'}
             </span>
           </div>
 
@@ -1002,7 +1012,7 @@ export function ProductDetailPage({
           {/* Summary + Submission Form */}
           <div className="lg:col-span-5 space-y-6">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.22em] text-[#6E5221]">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221]">
                 Client Perspective
               </p>
               <h2 className="mt-1 font-editorial text-3xl font-medium">
@@ -1026,7 +1036,7 @@ export function ProductDetailPage({
                 </div>
                 {topFit && (
                   <div className="text-right">
-                    <p className="text-[10px] uppercase tracking-[0.16em] text-[#6E5221]">
+                    <p className="text-xs uppercase tracking-[0.16em] text-[#6E5221]">
                       Fit Consensus
                     </p>
                     <p className="text-sm font-medium mt-0.5">{topFit}</p>
@@ -1138,7 +1148,7 @@ export function ProductDetailPage({
                       Photos (Optional, up to 3)
                     </span>
                     {reviewPhotos.length < 3 && (
-                      <label className="inline-flex items-center gap-1 text-[11px] text-[#6E5221] hover:text-[#111111] cursor-pointer underline">
+                      <label className="inline-flex items-center gap-1 text-xs text-[#6E5221] hover:text-[#111111] cursor-pointer underline">
                         <Camera className="h-3.5 w-3.5" />
                         {photoUploading ? 'Compressing...' : 'Add Photo'}
                         <input
@@ -1234,22 +1244,22 @@ export function ProductDetailPage({
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span className="font-medium text-sm">{rev.authorName}</span>
                         {rev.verifiedBuyer === true && (
-                          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.12em] text-[#D4B77E] bg-[#111111] border border-[#C5A46D]/50 px-2 py-0.5">
+                          <span className="inline-flex items-center gap-1 text-xs uppercase tracking-[0.12em] text-[#D4B77E] bg-[#111111] border border-[#C5A46D]/50 px-2 py-0.5">
                             <BadgeCheck className="h-3 w-3" />
                             Verified Buyer
                           </span>
                         )}
                         {isPending && (
-                          <span className="text-[10px] uppercase tracking-[0.12em] text-[#6E5221] border border-[#C5A46D]/40 px-2 py-0.5">
+                          <span className="text-xs uppercase tracking-[0.12em] text-[#6E5221] border border-[#C5A46D]/40 px-2 py-0.5">
                             Pending approval
                           </span>
                         )}
                         {isRejected && (
-                          <span className="text-[10px] uppercase tracking-[0.12em] text-red-700 border border-red-700/30 px-2 py-0.5">
+                          <span className="text-xs uppercase tracking-[0.12em] text-red-700 border border-red-700/30 px-2 py-0.5">
                             Not published
                           </span>
                         )}
-                        <span className="text-[10px] uppercase tracking-[0.14em] text-[#6E5221]">
+                        <span className="text-xs uppercase tracking-[0.14em] text-[#6E5221]">
                           Fit: {rev.fitRating}
                         </span>
                       </div>
@@ -1302,7 +1312,7 @@ export function ProductDetailPage({
       {/* You May Also Like (up to 3 related products with quick Add button) */}
       {relatedProducts.length > 0 && (
         <section className="mt-24 border-t border-[#111111]/12 pt-14">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-[#6E5221]">
+          <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221]">
             Curated Pairing
           </p>
           <h2 className="mt-1 font-editorial text-3xl font-medium mb-8">
@@ -1412,7 +1422,7 @@ export function ProductDetailPage({
                 <p className="truncate font-editorial text-lg sm:text-xl text-[#111111]">
                   {product.name}
                 </p>
-                <p className="text-[11px] uppercase tracking-[0.18em] text-[#6E5221] tabular-nums">
+                <p className="text-xs uppercase tracking-[0.18em] text-[#6E5221] tabular-nums">
                   {selectedColor} · {safeActiveImage + 1} / {activeGallery.length}
                 </p>
               </div>

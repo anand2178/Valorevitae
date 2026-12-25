@@ -27,13 +27,13 @@ const STEPS: { key: OrderLookup['orderStatus']; label: string }[] = [
 ];
 
 const PAYMENT_LABELS: Record<OrderLookup['paymentMethod'], string> = {
-  upi: 'UPI Transfer',
-  debit_card: 'Debit Card (Manual)',
-  credit_card: 'Credit Card (Manual)',
-  netbanking: 'Net Banking (Manual)',
-  wallets: 'Wallets (Manual)',
+  upi: 'UPI',
+  debit_card: 'Debit Card (Legacy)',
+  credit_card: 'Credit Card (Legacy)',
+  netbanking: 'Net Banking (Legacy)',
+  wallets: 'Wallets (Legacy)',
   cod: 'Cash on Delivery',
-  card: 'Card (Manual)',
+  card: 'Card (Legacy)',
 };
 
 export function OrderLookupPage({

@@ -202,7 +202,8 @@ export function AccountPage({
       setAddrPin('');
       setAddrPhone('');
     } catch (err) {
-      setAccountError(err instanceof Error ? err.message : 'Unable to save address right now.');
+      console.error('Save address failed:', err);
+      setAccountError('Unable to save address right now. Please try again.');
     } finally {
       setSavingAddress(false);
     }
@@ -639,7 +640,8 @@ export function AccountPage({
                             try {
                               await onCancelOrder(order.id);
                             } catch (err) {
-                              setAccountError(err instanceof Error ? err.message : 'Unable to cancel this order.');
+                              console.error('Cancel order failed:', err);
+                              setAccountError("We couldn't cancel your order right now. Please try again or message us on WhatsApp.");
                             }
                           }}
                           className="text-xs uppercase tracking-[0.14em] text-red-700 hover:underline cursor-pointer"
@@ -776,8 +778,8 @@ export function AccountPage({
                 className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#C5A46D]"
               />
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="min-w-0">
                 <label htmlFor="vv-addr-city" className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                   City *
                 </label>
@@ -787,10 +789,10 @@ export function AccountPage({
                   maxLength={80}
                   value={addrCity}
                   onChange={(e) => setAddrCity(e.target.value)}
-                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#C5A46D]"
+                  className="w-full max-w-full min-w-0 box-border border border-[#111111]/20 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#C5A46D]"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label htmlFor="vv-addr-state" className="block text-[10px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
                   State *
                 </label>
@@ -799,7 +801,7 @@ export function AccountPage({
                   required
                   value={addrState}
                   onChange={(e) => setAddrState(e.target.value)}
-                  className="w-full border border-[#111111]/20 bg-white px-2 py-2 text-xs text-[#111111] focus:outline-none focus:border-[#C5A46D]"
+                  className="w-full max-w-full min-w-0 box-border border border-[#111111]/20 bg-white px-2 py-2 text-xs text-[#111111] focus:outline-none focus:border-[#C5A46D] truncate"
                 >
                   <option value="">State / UT</option>
                   {INDIAN_STATES.map((st) => (

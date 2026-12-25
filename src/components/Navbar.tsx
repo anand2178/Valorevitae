@@ -294,7 +294,7 @@ export function Navbar({
                               <p className="truncate font-editorial text-lg leading-tight text-[#111111]">
                                 {prod.name}
                               </p>
-                              <p className="text-[11px] uppercase tracking-[0.12em] text-[#6E5221]">
+                              <p className="text-xs uppercase tracking-[0.12em] text-[#6E5221]">
                                 {prod.category === 'women' ? 'Women' : 'Men'} · {prod.subcategory}
                               </p>
                             </div>

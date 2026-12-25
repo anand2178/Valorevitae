@@ -67,6 +67,7 @@ service cloud.firestore {
 
     function canOrderProductItem(item, uid) {
       return exists(/databases/$(database)/documents/products/$(item.productId)) &&
+        effectiveProductPrice(get(/databases/$(database)/documents/products/$(item.productId)).data) > 0 &&
         item.price == effectiveProductPrice(get(/databases/$(database)/documents/products/$(item.productId)).data) &&
         (
           !('memberOnly' in get(/databases/$(database)/documents/products/$(item.productId)).data) ||
@@ -77,6 +78,22 @@ service cloud.firestore {
 
     function itemLineTotal(item) {
       return item.price * item.quantity;
+    }
+
+    function membershipEligibleLineTotal(item) {
+      return (exists(/databases/$(database)/documents/products/$(item.productId)) &&
+        'membershipEligible' in get(/databases/$(database)/documents/products/$(item.productId)).data &&
+        get(/databases/$(database)/documents/products/$(item.productId)).data.membershipEligible == true)
+        ? itemLineTotal(item)
+        : 0;
+    }
+
+    function orderMembershipEligibleSum(items) {
+      return membershipEligibleLineTotal(items[0]) +
+        (items.size() >= 2 ? membershipEligibleLineTotal(items[1]) : 0) +
+        (items.size() >= 3 ? membershipEligibleLineTotal(items[2]) : 0) +
+        (items.size() >= 4 ? membershipEligibleLineTotal(items[3]) : 0) +
+        (items.size() >= 5 ? membershipEligibleLineTotal(items[4]) : 0);
     }
 
     function orderSubtotalSum(items) {
@@ -112,18 +129,32 @@ service cloud.firestore {
         (items.size() >= 5 && itemMatchesBundle(items[4], rule) ? items[4].quantity : 0);
     }
 
+    function hasSettingsDoc() {
+      return exists(/databases/$(database)/documents/settings/global);
+    }
+
+    function hasBundleRuleSetting() {
+      return hasSettingsDoc() &&
+        'bundleRule' in get(/databases/$(database)/documents/settings/global).data &&
+        get(/databases/$(database)/documents/settings/global).data.bundleRule is map;
+    }
+
     function effectiveBundleRule() {
-      return (exists(/databases/$(database)/documents/settings/global) &&
-        'bundleRule' in get(/databases/$(database)/documents/settings/global).data)
+      return hasBundleRuleSetting()
         ? get(/databases/$(database)/documents/settings/global).data.bundleRule
-        : {'enabled': true, 'categoryMatch': 'shirt', 'minQty': 2, 'discountPerItem': 200};
+        : {'enabled': false, 'categoryMatch': 'none', 'minQty': 999, 'discountPerItem': 0};
     }
 
     function isValidBundleDiscount(data) {
       return (!('bundleDiscount' in data) || data.bundleDiscount == 0) || (
+        hasBundleRuleSetting() &&
         data.bundleDiscount is number &&
         data.bundleDiscount > 0 &&
         effectiveBundleRule().enabled == true &&
+        effectiveBundleRule().discountPerItem is number &&
+        effectiveBundleRule().discountPerItem > 0 &&
+        effectiveBundleRule().minQty is int &&
+        effectiveBundleRule().minQty >= 1 &&
         bundleEligibleQty(data.items, effectiveBundleRule()) >= effectiveBundleRule().minQty &&
         data.bundleDiscount <= (
           bundleEligibleQty(data.items, effectiveBundleRule()) *
@@ -134,26 +165,26 @@ service cloud.firestore {
 
     function isValidShippingFee(data) {
       return (data.shippingFee == 0 && hasActiveMembership(data.userId)) || (
-        exists(/databases/$(database)/documents/settings/global)
+        hasSettingsDoc()
           ? (
-              (('freeShippingThreshold' in get(/databases/$(database)/documents/settings/global).data) &&
+              ('freeShippingThreshold' in get(/databases/$(database)/documents/settings/global).data &&
+                get(/databases/$(database)/documents/settings/global).data.freeShippingThreshold is number &&
+                get(/databases/$(database)/documents/settings/global).data.freeShippingThreshold > 0 &&
                 data.subtotal >= get(/databases/$(database)/documents/settings/global).data.freeShippingThreshold &&
                 data.shippingFee == 0) ||
-              ((!('freeShippingThreshold' in get(/databases/$(database)/documents/settings/global).data)) &&
-                data.subtotal >= 1999 &&
-                data.shippingFee == 0) ||
-              (data.shippingFee == get(/databases/$(database)/documents/settings/global).data.standardShippingFee &&
+              (
+                'standardShippingFee' in get(/databases/$(database)/documents/settings/global).data &&
+                get(/databases/$(database)/documents/settings/global).data.standardShippingFee is number &&
+                data.shippingFee == get(/databases/$(database)/documents/settings/global).data.standardShippingFee &&
                 (
-                  ('freeShippingThreshold' in get(/databases/$(database)/documents/settings/global).data &&
-                    data.subtotal < get(/databases/$(database)/documents/settings/global).data.freeShippingThreshold) ||
-                  (!('freeShippingThreshold' in get(/databases/$(database)/documents/settings/global).data) &&
-                    data.subtotal < 1999)
-                ))
+                  !('freeShippingThreshold' in get(/databases/$(database)/documents/settings/global).data) ||
+                  !(get(/databases/$(database)/documents/settings/global).data.freeShippingThreshold is number) ||
+                  get(/databases/$(database)/documents/settings/global).data.freeShippingThreshold <= 0 ||
+                  data.subtotal < get(/databases/$(database)/documents/settings/global).data.freeShippingThreshold
+                )
+              )
             )
-          : (
-              (data.subtotal >= 1999 && data.shippingFee == 0) ||
-              (data.subtotal < 1999 && data.shippingFee == 149)
-            )
+          : data.shippingFee == 149
       );
     }
 
@@ -167,14 +198,20 @@ service cloud.firestore {
       );
     }
 
-    function expectedNewsletterDiscount() {
-      return (exists(/databases/$(database)/documents/settings/global) &&
+    function newsletterOfferActive() {
+      return hasSettingsDoc() &&
+        'newsletterOfferEnabled' in get(/databases/$(database)/documents/settings/global).data &&
+        get(/databases/$(database)/documents/settings/global).data.newsletterOfferEnabled == true &&
         'newsletterDiscountPercent' in get(/databases/$(database)/documents/settings/global).data &&
         get(/databases/$(database)/documents/settings/global).data.newsletterDiscountPercent is number &&
         get(/databases/$(database)/documents/settings/global).data.newsletterDiscountPercent >= 1 &&
-        get(/databases/$(database)/documents/settings/global).data.newsletterDiscountPercent <= 25)
+        get(/databases/$(database)/documents/settings/global).data.newsletterDiscountPercent <= 25;
+    }
+
+    function expectedNewsletterDiscount() {
+      return newsletterOfferActive()
         ? get(/databases/$(database)/documents/settings/global).data.newsletterDiscountPercent
-        : 10;
+        : 0;
     }
 
     // Connection check document (read-only)
@@ -282,6 +319,7 @@ service cloud.firestore {
           (
             (!('singleUseGlobal' in get(/databases/$(database)/documents/coupons/$(incoming().couponCode)).data) ||
               get(/databases/$(database)/documents/coupons/$(incoming().couponCode)).data.singleUseGlobal != true) &&
+            request.auth.token.firebase.sign_in_provider != 'anonymous' &&
             redemptionId == (request.auth.uid + '_' + incoming().couponCode)
           )
         ) &&
@@ -476,6 +514,11 @@ service cloud.firestore {
         isValidId(data.couponCode) &&
         exists(/databases/$(database)/documents/coupons/$(data.couponCode)) &&
         get(/databases/$(database)/documents/coupons/$(data.couponCode)).data.active == true &&
+        (
+          ('singleUseGlobal' in get(/databases/$(database)/documents/coupons/$(data.couponCode)).data &&
+            get(/databases/$(database)/documents/coupons/$(data.couponCode)).data.singleUseGlobal == true) ||
+          request.auth.token.firebase.sign_in_provider != 'anonymous'
+        ) &&
         data.subtotal >= get(/databases/$(database)/documents/coupons/$(data.couponCode)).data.minOrderAmount &&
         data.couponDiscount > 0 &&
         data.couponDiscount <= (data.subtotal * (get(/databases/$(database)/documents/coupons/$(data.couponCode)).data.discountPercent / 100.0) + 1) &&
@@ -562,19 +605,21 @@ service cloud.firestore {
         isValidOrderCoupon(incoming(), orderId) &&
         (incoming().membershipDiscount == 0 || (
           hasActiveMembership(request.auth.uid) &&
-          incoming().membershipDiscount <= (incoming().subtotal * (
-            (exists(/databases/$(database)/documents/settings/global) &&
-              'membershipDiscountPercent' in get(/databases/$(database)/documents/settings/global).data &&
-              get(/databases/$(database)/documents/settings/global).data.membershipDiscountPercent is number)
-              ? get(/databases/$(database)/documents/settings/global).data.membershipDiscountPercent
-              : 25
-          ) / 100.0 + 1)
+          hasSettingsDoc() &&
+          'membershipDiscountPercent' in get(/databases/$(database)/documents/settings/global).data &&
+          get(/databases/$(database)/documents/settings/global).data.membershipDiscountPercent is number &&
+          get(/databases/$(database)/documents/settings/global).data.membershipDiscountPercent > 0 &&
+          get(/databases/$(database)/documents/settings/global).data.membershipDiscountPercent <= 90 &&
+          incoming().membershipDiscount <= (orderMembershipEligibleSum(incoming().items) * (
+            get(/databases/$(database)/documents/settings/global).data.membershipDiscountPercent / 100.0
+          ) + 1)
         )) &&
         isValidShippingFee(incoming()) &&
-        (incoming().paymentMethod != 'cod' ||
-          !exists(/databases/$(database)/documents/settings/global) ||
-          !('codEnabled' in get(/databases/$(database)/documents/settings/global).data) ||
-          get(/databases/$(database)/documents/settings/global).data.codEnabled == true);
+        (incoming().paymentMethod != 'cod' || (
+          hasSettingsDoc() &&
+          'codEnabled' in get(/databases/$(database)/documents/settings/global).data &&
+          get(/databases/$(database)/documents/settings/global).data.codEnabled == true
+        ));
       allow update: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming(), orderId) && (
         (isAdmin() &&
           incoming().id == existing().id &&
@@ -625,6 +670,11 @@ service cloud.firestore {
         data.paymentMethod in ['upi', 'debit_card', 'credit_card', 'netbanking', 'wallets', 'cod', 'card'] &&
         data.total is number && data.total >= 0 && data.total <= 5000000 &&
         data.items is list && data.items.size() >= 1 && data.items.size() <= 5 &&
+        isValidOrderItem(data.items[0]) &&
+        (data.items.size() < 2 || isValidOrderItem(data.items[1])) &&
+        (data.items.size() < 3 || isValidOrderItem(data.items[2])) &&
+        (data.items.size() < 4 || isValidOrderItem(data.items[3])) &&
+        (data.items.size() < 5 || isValidOrderItem(data.items[4])) &&
         (!('courierName' in data) || (data.courierName is string && data.courierName.size() <= 80)) &&
         (!('trackingNumber' in data) || (data.trackingNumber is string && data.trackingNumber.size() <= 80)) &&
         (!('estimatedDelivery' in data) || (data.estimatedDelivery is string && data.estimatedDelivery.size() <= 60)) &&
@@ -642,6 +692,7 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/orders/$(incoming().orderId)).data.userId == request.auth.uid &&
         lookupKey == (incoming().orderId.upper() + '_' + getAfter(/databases/$(database)/documents/orders/$(incoming().orderId)).data.phone) &&
         incoming().total == getAfter(/databases/$(database)/documents/orders/$(incoming().orderId)).data.total &&
+        incoming().items == getAfter(/databases/$(database)/documents/orders/$(incoming().orderId)).data.items &&
         incoming().orderStatus == 'placed' &&
         incoming().paymentStatus == 'pending';
       allow update: if isSignedIn() && isValidId(lookupKey) && isValidOrderLookup(incoming(), lookupKey) && (
@@ -705,9 +756,11 @@ service cloud.firestore {
         !('memberNumber' in incoming()) &&
         !('activatedAt' in incoming()) &&
         !('expiresAt' in incoming()) &&
-        (exists(/databases/$(database)/documents/settings/global)
-          ? incoming().pricePaid == get(/databases/$(database)/documents/settings/global).data.membershipPrice
-          : incoming().pricePaid == 499);
+        hasSettingsDoc() &&
+        'membershipPrice' in get(/databases/$(database)/documents/settings/global).data &&
+        get(/databases/$(database)/documents/settings/global).data.membershipPrice is number &&
+        get(/databases/$(database)/documents/settings/global).data.membershipPrice > 0 &&
+        incoming().pricePaid == get(/databases/$(database)/documents/settings/global).data.membershipPrice;
       allow update: if isSignedIn() && isValidId(membershipDocId) && isValidMembership(incoming(), membershipDocId) && (
         (isAdmin() &&
           incoming().id == existing().id &&
@@ -750,6 +803,7 @@ service cloud.firestore {
       allow create: if isValidId(code) && isValidCoupon(incoming(), code) && (
         isAdmin() || (
           code.matches('^FIRST10-[A-Z0-9]{6}$') &&
+          newsletterOfferActive() &&
           incoming().active == true &&
           incoming().stackableWithMembership == false &&
           incoming().singleUseGlobal == true &&
@@ -792,6 +846,7 @@ service cloud.firestore {
     match /newsletterClaims/{claimId} {
       allow get, list, delete: if isAdmin();
       allow create: if isValidId(claimId) &&
+        newsletterOfferActive() &&
         isValidNewsletterClaim(incoming(), claimId) &&
         !exists(/databases/$(database)/documents/newsletterClaims/$(claimId)) &&
         existsAfter(/databases/$(database)/documents/coupons/$(incoming().couponCode));

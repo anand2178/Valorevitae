@@ -22,73 +22,70 @@ export function clearPendingProfileName(): void {
 }
 
 export function getAuthErrorCode(err: unknown): string | undefined {
+  if (typeof err === 'string') return err.trim() || undefined;
   if (!err || typeof err !== 'object') return undefined;
   const code = (err as { code?: unknown }).code;
-  return typeof code === 'string' ? code : undefined;
+  return typeof code === 'string' ? code.trim() || undefined : undefined;
 }
 
-export function getFriendlyAuthError(err: unknown): FriendlyAuthError {
-  const code = getAuthErrorCode(err);
+export function getFriendlyAuthError(codeOrError: unknown): FriendlyAuthError {
+  const rawCode = getAuthErrorCode(codeOrError);
+  const code = rawCode ? rawCode.replace(/^auth\//, '') : undefined;
 
   switch (code) {
-    case 'auth/no-auth-event':
-    case 'auth/null-user':
+    case 'no-auth-event':
+    case 'null-user':
+    case 'popup-closed-by-user':
+    case 'cancelled-popup-request':
       return { type: 'silent' };
 
-    case 'auth/unauthorized-domain':
+    case 'unauthorized-domain':
       return {
         type: 'error',
         message:
           'Sign-in is temporarily unavailable. Please try again later or message us on WhatsApp.',
       };
 
-    case 'auth/popup-closed-by-user':
-    case 'auth/cancelled-popup-request':
-      return {
-        type: 'cancelled',
-        message: 'Sign-in was cancelled.',
-      };
-
-    case 'auth/popup-blocked':
+    case 'popup-blocked':
       return {
         type: 'error',
         message:
           'Your browser blocked the sign-in window. Please allow popups for this site and try again.',
       };
 
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
+    case 'invalid-credential':
+    case 'wrong-password':
+    case 'user-not-found':
       return {
         type: 'error',
         message: 'Incorrect email or password.',
       };
 
-    case 'auth/email-already-in-use':
+    case 'email-already-in-use':
       return {
         type: 'error',
         message: 'An account with this email already exists. Try signing in.',
       };
 
-    case 'auth/weak-password':
+    case 'weak-password':
       return {
         type: 'error',
         message: 'Password must be at least 6 characters.',
       };
 
-    case 'auth/invalid-email':
+    case 'invalid-email':
       return {
         type: 'error',
         message: 'Please enter a valid email address.',
       };
 
-    case 'auth/too-many-requests':
+    case 'too-many-requests':
       return {
         type: 'error',
         message: 'Too many attempts. Please wait a few minutes and try again.',
       };
 
-    case 'auth/network-request-failed':
+    case 'network-request-failed':
       return {
         type: 'error',
         message: 'Network problem. Please check your connection and try again.',

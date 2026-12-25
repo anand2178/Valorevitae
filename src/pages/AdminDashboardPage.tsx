@@ -74,10 +74,12 @@ interface AdminDashboardPageProps {
 
 function AdminOrderRow({
   order,
+  isUnread,
   onUpdateOrder,
   onError,
 }: {
   order: Order;
+  isUnread: boolean;
   onUpdateOrder: (order: Order, patch: Partial<Order>) => Promise<void>;
   onError: (msg: string) => void;
 }) {
@@ -108,9 +110,14 @@ function AdminOrderRow({
   };
 
   const waDigits = (order.phone || '').replace(/\D/g, '');
-  const fullWa = waDigits.length === 10 ? `91${waDigits}` : waDigits;
+  const fullWa =
+    waDigits.length === 10
+      ? `91${waDigits}`
+      : waDigits.length === 11 && waDigits.startsWith('0')
+      ? `91${waDigits.slice(1)}`
+      : waDigits;
   const confirmText = encodeURIComponent(
-    `Hello ${order.customerName}, your VALOREVITAE order ${order.id} (${formatINR(order.total)}) is currently ${order.orderStatus.toUpperCase()} / payment ${order.paymentStatus.toUpperCase()}.`
+    `Hello ${order.customerName}, regarding your VALOREVITAE order ${order.id} (${formatINR(order.total)}): status is ${order.orderStatus.toUpperCase()} / payment ${order.paymentStatus.toUpperCase()}.`
   );
   const mailSubject = encodeURIComponent(`VALOREVITAE Order Update — ${order.id}`);
   const mailBody = encodeURIComponent(
@@ -118,9 +125,16 @@ function AdminOrderRow({
   );
 
   return (
-    <tr>
+    <tr className={isUnread ? 'bg-[#C5A46D]/10' : undefined}>
       <td className="p-4 font-medium align-top">
-        <div>{order.id}</div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span>{order.id}</span>
+          {isUnread && (
+            <span className="inline-flex items-center bg-[#C5A46D] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#111111]">
+              New
+            </span>
+          )}
+        </div>
         {order.stockDeducted && (
           <div className="mt-1 text-[10px] uppercase tracking-[0.12em] text-emerald-800">
             Stock deducted
@@ -130,13 +144,13 @@ function AdminOrderRow({
       <td className="p-4 align-top">
         <div>{order.customerName}</div>
         <div className="text-xs text-[#292929]/75">{order.phone}</div>
-        <div className="mt-1.5 flex items-center gap-2 text-xs">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
           {fullWa && (
             <a
               href={`https://wa.me/${fullWa}?text=${confirmText}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[#6E5221] hover:underline"
+              className="inline-flex items-center gap-1 border border-emerald-700/30 bg-emerald-50 px-2 py-0.5 text-emerald-800 hover:bg-emerald-700 hover:text-white luxury-transition"
               aria-label={`Message ${order.customerName} on WhatsApp about order ${order.id}`}
             >
               <MessageCircle className="h-3.5 w-3.5" />
@@ -324,6 +338,28 @@ export function AdminDashboardPage({
   const [newFaqQuestion, setNewFaqQuestion] = useState('');
   const [newFaqAnswer, setNewFaqAnswer] = useState('');
 
+  // Track unread new orders (persisted locally for admin convenience)
+  const [lastSeenOrdersAt, setLastSeenOrdersAt] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem('vv_admin_last_seen_orders_at') || '';
+    } catch {
+      return '';
+    }
+  });
+
+  const markOrdersRead = () => {
+    const latest = orders.reduce(
+      (max, o) => ((o.createdAt || '') > max ? o.createdAt || '' : max),
+      new Date().toISOString()
+    );
+    setLastSeenOrdersAt(latest);
+    try {
+      window.localStorage.setItem('vv_admin_last_seen_orders_at', latest);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   if (!isAdmin) {
     return (
       <div className="mx-auto max-w-xl px-6 py-24 text-center">
@@ -346,6 +382,16 @@ export function AdminDashboardPage({
   const pendingOrdersCount = orders.filter(
     (o) => o.paymentStatus === 'pending' && o.orderStatus !== 'cancelled'
   ).length;
+  const unreadOrderIds = new Set(
+    orders
+      .filter(
+        (o) =>
+          o.orderStatus === 'placed' &&
+          (!lastSeenOrdersAt || (o.createdAt || '') > lastSeenOrdersAt)
+      )
+      .map((o) => o.id)
+  );
+  const unreadOrdersCount = unreadOrderIds.size;
   const membershipRevenue = memberships
     .filter((m) => m.paymentStatus === 'paid')
     .reduce((s, m) => s + m.pricePaid, 0);
@@ -490,22 +536,44 @@ export function AdminDashboardPage({
         </div>
       )}
 
-      {pendingOrdersCount > 0 && (
+      {(unreadOrdersCount > 0 || pendingOrdersCount > 0) && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-[#C5A46D] bg-[#111111] px-4 py-3 text-xs text-[#F6F2EA]">
           <span className="inline-flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[#6E5221] shrink-0" />
+            <Bell className="h-4 w-4 text-[#D4B77E] shrink-0" />
             <span>
-              <strong>{pendingOrdersCount}</strong> new/pending{' '}
-              {pendingOrdersCount === 1 ? 'order awaits' : 'orders await'} payment verification.
+              {unreadOrdersCount > 0 && (
+                <>
+                  <strong className="text-[#D4B77E]">{unreadOrdersCount}</strong> unread new{' '}
+                  {unreadOrdersCount === 1 ? 'order' : 'orders'}
+                  {pendingOrdersCount > 0 ? ' · ' : ''}
+                </>
+              )}
+              {pendingOrdersCount > 0 && (
+                <>
+                  <strong>{pendingOrdersCount}</strong> pending{' '}
+                  {pendingOrdersCount === 1 ? 'order awaits' : 'orders await'} payment verification.
+                </>
+              )}
             </span>
           </span>
-          <button
-            type="button"
-            onClick={() => setTab('orders')}
-            className="border border-[#C5A46D] px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-[#6E5221] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
-          >
-            Review Orders
-          </button>
+          <div className="flex items-center gap-2">
+            {unreadOrdersCount > 0 && (
+              <button
+                type="button"
+                onClick={markOrdersRead}
+                className="border border-[#F6F2EA]/30 px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-[#F6F2EA] hover:border-[#C5A46D] cursor-pointer luxury-transition"
+              >
+                Mark Read
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setTab('orders')}
+              className="border border-[#C5A46D] px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-[#D4B77E] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
+            >
+              Review Orders
+            </button>
+          </div>
         </div>
       )}
 
@@ -516,7 +584,9 @@ export function AdminDashboardPage({
           { id: 'products', label: 'Products', icon: Package },
           {
             id: 'orders',
-            label: pendingOrdersCount > 0 ? `Orders (${pendingOrdersCount})` : 'Orders',
+            label: 'Orders',
+            badge: unreadOrdersCount > 0 ? unreadOrdersCount : pendingOrdersCount > 0 ? pendingOrdersCount : 0,
+            badgeUnread: unreadOrdersCount > 0,
             icon: ShoppingBag,
           },
           { id: 'memberships', label: 'Privilege Members', icon: Crown },
@@ -548,7 +618,19 @@ export function AdminDashboardPage({
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
-              {item.label}
+              <span>{item.label}</span>
+              {'badge' in item && typeof item.badge === 'number' && item.badge > 0 && (
+                <span
+                  aria-label={item.badgeUnread ? `${item.badge} unread new orders` : `${item.badge} pending orders`}
+                  className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums ${
+                    item.badgeUnread
+                      ? 'bg-[#C5A46D] text-[#111111]'
+                      : 'bg-[#111111]/15 text-[#111111]'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
             </button>
           );
         })}
@@ -1097,37 +1179,56 @@ export function AdminDashboardPage({
 
       {/* Orders */}
       {tab === 'orders' && (
-        <div className="overflow-x-auto border border-[#111111]/15 bg-[#ECE6DA]/60">
-          <table className="w-full text-sm text-left tabular-nums">
-            <thead className="border-b border-[#111111]/15 text-[11px] uppercase tracking-[0.14em] text-[#292929]/70">
-              <tr>
-                <th className="p-4">Order ID</th>
-                <th className="p-4">Customer</th>
-                <th className="p-4">Total</th>
-                <th className="p-4">Payment</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Dispatch &amp; Tracking</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#111111]/10">
-              {orders.length === 0 ? (
+        <div className="space-y-3">
+          {unreadOrdersCount > 0 && (
+            <div className="flex items-center justify-between gap-3 text-xs text-[#292929]/80">
+              <span>
+                Showing <strong className="text-[#111111]">{unreadOrdersCount}</strong> unread new{' '}
+                {unreadOrdersCount === 1 ? 'order' : 'orders'}. Stock is deducted only when you mark an order{' '}
+                <strong>paid</strong> or <strong>confirmed</strong>.
+              </span>
+              <button
+                type="button"
+                onClick={markOrdersRead}
+                className="border border-[#111111]/25 bg-white px-3 py-1 text-[11px] uppercase tracking-[0.12em] text-[#111111] hover:border-[#111111] cursor-pointer shrink-0"
+              >
+                Mark all read
+              </button>
+            </div>
+          )}
+          <div className="overflow-x-auto border border-[#111111]/15 bg-[#ECE6DA]/60">
+            <table className="w-full text-sm text-left tabular-nums">
+              <thead className="border-b border-[#111111]/15 text-[11px] uppercase tracking-[0.14em] text-[#292929]/70">
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-[#292929]/75">
-                    No customer orders yet.
-                  </td>
+                  <th className="p-4">Order ID</th>
+                  <th className="p-4">Customer</th>
+                  <th className="p-4">Total</th>
+                  <th className="p-4">Payment</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4">Dispatch &amp; Tracking</th>
                 </tr>
-              ) : (
-                orders.map((o) => (
-                  <AdminOrderRow
-                    key={o.id}
-                    order={o}
-                    onUpdateOrder={onUpdateOrder}
-                    onError={setAdminError}
-                  />
-                ))
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[#111111]/10">
+                {orders.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-[#292929]/75">
+                      No customer orders yet.
+                    </td>
+                  </tr>
+                ) : (
+                  orders.map((o) => (
+                    <AdminOrderRow
+                      key={o.id}
+                      order={o}
+                      isUnread={unreadOrderIds.has(o.id)}
+                      onUpdateOrder={onUpdateOrder}
+                      onError={setAdminError}
+                    />
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -1233,7 +1334,7 @@ export function AdminDashboardPage({
               required
               aria-label="Coupon Code"
               maxLength={40}
-              placeholder="CODE (e.g. WELCOME10)"
+              placeholder="CODE (e.g. SAVE10)"
               value={couponCode}
               onChange={(e) => setCouponCode(e.target.value)}
               className="border border-[#111111]/20 bg-white px-3 py-2 text-sm uppercase"
@@ -1332,7 +1433,7 @@ export function AdminDashboardPage({
                         <span className="font-semibold text-[#111111]">{r.authorName}</span>
                         <span className="text-[#292929]/70">on {prodName}</span>
                         {r.verifiedBuyer && (
-                          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.1em] text-[#6E5221] bg-[#111111] px-1.5 py-0.5">
+                          <span className="inline-flex items-center gap-1 text-xs uppercase tracking-[0.1em] text-[#D4B77E] bg-[#111111] px-1.5 py-0.5">
                             <BadgeCheck className="h-3 w-3" /> Verified buyer
                           </span>
                         )}
@@ -2335,7 +2436,7 @@ export function AdminDashboardPage({
                 onClick={() =>
                   setDraftSettings({ ...draftSettings, faqItems: DEFAULT_FAQ_ITEMS })
                 }
-                className="text-[11px] uppercase tracking-[0.14em] text-[#6E5221] hover:underline cursor-pointer"
+                className="text-xs uppercase tracking-[0.14em] text-[#6E5221] hover:underline cursor-pointer"
               >
                 Reset Defaults
               </button>
@@ -2410,7 +2511,7 @@ export function AdminDashboardPage({
               ))}
             </div>
             <div className="border border-dashed border-[#111111]/25 p-3 space-y-2">
-              <p className="text-[11px] uppercase tracking-[0.14em] text-[#6E5221]">
+              <p className="text-xs uppercase tracking-[0.14em] text-[#6E5221]">
                 Add New FAQ Question
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">

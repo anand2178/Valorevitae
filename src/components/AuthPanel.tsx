@@ -145,13 +145,13 @@ export function AuthPanel({ onSuccess, initialError = null }: AuthPanelProps) {
   const currentHref = typeof window !== 'undefined' ? window.location.href : '/';
 
   const applyFriendlyAuthError = (err: unknown) => {
-    const friendly = getFriendlyAuthError(err);
+    const friendly = getFriendlyAuthError(getAuthErrorCode(err) ?? err);
     if (friendly.type === 'silent') {
       setError(null);
       setNotice(null);
     } else if (friendly.type === 'cancelled') {
       setError(null);
-      setNotice(friendly.message);
+      setNotice(null);
     } else {
       setNotice(null);
       setError(friendly.message);

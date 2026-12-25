@@ -69,8 +69,9 @@ Admin access is no longer controlled by a hardcoded email address. To grant your
 2. Build Command: `npm run build`
 3. Output Directory: `dist`
 4. Add `VITE_FIREBASE_APP_CHECK_SITE_KEY` under **Environment Variables** (Production & Preview).
-5. Add a `vercel.json` rewrite only if needed for non-prerendered SPA routes (note: static files in `dist/products/<slug>/index.html`, `robots.txt`, and `sitemap.xml` are served directly before any SPA fallback).
+5. `vercel.json` is pre-configured with permanent redirects for renamed product URLs, SPA fallback rewrites, and HTTP security headers (static files in `dist/products/<slug>/index.html`, `robots.txt`, and `sitemap.xml` are served directly before the fallback).
 6. Add `valorevitae.vercel.app` to **Firebase Console → Authentication → Settings → Authorized domains**.
+7. Checkout currently supports **UPI** (manual verification via UTR reference) and optional **Cash on Delivery (COD)** — configure your UPI ID and QR code under Admin → Site Settings.
 
 ## Policy Drafts
 

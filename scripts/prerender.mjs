@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SITE_URL = 'https://valorevitae.vercel.app';
+const OG_IMAGE_URL = `${SITE_URL}/og-preview.jpg`;
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const INDEX_HTML_PATH = path.join(DIST_DIR, 'index.html');
@@ -166,6 +167,11 @@ function main() {
     );
     pageHtml = replaceMeta(
       pageHtml,
+      /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,
+      '<meta property="og:type" content="product" />'
+    );
+    pageHtml = replaceMeta(
+      pageHtml,
       /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
       `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`
     );
@@ -182,7 +188,32 @@ function main() {
     pageHtml = replaceMeta(
       pageHtml,
       /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
-      `<meta property="og:image" content="${escapeHtml(product.image)}" />`
+      `<meta property="og:image" content="${escapeHtml(OG_IMAGE_URL)}" />`
+    );
+    pageHtml = replaceMeta(
+      pageHtml,
+      /<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image:secure_url" content="${escapeHtml(OG_IMAGE_URL)}" />`
+    );
+    pageHtml = replaceMeta(
+      pageHtml,
+      /<meta\s+property="og:image:type"\s+content="[^"]*"\s*\/?>/i,
+      '<meta property="og:image:type" content="image/jpeg" />'
+    );
+    pageHtml = replaceMeta(
+      pageHtml,
+      /<meta\s+property="og:image:width"\s+content="[^"]*"\s*\/?>/i,
+      '<meta property="og:image:width" content="1200" />'
+    );
+    pageHtml = replaceMeta(
+      pageHtml,
+      /<meta\s+property="og:image:height"\s+content="[^"]*"\s*\/?>/i,
+      '<meta property="og:image:height" content="630" />'
+    );
+    pageHtml = replaceMeta(
+      pageHtml,
+      /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image:alt" content="${escapeHtml(product.name)}" />`
     );
     pageHtml = replaceMeta(
       pageHtml,
@@ -197,7 +228,12 @@ function main() {
     pageHtml = replaceMeta(
       pageHtml,
       /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
-      `<meta name="twitter:image" content="${escapeHtml(product.image)}" />`
+      `<meta name="twitter:image" content="${escapeHtml(OG_IMAGE_URL)}" />`
+    );
+    pageHtml = replaceMeta(
+      pageHtml,
+      /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:image:alt" content="${escapeHtml(product.name)}" />`
     );
     pageHtml = pageHtml.replace(
       '</head>',

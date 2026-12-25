@@ -163,14 +163,14 @@ export const DEFAULT_FAQ_ITEMS: FaqItem[] = [
     category: 'Payment',
     question: 'Which payment methods do you accept?',
     answer:
-      'We accept UPI, Debit/Credit Card (manual verification), Net Banking, Mobile Wallets, and Cash on Delivery (COD) where enabled. Online payment orders are verified manually by our team before dispatch.',
+      'We accept direct UPI payments (Google Pay, PhonePe, Paytm, or BHIM via our UPI ID or QR code after you place your order) and Cash on Delivery (COD) where enabled. Your order is confirmed once your payment is verified.',
   },
   {
     id: 'faq-payment-2',
     category: 'Payment',
     question: 'Is my payment and personal information safe?',
     answer:
-      'Yes. We never store card numbers, CVVs, or banking passwords. Order details and account profiles are protected and accessible only to you and authorized VALOREVITAE administrators.',
+      'Yes. We do not collect or store card numbers, CVVs, or banking passwords. Order details and account profiles are protected and accessible only to you and authorized VALOREVITAE administrators.',
   },
   {
     id: 'faq-membership-1',
@@ -227,16 +227,7 @@ export const LEGACY_PRODUCT_SLUGS: Record<string, string> = {
   'phoenix-embroidered-signature-jeans': 'imperial-phoenix-signature-denim',
 };
 
-export const INITIAL_COUPONS: Coupon[] = [
-  {
-    code: 'WELCOME10',
-    discountPercent: 10,
-    minOrderAmount: 1999,
-    active: true,
-    stackableWithMembership: false,
-    createdAt: new Date().toISOString(),
-  },
-];
+export const INITIAL_COUPONS: Coupon[] = [];
 
 export const INITIAL_PRODUCTS: Product[] = [
   {
@@ -565,21 +556,21 @@ export function formatINR(amount: number): string {
 export function formatPaymentMethod(method?: string): string {
   switch (method) {
     case 'upi':
-      return 'UPI (Manual Verification)';
+      return 'UPI';
     case 'debit_card':
-      return 'Debit Card (Manual Verification)';
+      return 'Debit Card (Legacy)';
     case 'credit_card':
-      return 'Credit Card (Manual Verification)';
+      return 'Credit Card (Legacy)';
     case 'card':
-      return 'Credit / Debit Card (Manual Verification)';
+      return 'Card (Legacy)';
     case 'netbanking':
-      return 'Net Banking (Manual Verification)';
+      return 'Net Banking (Legacy)';
     case 'wallets':
-      return 'Mobile Wallets (Manual Verification)';
+      return 'Mobile Wallets (Legacy)';
     case 'cod':
       return 'Cash on Delivery (COD)';
     default:
-      return 'Manual Payment Verification';
+      return 'UPI / Manual Verification';
   }
 }
 
