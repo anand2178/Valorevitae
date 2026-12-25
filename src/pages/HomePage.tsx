@@ -18,7 +18,7 @@ import {
   SHOP_THE_LOOK_GALLERY,
 } from '../data/seed';
 import { AppRoute, Product, ProductReview, SiteSettings } from '../types';
-import { getInstagramUrl } from '../lib/socialLinks';
+import { getInstagramUrl, isSafeHttpUrl } from '../lib/socialLinks';
 
 interface HomePageProps {
   products: Product[];
@@ -128,6 +128,7 @@ export function HomePage({
   onSubscribeNewsletter,
 }: HomePageProps) {
   const [activeSlide, setActiveSlide] = useState(0);
+  const [heroVideoFailed, setHeroVideoFailed] = useState(false);
   const [showFabricDetails, setShowFabricDetails] = useState(false);
   const [email, setEmail] = useState('');
   const [subStatus, setSubStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -141,16 +142,30 @@ export function HomePage({
   const [waitlistErrorMsg, setWaitlistErrorMsg] = useState<string | null>(null);
   const [waitlistCouponCode, setWaitlistCouponCode] = useState<string | null>(null);
 
+  const rawHeroVideoUrl = (settings.heroVideoUrl || '').trim();
+  const isHeroVideoSafe =
+    Boolean(rawHeroVideoUrl) &&
+    (rawHeroVideoUrl.startsWith('/assets/') || isSafeHttpUrl(rawHeroVideoUrl));
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const showHeroVideo = isHeroVideoSafe && !heroVideoFailed && !prefersReducedMotion;
+
+  const verifiedApprovedReviews = approvedReviews.filter(
+    (rev) => (rev.status || 'approved') === 'approved' && rev.verifiedBuyer === true
+  );
+
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    setHeroVideoFailed(false);
+  }, [rawHeroVideoUrl]);
+
+  useEffect(() => {
+    if (showHeroVideo || prefersReducedMotion) return;
     const timer = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 3000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [showHeroVideo, prefersReducedMotion]);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -194,24 +209,38 @@ export function HomePage({
 
   return (
     <div className="bg-[#F6F2EA] text-[#111111]">
-      {/* 1. Full-Bleed 4-Slide HD Editorial Hero Carousel */}
+      {/* 1. Full-Bleed Editorial Hero (Optional Looping Video or 4-Slide HD Carousel) */}
       <section className="relative h-[82vh] min-h-[540px] max-h-[820px] w-full overflow-hidden bg-[#111111] text-[#F6F2EA]">
-        {HERO_SLIDES.map((slide, idx) => (
-          <img
-            key={slide.src}
-            src={slide.src}
-            alt={slide.alt}
-            width={1600}
-            height={1000}
-            loading={idx === 0 ? 'eager' : 'lazy'}
-            decoding="async"
-            fetchPriority={idx === 0 ? 'high' : 'auto'}
-            referrerPolicy="no-referrer"
-            className={`absolute inset-0 h-full w-full object-cover ${slide.position} transition-opacity duration-1000 ease-in-out ${
-              idx === activeSlide ? 'opacity-100' : 'opacity-0 pointer-events-none'
-            }`}
+        {showHeroVideo ? (
+          <video
+            src={rawHeroVideoUrl}
+            poster={HERO_SLIDES[0].src}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            onError={() => setHeroVideoFailed(true)}
+            className="absolute inset-0 h-full w-full object-cover object-[center_18%]"
           />
-        ))}
+        ) : (
+          HERO_SLIDES.map((slide, idx) => (
+            <img
+              key={slide.src}
+              src={slide.src}
+              alt={slide.alt}
+              width={1600}
+              height={1000}
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              fetchPriority={idx === 0 ? 'high' : 'auto'}
+              referrerPolicy="no-referrer"
+              className={`absolute inset-0 h-full w-full object-cover ${slide.position} transition-opacity duration-1000 ease-in-out ${
+                idx === activeSlide ? 'opacity-100' : 'opacity-0 pointer-events-none'
+              }`}
+            />
+          ))
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/25" />
 
         <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-6 pb-16 sm:pb-20 lg:px-8">
@@ -243,22 +272,24 @@ export function HomePage({
             </div>
           </div>
 
-          {/* Slide indicators */}
-          <div className="mt-10 flex items-center gap-2.5" role="tablist" aria-label="Hero slides">
-            {HERO_SLIDES.map((slide, idx) => (
-              <button
-                key={slide.src}
-                type="button"
-                role="tab"
-                aria-selected={idx === activeSlide}
-                aria-label={`Show slide ${idx + 1}`}
-                onClick={() => setActiveSlide(idx)}
-                className={`h-[2px] cursor-pointer transition-all duration-500 ${
-                  idx === activeSlide ? 'w-12 bg-[#C5A46D]' : 'w-6 bg-[#F6F2EA]/45 hover:bg-[#F6F2EA]/80'
-                }`}
-              />
-            ))}
-          </div>
+          {/* Slide indicators (hidden when hero video is active) */}
+          {!showHeroVideo && (
+            <div className="mt-10 flex items-center gap-2.5" role="tablist" aria-label="Hero slides">
+              {HERO_SLIDES.map((slide, idx) => (
+                <button
+                  key={slide.src}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === activeSlide}
+                  aria-label={`Show slide ${idx + 1}`}
+                  onClick={() => setActiveSlide(idx)}
+                  className={`h-[2px] cursor-pointer transition-all duration-500 ${
+                    idx === activeSlide ? 'w-12 bg-[#C5A46D]' : 'w-6 bg-[#F6F2EA]/45 hover:bg-[#F6F2EA]/80'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -556,7 +587,7 @@ export function HomePage({
                   disabled={waitlistStatus === 'loading'}
                   className="bg-[#111111] px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer luxury-transition"
                 >
-                  {waitlistStatus === 'loading' ? 'Saving...' : 'Notify Me'}
+                  {waitlistStatus === 'loading' ? 'Saving...' : 'Join Waitlist'}
                 </button>
               </form>
               {waitlistStatus === 'success' && (
@@ -677,19 +708,19 @@ export function HomePage({
         </div>
       </section>
 
-      {/* 8. Verified Client Reviews (renders ONLY when real approved reviews exist) */}
-      {approvedReviews.length > 0 && (
+      {/* 8. Verified Client Reviews (renders ONLY when approved verified-buyer reviews exist) */}
+      {verifiedApprovedReviews.length > 0 && (
         <section className="mx-auto max-w-7xl px-6 pb-20 lg:px-8">
           <div className="mb-8 border-b border-[#111111]/12 pb-5">
             <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
-              Verified Perspectives
+              Verified Buyers
             </p>
             <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium text-[#111111]">
-              Words From Our Clients
+              Customer Reviews
             </h2>
           </div>
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            {approvedReviews.slice(0, 3).map((rev) => {
+            {verifiedApprovedReviews.slice(0, 3).map((rev) => {
               const matchedProd = products.find((p) => p.id === rev.productId);
               return (
                 <article
@@ -783,25 +814,14 @@ export function HomePage({
       </section>
 
       {/* 10. The World of VALOREVITAE Lookbook Gallery */}
-      <section className="mx-auto max-w-7xl px-6 pb-20 lg:px-8">
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111111]/12 pb-5">
-          <div>
-            <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
-              Lookbook
-            </p>
-            <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium text-[#111111]">
-              The World of VALOREVITAE
-            </h2>
-          </div>
-          <a
-            href={getInstagramUrl(settings.instagramUrl)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#292929] hover:text-[#6E5221] luxury-transition"
-          >
-            <Instagram className="h-4 w-4" />
-            Follow on Instagram
-          </a>
+      <section className="mx-auto max-w-7xl px-6 pb-16 lg:px-8">
+        <div className="mb-8 border-b border-[#111111]/12 pb-5">
+          <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
+            Lookbook
+          </p>
+          <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-medium text-[#111111]">
+            The World of VALOREVITAE
+          </h2>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
           {SHOP_THE_LOOK_GALLERY.map((look, idx) => {
@@ -841,6 +861,35 @@ export function HomePage({
               </button>
             );
           })}
+        </div>
+
+        {/* Dedicated Instagram link block */}
+        <div className="mt-10 border border-[#111111]/12 bg-[#ECE6DA]/60 px-6 py-8 sm:px-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex items-start gap-4">
+            <div className="flex h-11 w-11 items-center justify-center border border-[#C5A46D]/60 bg-[#111111] text-[#D4B77E] shrink-0">
+              <Instagram className="h-5 w-5" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium">
+                On Instagram
+              </p>
+              <h3 className="font-editorial text-2xl sm:text-3xl font-medium text-[#111111]">
+                Follow @valorevitae.clothing
+              </h3>
+              <p className="text-xs sm:text-sm text-[#292929]/75">
+                Styling stories, tailoring close-ups, and early previews of upcoming atelier drops.
+              </p>
+            </div>
+          </div>
+          <a
+            href={getInstagramUrl(settings.instagramUrl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 bg-[#111111] px-7 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] luxury-transition shrink-0 whitespace-nowrap"
+          >
+            <Instagram className="h-4 w-4" />
+            Follow on Instagram
+          </a>
         </div>
       </section>
 

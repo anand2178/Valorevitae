@@ -192,8 +192,76 @@ export function Footer({ settings, onNavigate }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-[#F6F2EA]/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#F6F2EA]/75 text-center">
-          <p>© {new Date().getFullYear()} VALOREVITAE. All rights reserved.</p>
+        {/* Business details block (editable in Admin Settings) */}
+        <div className="mt-12 pt-8 border-t border-[#D4B77E]/25">
+          <h2 className="text-xs uppercase tracking-[0.18em] text-[#D4B77E] mb-4 font-medium">
+            Business Details
+          </h2>
+          <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4 text-xs text-[#F6F2EA]/80 leading-relaxed">
+            <div>
+              <p className="text-[#F6F2EA]/55 uppercase tracking-[0.12em] text-[10px] mb-1">
+                Registered Name &amp; Address
+              </p>
+              <p className="font-medium text-[#F6F2EA]">
+                {settings.businessName || 'VALOREVITAE'}
+              </p>
+              {settings.businessAddress && (
+                <p className="mt-0.5 whitespace-pre-line">{settings.businessAddress}</p>
+              )}
+              {settings.gstNumber && settings.gstNumber.trim() && (
+                <p className="mt-1.5 text-[#D4B77E] tabular-nums">
+                  GSTIN: {settings.gstNumber.trim()}
+                </p>
+              )}
+            </div>
+            <div>
+              <p className="text-[#F6F2EA]/55 uppercase tracking-[0.12em] text-[10px] mb-1">
+                WhatsApp
+              </p>
+              {settings.whatsappNumber ? (
+                <a
+                  href={`https://wa.me/${settings.whatsappNumber.replace(/[^\d]/g, '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#F6F2EA] hover:text-[#D4B77E] underline luxury-transition tabular-nums"
+                >
+                  {settings.whatsappNumber}
+                </a>
+              ) : (
+                <span>—</span>
+              )}
+            </div>
+            <div>
+              <p className="text-[#F6F2EA]/55 uppercase tracking-[0.12em] text-[10px] mb-1">
+                Email
+              </p>
+              {settings.businessEmail ? (
+                <a
+                  href={`mailto:${settings.businessEmail}`}
+                  className="text-[#F6F2EA] hover:text-[#D4B77E] underline luxury-transition break-all"
+                >
+                  {settings.businessEmail}
+                </a>
+              ) : (
+                <span>—</span>
+              )}
+            </div>
+            <div>
+              <p className="text-[#F6F2EA]/55 uppercase tracking-[0.12em] text-[10px] mb-1">
+                Working Hours &amp; Response Time
+              </p>
+              <p className="text-[#F6F2EA]">{settings.serviceHours}</p>
+              {settings.responseTime && (
+                <p className="mt-0.5 text-[#F6F2EA]/75">
+                  Typical reply: {settings.responseTime}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-8 pt-6 border-t border-[#F6F2EA]/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#F6F2EA]/75 text-center">
+          <p>© {new Date().getFullYear()} {settings.businessName || 'VALOREVITAE'}. All rights reserved.</p>
           <p className="tracking-[0.08em] text-[#F6F2EA]/80">
             Accepted Payments: UPI · Debit Card (Manual) · Credit Card (Manual) · Net Banking (Manual) · Wallets (Manual)
             {settings.codEnabled ? ' · COD' : ''}

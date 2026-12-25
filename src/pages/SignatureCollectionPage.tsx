@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, SlidersHorizontal } from 'lucide-react';
 import { AppRoute, Product, SiteSettings } from '../types';
 import { ProductCard } from '../components/ProductCard';
+import { ProductGridSkeleton } from '../components/ProductGridSkeleton';
 
 interface SignatureCollectionPageProps {
   products: Product[];
@@ -10,6 +11,7 @@ interface SignatureCollectionPageProps {
   isMember: boolean;
   productRatings?: Record<string, { avg: number; count: number }>;
   searchQuery: string;
+  isLoading?: boolean;
   onClearSearch: () => void;
   onToggleWishlist: (id: string) => void;
   onQuickAdd: (product: Product, size: string, color?: string) => void;
@@ -28,6 +30,7 @@ export function SignatureCollectionPage({
   isMember,
   productRatings,
   searchQuery,
+  isLoading = false,
   onClearSearch,
   onToggleWishlist,
   onQuickAdd,
@@ -64,6 +67,8 @@ export function SignatureCollectionPage({
       list = list.filter(
         (p) =>
           p.name.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.subcategory.toLowerCase().includes(q) ||
           p.description.toLowerCase().includes(q) ||
           p.colors.some((c) => c.name.toLowerCase().includes(q))
       );
@@ -211,7 +216,9 @@ export function SignatureCollectionPage({
           </>
         )}
 
-        {visibleSignatureProducts.length === 0 ? (
+        {isLoading ? (
+          <ProductGridSkeleton count={3} />
+        ) : visibleSignatureProducts.length === 0 ? (
           <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/50 px-6">
             <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium mb-2">
               {activeTab === 'mens-exclusive'

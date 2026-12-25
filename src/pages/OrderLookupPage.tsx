@@ -21,7 +21,6 @@ interface OrderLookupPageProps {
 
 const STEPS: { key: OrderLookup['orderStatus']; label: string }[] = [
   { key: 'placed', label: 'Placed' },
-  { key: 'confirmed', label: 'Confirmed' },
   { key: 'packed', label: 'Packed' },
   { key: 'shipped', label: 'Shipped' },
   { key: 'delivered', label: 'Delivered' },
@@ -94,7 +93,9 @@ export function OrderLookupPage({
   };
 
   const activeStepIdx = result
-    ? STEPS.findIndex((s) => s.key === result.orderStatus)
+    ? result.orderStatus === 'confirmed'
+      ? 0
+      : STEPS.findIndex((s) => s.key === result.orderStatus)
     : -1;
 
   return (
@@ -155,7 +156,7 @@ export function OrderLookupPage({
         <button
           type="submit"
           disabled={loading}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white px-8 py-3.5 text-xs uppercase tracking-[0.18em] text-[#111111] hover:bg-[#C5A46D] disabled:opacity-60 cursor-pointer luxury-transition"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#111111] px-8 py-3.5 text-xs uppercase tracking-[0.18em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] disabled:opacity-60 cursor-pointer luxury-transition"
         >
           <Search className="h-4 w-4" />
           {loading ? 'Checking...' : 'Find Order'}
@@ -218,7 +219,7 @@ export function OrderLookupPage({
             </div>
           </div>
 
-          {/* 5-step status timeline */}
+          {/* 4-step status timeline */}
           {result.orderStatus === 'cancelled' ? (
             <div className="flex items-center gap-3 border border-red-800/25 bg-red-50/70 px-4 py-3 text-sm text-red-900">
               <XCircle className="h-5 w-5 shrink-0" />
@@ -226,10 +227,15 @@ export function OrderLookupPage({
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/75">
-                Order Progress
-              </p>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs uppercase tracking-[0.16em] text-[#292929]/75">
+                  Order Progress
+                </p>
+                <span className="text-xs font-medium uppercase tracking-[0.12em] text-[#6E5221]">
+                  Current: {result.orderStatus === 'confirmed' ? 'Placed · Confirmed' : result.orderStatus}
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
                 {STEPS.map((step, idx) => {
                   const done = activeStepIdx >= idx;
                   const current = activeStepIdx === idx;
@@ -310,6 +316,8 @@ export function OrderLookupPage({
                     alt={item.name}
                     width={56}
                     height={72}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="h-18 w-14 object-cover object-top bg-[#111111] shrink-0"
                   />

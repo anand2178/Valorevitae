@@ -84,6 +84,8 @@ export function WomenComingSoonPage({
               <img
                 src={BRAND_LOGO_URL}
                 alt="VALOREVITAE Official Crest"
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="h-12 w-auto object-contain"
               />

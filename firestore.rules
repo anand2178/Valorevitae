@@ -349,7 +349,8 @@ service cloud.firestore {
     function isValidSettings(data) {
       return data.keys().hasAll(['announcementText', 'standardShippingFee', 'membershipPrice', 'membershipDiscountPercent']) &&
         data.keys().hasOnly([
-          'whatsappNumber', 'supportPhone', 'businessEmail', 'instagramUrl', 'serviceHours',
+          'whatsappNumber', 'supportPhone', 'businessEmail', 'businessName', 'businessAddress',
+          'responseTime', 'gstNumber', 'instagramUrl', 'heroVideoUrl', 'faqItems', 'serviceHours',
           'announcementText', 'heroHeadline', 'heroSubheadline', 'standardShippingFee',
           'freeShippingThreshold', 'exchangeDays', 'deliveryDaysRange', 'pinDeliveryTable',
           'bundleRule', 'sizeCharts', 'newsletterDiscountPercent', 'newsletterOfferEnabled',
@@ -360,7 +361,13 @@ service cloud.firestore {
         (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 40)) &&
         (!('supportPhone' in data) || (data.supportPhone is string && data.supportPhone.size() <= 40)) &&
         (!('businessEmail' in data) || (data.businessEmail is string && data.businessEmail.size() <= 200)) &&
+        (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 120)) &&
+        (!('businessAddress' in data) || (data.businessAddress is string && data.businessAddress.size() <= 300)) &&
+        (!('responseTime' in data) || (data.responseTime is string && data.responseTime.size() <= 100)) &&
+        (!('gstNumber' in data) || (data.gstNumber is string && data.gstNumber.size() <= 30)) &&
         (!('instagramUrl' in data) || (data.instagramUrl is string && data.instagramUrl.size() <= 300 && (data.instagramUrl == '' || data.instagramUrl.matches('^https?://.*')))) &&
+        (!('heroVideoUrl' in data) || (data.heroVideoUrl is string && data.heroVideoUrl.size() <= 500 && (data.heroVideoUrl == '' || data.heroVideoUrl.matches('^https?://.*') || data.heroVideoUrl.matches('^/assets/.*')))) &&
+        (!('faqItems' in data) || (data.faqItems is list && data.faqItems.size() <= 30 && (data.faqItems.size() == 0 || data.faqItems[0] is map))) &&
         (!('serviceHours' in data) || (data.serviceHours is string && data.serviceHours.size() <= 160)) &&
         data.announcementText is string && data.announcementText.size() >= 1 && data.announcementText.size() <= 240 &&
         (!('heroHeadline' in data) || (data.heroHeadline is string && data.heroHeadline.size() <= 160)) &&

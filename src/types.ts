@@ -289,7 +289,25 @@ export interface ContactInquiry {
   createdAt: string;
 }
 
+export type FaqCategory =
+  | 'Sizing'
+  | 'Delivery'
+  | 'Returns & Exchange'
+  | 'Payment'
+  | 'Membership';
+
+export interface FaqItem {
+  id: string;
+  category: FaqCategory;
+  question: string;
+  answer: string;
+}
+
 export interface SiteSettings {
+  businessName: string;
+  businessAddress: string;
+  responseTime: string;
+  gstNumber?: string;
   whatsappNumber: string;
   supportPhone: string;
   businessEmail: string;
@@ -298,6 +316,7 @@ export interface SiteSettings {
   announcementText: string;
   heroHeadline: string;
   heroSubheadline: string;
+  heroVideoUrl?: string;
   standardShippingFee: number;
   freeShippingThreshold: number;
   exchangeDays: number;
@@ -305,6 +324,7 @@ export interface SiteSettings {
   pinDeliveryTable: PinDeliveryRule[];
   bundleRule: BundleRule;
   sizeCharts: Record<SizeChartKey, SizeChartConfig>;
+  faqItems?: FaqItem[];
   newsletterDiscountPercent: number;
   newsletterOfferEnabled: boolean;
   codEnabled: boolean;
@@ -339,4 +359,5 @@ export type AppRoute =
   | 'returns'
   | 'privacy'
   | 'terms'
-  | 'admin';
+  | 'admin'
+  | 'not-found';

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Crown, Minus, Plus, Tag, Trash2, Truck, X } from 'lucide-react';
+import { Crown, Minus, Plus, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
 import { formatINR, MAX_ORDER_DISTINCT_ITEMS } from '../data/seed';
 import { calculateCartTotals } from '../lib/commerce';
 import { CartItem, Coupon, Product, SiteSettings } from '../types';
@@ -20,6 +20,7 @@ interface CartDrawerProps {
   onClearCoupon: () => void;
   onProceedCheckout: () => void;
   onOpenMembership: () => void;
+  onBrowseCollection?: () => void;
 }
 
 export function CartDrawer({
@@ -38,6 +39,7 @@ export function CartDrawer({
   onClearCoupon,
   onProceedCheckout,
   onOpenMembership,
+  onBrowseCollection,
 }: CartDrawerProps) {
   const [couponInput, setCouponInput] = useState('');
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
@@ -94,7 +96,7 @@ export function CartDrawer({
       }}
       className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[2px]"
     >
-      <div className="flex h-full w-full max-w-md flex-col bg-[#F6F2EA] text-[#111111] shadow-2xl border-l border-[#111111]/12">
+      <div className="flex h-full w-full max-w-md flex-col bg-[#F6F2EA] text-[#111111] shadow-2xl border-l border-[#111111]/12 animate-vv-slide-in">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#111111]/12 px-6 py-5">
           <div>
@@ -118,13 +120,28 @@ export function CartDrawer({
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {items.length === 0 ? (
-            <div className="py-16 text-center">
-              <p className="font-editorial text-2xl text-[#111111]/85 mb-2">
-                Your bag is currently empty
-              </p>
-              <p className="text-sm text-[#292929]/70">
-                Explore the signature collection to curate your wardrobe.
-              </p>
+            <div className="flex h-full min-h-[320px] flex-col items-center justify-center py-12 text-center space-y-4">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#C5A46D]/45 bg-[#ECE6DA]">
+                <ShoppingBag className="h-6 w-6 text-[#6E5221]" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="font-editorial text-3xl text-[#111111]">
+                  Your bag is waiting
+                </p>
+                <p className="text-sm text-[#292929]/75 max-w-xs mx-auto leading-relaxed">
+                  Nothing in here yet — explore our tailored shirts and Signature Collection pieces to find your next staple.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onBrowseCollection?.();
+                }}
+                className="mt-2 bg-[#111111] px-8 py-3 text-xs uppercase tracking-[0.2em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
+              >
+                Explore Collection
+              </button>
             </div>
           ) : (
             <>
@@ -202,6 +219,8 @@ export function CartDrawer({
                     <img
                       src={item.image}
                       alt={item.name}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="h-24 w-18 object-cover object-top bg-[#ECE6DA] shrink-0"
                     />

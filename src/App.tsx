@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
+  DEFAULT_FAQ_ITEMS,
   DEFAULT_SETTINGS,
-  formatMembershipDuration,
   generateSafeId,
   getDaysInMonth,
   INITIAL_COUPONS,
@@ -106,16 +106,26 @@ const SignatureCollectionPage = lazy(() =>
 const OrderLookupPage = lazy(() =>
   import('./pages/OrderLookupPage').then((m) => ({ default: m.OrderLookupPage }))
 );
+const FaqPage = lazy(() =>
+  import('./pages/FaqPage').then((m) => ({ default: m.FaqPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
+import { ProductGridSkeleton } from './components/ProductGridSkeleton';
 
 function RouteLoadingFallback() {
   return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 py-24 text-center">
-      <p className="text-xs uppercase tracking-[0.26em] text-[#6E5221] font-medium">
-        VALOREVITAE
-      </p>
-      <div className="mt-4 h-[1px] w-24 bg-[#111111]/15 overflow-hidden">
-        <div className="h-full w-1/2 bg-[#C5A46D] animate-pulse" />
+    <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8 space-y-8">
+      <div className="space-y-3 text-center">
+        <p className="text-xs uppercase tracking-[0.26em] text-[#6E5221] font-medium">
+          VALOREVITAE
+        </p>
+        <div className="mx-auto h-[1px] w-24 bg-[#111111]/15 overflow-hidden">
+          <div className="h-full w-1/2 bg-[#C5A46D] animate-pulse" />
+        </div>
       </div>
+      <ProductGridSkeleton count={3} />
     </div>
   );
 }
@@ -196,16 +206,31 @@ export default function App() {
       if (window.location.hash.startsWith('#membership-verify')) {
         return 'membership-verify';
       }
-      const path = window.location.pathname.replace(/\/+$/, '');
-      if (path.startsWith('/products/')) {
-        return 'product';
-      }
-      if (path === '/about') {
-        return 'about';
-      }
-      if (path === '/track-order') {
-        return 'track-order';
-      }
+      const path = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (path === '/') return 'home';
+      if (path.startsWith('/products/')) return 'product';
+      const exactRoutes: Record<string, AppRoute> = {
+        '/shop': 'shop',
+        '/men': 'men',
+        '/women': 'women-exclusive',
+        '/new-arrivals': 'new-arrivals',
+        '/collections': 'collections',
+        '/membership': 'membership',
+        '/checkout': 'checkout',
+        '/track': 'track-order',
+        '/track-order': 'track-order',
+        '/account': 'account',
+        '/wishlist': 'wishlist',
+        '/about': 'about',
+        '/contact': 'contact',
+        '/faq': 'faq',
+        '/shipping': 'shipping',
+        '/returns': 'returns',
+        '/privacy': 'privacy',
+        '/terms': 'terms',
+        '/admin': 'admin',
+      };
+      return exactRoutes[path] || 'not-found';
     }
     return 'home';
   });
@@ -502,6 +527,30 @@ export default function App() {
               typeof remote.newsletterOfferEnabled === 'boolean'
                 ? remote.newsletterOfferEnabled
                 : DEFAULT_SETTINGS.newsletterOfferEnabled,
+            businessName:
+              typeof remote.businessName === 'string' && remote.businessName.trim()
+                ? remote.businessName
+                : DEFAULT_SETTINGS.businessName,
+            businessAddress:
+              typeof remote.businessAddress === 'string'
+                ? remote.businessAddress
+                : DEFAULT_SETTINGS.businessAddress,
+            responseTime:
+              typeof remote.responseTime === 'string' && remote.responseTime.trim()
+                ? remote.responseTime
+                : DEFAULT_SETTINGS.responseTime,
+            gstNumber:
+              typeof remote.gstNumber === 'string'
+                ? remote.gstNumber
+                : DEFAULT_SETTINGS.gstNumber,
+            heroVideoUrl:
+              typeof remote.heroVideoUrl === 'string'
+                ? remote.heroVideoUrl
+                : DEFAULT_SETTINGS.heroVideoUrl,
+            faqItems:
+              Array.isArray(remote.faqItems) && remote.faqItems.length > 0
+                ? remote.faqItems
+                : DEFAULT_FAQ_ITEMS,
           });
         }
       } else {
@@ -625,6 +674,7 @@ export default function App() {
         privacy: 'Privacy Policy — VALOREVITAE',
         terms: 'Terms & Conditions — VALOREVITAE',
         admin: 'Admin Dashboard — VALOREVITAE',
+        'not-found': 'Page Not Found — VALOREVITAE',
       };
       document.title = routeTitles[route] || 'VALOREVITAE — Luxury Menswear & Womenswear';
     }
@@ -949,14 +999,31 @@ export default function App() {
   const navigate = (nextRoute: AppRoute) => {
     setRoute(nextRoute);
     if (typeof window !== 'undefined') {
-      if (nextRoute === 'about') {
-        window.history.pushState(null, '', '/about');
-      } else if (nextRoute === 'track-order') {
-        window.history.pushState(null, '', '/track-order');
-      } else if (nextRoute !== 'product') {
-        const path = window.location.pathname;
-        if (path.startsWith('/products/') || path === '/about' || path === '/track-order') {
-          window.history.pushState(null, '', '/');
+      const routePaths: Partial<Record<AppRoute, string>> = {
+        home: '/',
+        shop: '/shop',
+        men: '/men',
+        'women-exclusive': '/women',
+        'new-arrivals': '/new-arrivals',
+        collections: '/collections',
+        membership: '/membership',
+        checkout: '/checkout',
+        'track-order': '/track',
+        account: '/account',
+        wishlist: '/wishlist',
+        about: '/about',
+        contact: '/contact',
+        faq: '/faq',
+        shipping: '/shipping',
+        returns: '/returns',
+        privacy: '/privacy',
+        terms: '/terms',
+        admin: '/admin',
+      };
+      if (nextRoute !== 'product' && nextRoute !== 'membership-verify' && nextRoute !== 'not-found') {
+        const targetPath = routePaths[nextRoute] || '/';
+        if (window.location.pathname !== targetPath) {
+          window.history.pushState(null, '', targetPath);
         }
       }
     }
@@ -970,11 +1037,9 @@ export default function App() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPopState = () => {
-      const path = window.location.pathname.replace(/\/+$/, '');
-      if (path === '/about') {
-        setRoute('about');
-      } else if (path === '/track-order') {
-        setRoute('track-order');
+      const path = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (path === '/') {
+        setRoute('home');
       } else if (path.startsWith('/products/')) {
         const rawSlug = path.replace(/^\/products\//, '');
         const slug = LEGACY_PRODUCT_SLUGS[rawSlug] || rawSlug;
@@ -982,7 +1047,28 @@ export default function App() {
         if (found) setSelectedProduct(found);
         setRoute('product');
       } else {
-        setRoute('home');
+        const exactRoutes: Record<string, AppRoute> = {
+          '/shop': 'shop',
+          '/men': 'men',
+          '/women': 'women-exclusive',
+          '/new-arrivals': 'new-arrivals',
+          '/collections': 'collections',
+          '/membership': 'membership',
+          '/checkout': 'checkout',
+          '/track': 'track-order',
+          '/track-order': 'track-order',
+          '/account': 'account',
+          '/wishlist': 'wishlist',
+          '/about': 'about',
+          '/contact': 'contact',
+          '/faq': 'faq',
+          '/shipping': 'shipping',
+          '/returns': 'returns',
+          '/privacy': 'privacy',
+          '/terms': 'terms',
+          '/admin': 'admin',
+        };
+        setRoute(exactRoutes[path] || 'not-found');
       }
     };
     window.addEventListener('popstate', onPopState);
@@ -2367,6 +2453,7 @@ export default function App() {
       <Navbar
         currentRoute={route}
         settings={settings}
+        products={products}
         cartCount={cartCount}
         wishlistCount={wishlist.length}
         isAdmin={isAdmin}
@@ -2376,6 +2463,7 @@ export default function App() {
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onSearchSubmit={() => navigate('shop')}
+        onViewProduct={handleViewProduct}
         onNavigate={navigate}
         onOpenCart={() => setCartOpen(true)}
       />
@@ -2388,7 +2476,9 @@ export default function App() {
             wishlist={wishlist}
             isMember={isMember}
             productRatings={productRatings}
-            approvedReviews={reviews.filter((r) => (r.status || 'approved') === 'approved')}
+            approvedReviews={reviews.filter(
+              (r) => (r.status || 'approved') === 'approved' && r.verifiedBuyer === true
+            )}
             onToggleWishlist={handleToggleWishlist}
             onQuickAdd={handleQuickAdd}
             onViewProduct={handleViewProduct}
@@ -2663,24 +2753,11 @@ export default function App() {
         )}
 
         {route === 'faq' && (
-          <PolicyPage
-            kicker="Client Care"
-            title="Frequently Asked Questions"
-            items={[
-              {
-                heading: 'How does the VALOREVITAE Privilege Membership work?',
-                body: `For ₹${settings.membershipPrice} per ${formatMembershipDuration(settings.membershipDurationMonths)}, active members receive a flat ${settings.membershipDiscountPercent}% discount on eligible pieces, free home delivery, early collection access, and opt-in WhatsApp launch announcements.`,
-              },
-              {
-                heading: 'When does my membership activate?',
-                body: `Memberships never activate solely on form submission. Your membership becomes active for ${formatMembershipDuration(settings.membershipDurationMonths)} only after verified payment confirmation.`,
-              },
-              {
-                heading: 'How long does shipping take?',
-                body: 'Orders are dispatched within 1–2 business days and delivered within 4–6 business days across India.',
-              },
-            ]}
-          />
+          <FaqPage settings={settings} onNavigate={navigate} />
+        )}
+
+        {route === 'not-found' && (
+          <NotFoundPage onNavigate={navigate} />
         )}
 
         {route === 'shipping' && (
@@ -2846,6 +2923,7 @@ export default function App() {
         settings={settings}
         onNavigateContact={() => navigate('contact')}
         hidden={route === 'checkout'}
+        liftOnMobile={route === 'product'}
       />
 
       {cartOpen && (
@@ -2859,6 +2937,7 @@ export default function App() {
         settings={settings}
         appliedCoupon={appliedCoupon}
         onClose={() => setCartOpen(false)}
+        onBrowseCollection={() => navigate('shop')}
         onUpdateQty={(idx, delta) => {
           const item = cart[idx];
           if (!item) return;

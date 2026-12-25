@@ -11,12 +11,14 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { AppRoute, SiteSettings } from '../types';
+import { AppRoute, Product, SiteSettings } from '../types';
+import { formatINR } from '../data/seed';
 import { BrandMark } from './BrandMark';
 
 interface NavbarProps {
   currentRoute: AppRoute;
   settings: SiteSettings;
+  products?: Product[];
   cartCount: number;
   wishlistCount: number;
   isAdmin: boolean;
@@ -27,12 +29,14 @@ interface NavbarProps {
   onSearchChange: (q: string) => void;
   onSearchSubmit: () => void;
   onNavigate: (route: AppRoute) => void;
+  onViewProduct?: (product: Product) => void;
   onOpenCart: () => void;
 }
 
 export function Navbar({
   currentRoute,
   settings,
+  products = [],
   cartCount,
   wishlistCount,
   isAdmin,
@@ -43,6 +47,7 @@ export function Navbar({
   onSearchChange,
   onSearchSubmit,
   onNavigate,
+  onViewProduct,
   onOpenCart,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -52,10 +57,25 @@ export function Navbar({
     { label: 'Men', route: 'men' },
     { label: 'Women', route: 'women-exclusive' },
     { label: 'New Arrivals', route: 'new-arrivals' },
-    { label: 'Signature Collection', route: 'collections' },
+    { label: 'Signature', route: 'collections' },
     { label: 'Our Story', route: 'about' },
+    { label: 'Track Order', route: 'track-order' },
     { label: 'Contact', route: 'contact' },
   ];
+
+  const liveSearchMatches = searchQuery.trim()
+    ? products
+        .filter((p) => {
+          const q = searchQuery.toLowerCase();
+          return (
+            p.name.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q) ||
+            p.subcategory.toLowerCase().includes(q) ||
+            p.colors.some((c) => c.name.toLowerCase().includes(q))
+          );
+        })
+        .slice(0, 5)
+    : [];
 
   const handleNav = (route: AppRoute) => {
     setMobileOpen(false);
@@ -99,14 +119,14 @@ export function Navbar({
           </div>
 
           {/* Center: Clean single-line navigation */}
-          <nav className="hidden lg:flex items-center gap-5 xl:gap-7">
+          <nav className="hidden lg:flex items-center gap-3.5 xl:gap-6">
             {navLinks.map((link) => {
               const active = currentRoute === link.route;
               return (
                 <button
                   key={link.route}
                   onClick={() => handleNav(link.route)}
-                  className={`whitespace-nowrap shrink-0 text-[12px] uppercase tracking-[0.16em] cursor-pointer luxury-transition pb-0.5 ${
+                  className={`whitespace-nowrap shrink-0 text-[11px] xl:text-[12px] uppercase tracking-[0.14em] cursor-pointer luxury-transition pb-0.5 ${
                     active
                       ? 'text-[#111111] border-b border-[#111111] font-medium'
                       : 'text-[#292929]/80 hover:text-[#111111]'
@@ -202,42 +222,93 @@ export function Navbar({
           </div>
         </div>
 
-        {/* Inline search bar */}
+        {/* Inline search bar with live name & category matches */}
         {searchOpen && (
           <div className="border-t border-[#111111]/10 bg-[#F6F2EA] px-4 py-3">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSearchOpen(false);
-                onSearchSubmit();
-              }}
-              className="mx-auto flex max-w-2xl items-center gap-3"
-            >
-              <Search className="h-4 w-4 text-[#292929]/75 shrink-0" />
-              <input
-                type="text"
-                autoFocus
-                aria-label="Search collection"
-                value={searchQuery}
-                onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search shirts, linen, heritage plaid..."
-                className="flex-1 bg-transparent py-1.5 text-sm text-[#111111] placeholder:text-[#292929]/75 focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer"
+            <div className="mx-auto max-w-2xl space-y-2">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setSearchOpen(false);
+                  onSearchSubmit();
+                }}
+                className="flex items-center gap-3"
               >
-                Search
-              </button>
-              <button
-                type="button"
-                onClick={() => setSearchOpen(false)}
-                aria-label="Close search"
-                className="p-1 text-[#292929]/75 hover:text-[#111111] cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </form>
+                <Search className="h-4 w-4 text-[#292929]/75 shrink-0" />
+                <input
+                  type="text"
+                  autoFocus
+                  aria-label="Search products by name or category"
+                  value={searchQuery}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                  placeholder="Search by name or category (e.g. shirt, denim, men, women)..."
+                  className="flex-1 bg-transparent py-1.5 text-sm text-[#111111] placeholder:text-[#292929]/65 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="text-xs uppercase tracking-[0.16em] text-[#111111] hover:text-[#7A5E2C] cursor-pointer shrink-0"
+                >
+                  Search
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(false)}
+                  aria-label="Close search"
+                  className="p-1 text-[#292929]/75 hover:text-[#111111] cursor-pointer shrink-0"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </form>
+
+              {searchQuery.trim() && (
+                <div className="border-t border-[#111111]/10 pt-2">
+                  {liveSearchMatches.length === 0 ? (
+                    <p className="py-2 text-xs text-[#292929]/70">
+                      No matching pieces for &ldquo;{searchQuery}&rdquo;. Try searching by name or category (Men, Women, Shirts, Signature).
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-[#111111]/8">
+                      {liveSearchMatches.map((prod) => (
+                        <li key={prod.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchOpen(false);
+                              if (onViewProduct) {
+                                onViewProduct(prod);
+                              } else {
+                                onSearchSubmit();
+                              }
+                            }}
+                            className="flex w-full items-center gap-3 py-2 text-left hover:bg-[#ECE6DA]/65 px-2 cursor-pointer luxury-transition"
+                          >
+                            <img
+                              src={prod.images[0]}
+                              alt={prod.name}
+                              loading="lazy"
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              className="h-12 w-9 object-cover object-top bg-[#ECE6DA] shrink-0"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-editorial text-lg leading-tight text-[#111111]">
+                                {prod.name}
+                              </p>
+                              <p className="text-[11px] uppercase tracking-[0.12em] text-[#6E5221]">
+                                {prod.category === 'women' ? 'Women' : 'Men'} · {prod.subcategory}
+                              </p>
+                            </div>
+                            <span className="text-xs font-medium text-[#111111] tabular-nums shrink-0">
+                              {formatINR(prod.discountPrice && prod.discountPrice < prod.price ? prod.discountPrice : prod.price)}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

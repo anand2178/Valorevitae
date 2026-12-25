@@ -1,4 +1,4 @@
-import { Coupon, Product, SiteSettings } from '../types';
+import { Coupon, FaqItem, Product, SiteSettings } from '../types';
 
 export const BRAND_LOGO_URL = '/assets/optimized/brand_logo_192.webp';
 
@@ -108,7 +108,91 @@ export const DEFAULT_BUNDLE_RULE: SiteSettings['bundleRule'] = {
   label: '2 or more shirts: ₹200 off each',
 };
 
+export const DEFAULT_FAQ_ITEMS: FaqItem[] = [
+  {
+    id: 'faq-sizing-1',
+    category: 'Sizing',
+    question: 'How do I choose the right size?',
+    answer:
+      'Use the Size Guide on every product page to compare garment measurements (in inches or cm) against a shirt, trouser, or denim piece you already wear well. If you are between sizes, we recommend sizing up for a relaxed tailored drape.',
+  },
+  {
+    id: 'faq-sizing-2',
+    category: 'Sizing',
+    question: 'Can I get personal sizing advice before ordering?',
+    answer:
+      'Yes. Message us directly on WhatsApp with your height, weight, and preferred fit, and our team will recommend the best size before you place your order.',
+  },
+  {
+    id: 'faq-delivery-1',
+    category: 'Delivery',
+    question: 'How long does delivery take across India?',
+    answer:
+      'Orders are packed and dispatched within 1–2 business days and typically arrive within 4–6 business days depending on your PIN code. You can check an estimate on every product page.',
+  },
+  {
+    id: 'faq-delivery-2',
+    category: 'Delivery',
+    question: 'How can I track my order?',
+    answer:
+      'Visit the Track Order page in the header or footer and enter your Order ID together with the 10-digit mobile number used at checkout to see live progress steps, courier name, and AWB tracking number.',
+  },
+  {
+    id: 'faq-delivery-3',
+    category: 'Delivery',
+    question: 'When is shipping free?',
+    answer:
+      'Standard delivery is complimentary on all orders above ₹1,999, and on every eligible order placed under an active VALOREVITAE Privilege Club membership.',
+  },
+  {
+    id: 'faq-returns-1',
+    category: 'Returns & Exchange',
+    question: 'What is your return and size exchange policy?',
+    answer:
+      'We offer easy 7-day size exchanges and returns on unworn, unwashed garments with all original tags and woven crests intact. Notify us within 48 hours with photos if an item arrives damaged or incorrect.',
+  },
+  {
+    id: 'faq-returns-2',
+    category: 'Returns & Exchange',
+    question: 'How do I start an exchange or return?',
+    answer:
+      'Send your Order ID and preferred replacement size to our team via WhatsApp or email. Once verified, we will share pickup or return dispatch instructions.',
+  },
+  {
+    id: 'faq-payment-1',
+    category: 'Payment',
+    question: 'Which payment methods do you accept?',
+    answer:
+      'We accept UPI, Debit/Credit Card (manual verification), Net Banking, Mobile Wallets, and Cash on Delivery (COD) where enabled. Online payment orders are verified manually by our team before dispatch.',
+  },
+  {
+    id: 'faq-payment-2',
+    category: 'Payment',
+    question: 'Is my payment and personal information safe?',
+    answer:
+      'Yes. We never store card numbers, CVVs, or banking passwords. Order details and account profiles are protected and accessible only to you and authorized VALOREVITAE administrators.',
+  },
+  {
+    id: 'faq-membership-1',
+    category: 'Membership',
+    question: 'How does the VALOREVITAE Privilege Membership work?',
+    answer:
+      'Active Privilege Club members receive a flat discount on eligible pieces, complimentary home delivery with no minimum spend, early access to new drops, and opt-in WhatsApp launch announcements for the full membership duration.',
+  },
+  {
+    id: 'faq-membership-2',
+    category: 'Membership',
+    question: 'When does my Privilege Membership activate?',
+    answer:
+      'Membership requests never activate on form submission alone. Your digital card and benefits activate only after our team verifies your payment confirmation.',
+  },
+];
+
 export const DEFAULT_SETTINGS: SiteSettings = {
+  businessName: 'VALOREVITAE',
+  businessAddress: 'Gujarat, India (Full dispatch address updated in Admin Settings)',
+  responseTime: 'Within 2–4 hours during working hours',
+  gstNumber: '',
   whatsappNumber: '+919429191715',
   supportPhone: '+919427801715',
   businessEmail: 'valorevitae@gmail.com',
@@ -117,6 +201,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   announcementText: 'VALOREVITAE — Luxury Menswear & Womenswear · Free Delivery Above ₹1,999',
   heroHeadline: 'Style That Speaks Before You Do.',
   heroSubheadline: 'Tailored cotton-linen silhouettes and limited-release atelier pieces crafted for quiet distinction.',
+  heroVideoUrl: '',
   standardShippingFee: 149,
   freeShippingThreshold: 1999,
   exchangeDays: 7,
@@ -124,6 +209,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   pinDeliveryTable: DEFAULT_PIN_DELIVERY_TABLE,
   bundleRule: DEFAULT_BUNDLE_RULE,
   sizeCharts: DEFAULT_SIZE_CHARTS,
+  faqItems: DEFAULT_FAQ_ITEMS,
   newsletterDiscountPercent: 10,
   newsletterOfferEnabled: true,
   codEnabled: true,

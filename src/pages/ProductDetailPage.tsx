@@ -91,6 +91,7 @@ export function ProductDetailPage({
   onSubscribeRestock,
 }: ProductDetailPageProps) {
   const [activeImage, setActiveImage] = useState(0);
+  const [mainImgLoaded, setMainImgLoaded] = useState(false);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [fullscreenZoom, setFullscreenZoom] = useState(false);
   const [reviewLightboxUrl, setReviewLightboxUrl] = useState<string | null>(null);
@@ -322,6 +323,12 @@ export function ProductDetailPage({
       ? Array.from(new Set([...baseGallery, ...product.detailImages]))
       : baseGallery;
   const safeActiveImage = activeGallery[activeImage] ? activeImage : 0;
+  const activeMainImgUrl =
+    activeGallery[safeActiveImage] || activeGallery[0] || product.images[0];
+
+  useEffect(() => {
+    setMainImgLoaded(false);
+  }, [product.id, selectedColor, activeMainImgUrl]);
 
   const getFullScreenSrc = (url: string): string => {
     if (!url || hdFailedSrcs[url]) return url;
@@ -408,7 +415,7 @@ export function ProductDetailPage({
   const isRealUser = Boolean(user && !user.isAnonymous);
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
+    <div className="mx-auto max-w-7xl px-6 py-8 pb-28 md:pb-12 lg:px-8">
       <button
         onClick={onBack}
         className="mb-8 inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#292929]/75 hover:text-[#111111] cursor-pointer"
@@ -453,19 +460,29 @@ export function ProductDetailPage({
 
             {/* Main stage */}
             <div className="relative flex-1 aspect-[3/4] overflow-hidden bg-[#111111] group">
+              {!mainImgLoaded && (
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-[#ECE6DA] animate-pulse"
+                />
+              )}
               <img
-                src={activeGallery[safeActiveImage] || activeGallery[0] || product.images[0]}
+                src={activeMainImgUrl}
                 alt={`${product.name} — ${selectedColor}`}
                 width={720}
                 height={960}
                 decoding="async"
                 fetchPriority="high"
                 referrerPolicy="no-referrer"
+                onLoad={() => setMainImgLoaded(true)}
+                onError={() => setMainImgLoaded(true)}
                 onClick={() => {
                   setFullscreenZoom(false);
                   setFullscreenOpen(true);
                 }}
-                className="h-full w-full object-cover object-top transition-transform duration-500 cursor-zoom-in group-hover:scale-[1.02]"
+                className={`h-full w-full object-cover object-top transition-all duration-500 cursor-zoom-in group-hover:scale-[1.02] ${
+                  mainImgLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
               />
               <button
                 type="button"
@@ -1266,6 +1283,8 @@ export function ProductDetailPage({
                             <img
                               src={photoUrl}
                               alt={`${rev.authorName} review photo ${pIdx + 1}`}
+                              loading="lazy"
+                              decoding="async"
                               className="h-full w-full object-cover"
                             />
                           </button>
@@ -1280,14 +1299,14 @@ export function ProductDetailPage({
         </div>
       </section>
 
-      {/* Complete the Look (up to 3 related products with quick Add button) */}
+      {/* You May Also Like (up to 3 related products with quick Add button) */}
       {relatedProducts.length > 0 && (
         <section className="mt-24 border-t border-[#111111]/12 pt-14">
           <p className="text-[11px] uppercase tracking-[0.22em] text-[#6E5221]">
             Curated Pairing
           </p>
           <h2 className="mt-1 font-editorial text-3xl font-medium mb-8">
-            Complete the Look
+            You May Also Like
           </h2>
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {relatedProducts.slice(0, 3).map((rel) => {
@@ -1511,6 +1530,54 @@ export function ProductDetailPage({
           </div>
         );
       })()}
+      {/* Sticky Mobile Add to Bag Bar */}
+      <div
+        className="md:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[#111111]/15 bg-[#F6F2EA]/95 backdrop-blur-md px-4 py-3 flex items-center justify-between gap-3 shadow-[0_-4px_20px_rgba(17,17,17,0.08)]"
+        role="region"
+        aria-label="Quick purchase bar"
+      >
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-[#111111] tabular-nums truncate">
+            {formatINR(memberPrice !== null ? memberPrice : effectivePrice)}
+          </p>
+          <p className="text-[10px] uppercase tracking-[0.14em] text-[#292929]/75 truncate">
+            {selectedColor} · Size {selectedSize}
+          </p>
+        </div>
+        {isLockedForNonMember ? (
+          <button
+            type="button"
+            onClick={onOpenMembership}
+            className="shrink-0 bg-[#C5A46D] px-5 py-2.5 text-[11px] uppercase tracking-[0.16em] font-semibold text-[#111111] hover:bg-[#D4B77E] cursor-pointer luxury-transition"
+          >
+            Join to Unlock
+          </button>
+        ) : selectedSizeStock > 0 ? (
+          <button
+            type="button"
+            onClick={() =>
+              onAddToCart(
+                product,
+                selectedSize,
+                selectedColor,
+                Math.min(quantity, selectedSizeStock, MAX_ITEM_QUANTITY)
+              )
+            }
+            className="shrink-0 inline-flex items-center gap-2 bg-[#111111] px-5 py-2.5 text-[11px] uppercase tracking-[0.16em] text-[#F6F2EA] hover:bg-[#C5A46D] hover:text-[#111111] cursor-pointer luxury-transition"
+          >
+            <ShoppingBag className="h-3.5 w-3.5" />
+            Add to Bag
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="shrink-0 border border-[#111111]/20 px-5 py-2.5 text-[11px] uppercase tracking-[0.16em] text-[#292929]/60 cursor-not-allowed"
+          >
+            Out of Stock
+          </button>
+        )}
+      </div>
     </div>
   );
 }

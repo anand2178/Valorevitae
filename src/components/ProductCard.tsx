@@ -31,6 +31,7 @@ export function ProductCard({
   const isLockedForNonMember = Boolean(product.memberOnly && !isMember);
   const [activeColorIdx, setActiveColorIdx] = useState(0);
   const [showAlt, setShowAlt] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
   const activeColor = product.colors[activeColorIdx] || product.colors[0];
   const gallery =
     activeColor?.images && activeColor.images.length > 0
@@ -70,6 +71,12 @@ export function ProductCard({
           className="block h-full w-full cursor-pointer text-left"
           aria-label={`View ${product.name}`}
         >
+          {!imgLoaded && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[#ECE6DA] animate-pulse"
+            />
+          )}
           <img
             src={gallery[0]}
             alt={`${product.name} — ${activeColor?.name || ''}`}
@@ -78,7 +85,10 @@ export function ProductCard({
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+            onLoad={() => setImgLoaded(true)}
+            className={`h-full w-full object-cover object-top transition-all duration-700 ease-out group-hover:scale-[1.03] ${
+              imgLoaded ? 'opacity-100' : 'opacity-0'
+            }`}
           />
           {showAlt && gallery[1] && (
             <img
@@ -238,7 +248,10 @@ export function ProductCard({
                 aria-label={`Select color ${c.name}`}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setActiveColorIdx(idx);
+                  if (idx !== activeColorIdx) {
+                    setImgLoaded(false);
+                    setActiveColorIdx(idx);
+                  }
                 }}
                 className={`h-4 w-4 rounded-full border p-[1px] cursor-pointer luxury-transition ${
                   activeColorIdx === idx ? 'border-[#111111] scale-110' : 'border-transparent hover:border-[#111111]/40'

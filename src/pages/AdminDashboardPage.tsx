@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import {
   addCalendarMonths,
+  DEFAULT_FAQ_ITEMS,
   DEFAULT_SIZE_CHARTS,
   formatDisplayDate,
   formatINR,
@@ -32,6 +33,8 @@ import { isSafeHttpUrl } from '../lib/socialLinks';
 import {
   ContactInquiry,
   Coupon,
+  FaqCategory,
+  FaqItem,
   Membership,
   NewsletterSubscriber,
   Order,
@@ -315,6 +318,11 @@ export function AdminDashboardPage({
   const [newPinRegion, setNewPinRegion] = useState('');
   const [newPinMin, setNewPinMin] = useState('3');
   const [newPinMax, setNewPinMax] = useState('5');
+
+  // New FAQ item draft
+  const [newFaqCategory, setNewFaqCategory] = useState<FaqCategory>('Sizing');
+  const [newFaqQuestion, setNewFaqQuestion] = useState('');
+  const [newFaqAnswer, setNewFaqAnswer] = useState('');
 
   if (!isAdmin) {
     return (
@@ -738,6 +746,8 @@ export function AdminDashboardPage({
                       <img
                         src={p.images[0]}
                         alt={p.name}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="h-12 w-9 object-cover bg-[#111111]"
                       />
@@ -1505,6 +1515,37 @@ export function AdminDashboardPage({
               setAdminError('UPI QR URL must start with https://, http://, or /assets/.');
               return;
             }
+            const cleanHeroVideoUrl = (draftSettings.heroVideoUrl || '').trim().slice(0, 500);
+            if (
+              cleanHeroVideoUrl &&
+              !isSafeHttpUrl(cleanHeroVideoUrl) &&
+              !cleanHeroVideoUrl.startsWith('/assets/')
+            ) {
+              setAdminError('Hero video URL must start with https://, http://, or /assets/.');
+              return;
+            }
+            const allowedFaqCategories: FaqCategory[] = [
+              'Sizing',
+              'Delivery',
+              'Returns & Exchange',
+              'Payment',
+              'Membership',
+            ];
+            const cleanFaqItems: FaqItem[] = (
+              Array.isArray(draftSettings.faqItems) && draftSettings.faqItems.length > 0
+                ? draftSettings.faqItems
+                : DEFAULT_FAQ_ITEMS
+            )
+              .filter((item) => item && item.question.trim() && item.answer.trim())
+              .slice(0, 30)
+              .map((item, idx) => ({
+                id: (item.id || `faq-${idx + 1}`).trim().slice(0, 64),
+                category: allowedFaqCategories.includes(item.category)
+                  ? item.category
+                  : 'Sizing',
+                question: item.question.trim().slice(0, 220),
+                answer: item.answer.trim().slice(0, 1000),
+              }));
             const cleanMembershipPrice = Math.round(Number(draftSettings.membershipPrice) || 0);
             if (cleanMembershipPrice < 1 || cleanMembershipPrice > 100000) {
               setAdminError('Membership price must be between ₹1 and ₹1,00,000.');
@@ -1514,6 +1555,12 @@ export function AdminDashboardPage({
             try {
               await onSaveSettings({
                 ...draftSettings,
+                businessName: (draftSettings.businessName || 'VALOREVITAE').trim().slice(0, 120),
+                businessAddress: (draftSettings.businessAddress || '').trim().slice(0, 300),
+                responseTime: (draftSettings.responseTime || '').trim().slice(0, 100),
+                gstNumber: (draftSettings.gstNumber || '').trim().slice(0, 30),
+                heroVideoUrl: cleanHeroVideoUrl,
+                faqItems: cleanFaqItems,
                 whatsappNumber: draftSettings.whatsappNumber.trim().slice(0, 40),
                 supportPhone: draftSettings.supportPhone.trim().slice(0, 40),
                 businessEmail: cleanBusinessEmail,
@@ -1657,6 +1704,106 @@ export function AdminDashboardPage({
               }
               className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
             />
+          </div>
+
+          {/* Business Details (shown in footer) */}
+          <div className="border-t border-[#111111]/12 pt-5 space-y-4">
+            <h3 className="font-editorial text-xl font-medium">Business Details (Footer)</h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="vv-set-biz-name" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Business Name
+                </label>
+                <input
+                  id="vv-set-biz-name"
+                  maxLength={120}
+                  value={draftSettings.businessName || ''}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, businessName: e.target.value })
+                  }
+                  placeholder="VALOREVITAE"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="vv-set-hours" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Working Hours
+                </label>
+                <input
+                  id="vv-set-hours"
+                  maxLength={160}
+                  value={draftSettings.serviceHours}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, serviceHours: e.target.value })
+                  }
+                  placeholder="Mon – Sat · 10:00 AM – 7:00 PM IST"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="vv-set-biz-addr" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Business Address
+                </label>
+                <input
+                  id="vv-set-biz-addr"
+                  maxLength={300}
+                  value={draftSettings.businessAddress || ''}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, businessAddress: e.target.value })
+                  }
+                  placeholder="Street, City, State, PIN Code, India"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="vv-set-resp-time" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Typical Response Time
+                </label>
+                <input
+                  id="vv-set-resp-time"
+                  maxLength={100}
+                  value={draftSettings.responseTime || ''}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, responseTime: e.target.value })
+                  }
+                  placeholder="Usually replies within 2–4 business hours"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="vv-set-gst" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  GST Number (Optional)
+                </label>
+                <input
+                  id="vv-set-gst"
+                  maxLength={30}
+                  value={draftSettings.gstNumber || ''}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, gstNumber: e.target.value })
+                  }
+                  placeholder="Leave blank if not registered"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="vv-set-hero-video" className="block text-[11px] uppercase tracking-[0.14em] text-[#292929]/70 mb-1">
+                  Home Hero Video URL (Optional — Muted Loop MP4/WebM)
+                </label>
+                <input
+                  id="vv-set-hero-video"
+                  maxLength={500}
+                  value={draftSettings.heroVideoUrl || ''}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, heroVideoUrl: e.target.value })
+                  }
+                  placeholder="https://... or /assets/hero.mp4 (leave blank to use hero images)"
+                  className="w-full border border-[#111111]/20 bg-white px-3 py-2 text-sm"
+                />
+                <p className="mt-1 text-[11px] text-[#292929]/65">
+                  Automatically falls back to the 4-slide hero image carousel if blank, failed, or reduced motion is enabled.
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -2175,6 +2322,162 @@ export function AdminDashboardPage({
                 </div>
               );
             })()}
+          </div>
+
+          {/* FAQ Accordion Editor */}
+          <div className="border-t border-[#111111]/12 pt-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-editorial text-xl font-medium">
+                FAQ Accordion Questions
+              </h3>
+              <button
+                type="button"
+                onClick={() =>
+                  setDraftSettings({ ...draftSettings, faqItems: DEFAULT_FAQ_ITEMS })
+                }
+                className="text-[11px] uppercase tracking-[0.14em] text-[#6E5221] hover:underline cursor-pointer"
+              >
+                Reset Defaults
+              </button>
+            </div>
+            <div className="space-y-3">
+              {((draftSettings.faqItems && draftSettings.faqItems.length > 0)
+                ? draftSettings.faqItems
+                : DEFAULT_FAQ_ITEMS
+              ).map((faq, idx, arr) => (
+                <div
+                  key={faq.id || idx}
+                  className="border border-[#111111]/12 bg-[#F6F2EA]/70 p-3 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <select
+                      aria-label={`FAQ ${idx + 1} category`}
+                      value={faq.category}
+                      onChange={(e) => {
+                        const next = [...arr];
+                        next[idx] = { ...faq, category: e.target.value as FaqCategory };
+                        setDraftSettings({ ...draftSettings, faqItems: next });
+                      }}
+                      className="border border-[#111111]/20 bg-white px-2 py-1 text-xs"
+                    >
+                      {(['Sizing', 'Delivery', 'Returns & Exchange', 'Payment', 'Membership'] as FaqCategory[]).map(
+                        (cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        )
+                      )}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftSettings({
+                          ...draftSettings,
+                          faqItems: arr.filter((_, i) => i !== idx),
+                        })
+                      }
+                      className="text-xs text-red-700 hover:underline cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <input
+                    aria-label={`FAQ ${idx + 1} question`}
+                    maxLength={220}
+                    value={faq.question}
+                    onChange={(e) => {
+                      const next = [...arr];
+                      next[idx] = { ...faq, question: e.target.value };
+                      setDraftSettings({ ...draftSettings, faqItems: next });
+                    }}
+                    placeholder="Question"
+                    className="w-full border border-[#111111]/20 bg-white px-2.5 py-1.5 text-xs font-medium"
+                  />
+                  <textarea
+                    aria-label={`FAQ ${idx + 1} answer`}
+                    rows={2}
+                    maxLength={1000}
+                    value={faq.answer}
+                    onChange={(e) => {
+                      const next = [...arr];
+                      next[idx] = { ...faq, answer: e.target.value };
+                      setDraftSettings({ ...draftSettings, faqItems: next });
+                    }}
+                    placeholder="Answer"
+                    className="w-full border border-[#111111]/20 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="border border-dashed border-[#111111]/25 p-3 space-y-2">
+              <p className="text-[11px] uppercase tracking-[0.14em] text-[#6E5221]">
+                Add New FAQ Question
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select
+                  aria-label="New FAQ category"
+                  value={newFaqCategory}
+                  onChange={(e) => setNewFaqCategory(e.target.value as FaqCategory)}
+                  className="border border-[#111111]/20 bg-white px-2.5 py-1.5 text-xs"
+                >
+                  {(['Sizing', 'Delivery', 'Returns & Exchange', 'Payment', 'Membership'] as FaqCategory[]).map(
+                    (cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    )
+                  )}
+                </select>
+                <input
+                  placeholder="Question text"
+                  maxLength={220}
+                  value={newFaqQuestion}
+                  onChange={(e) => setNewFaqQuestion(e.target.value)}
+                  className="sm:col-span-2 border border-[#111111]/20 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <textarea
+                rows={2}
+                placeholder="Answer text"
+                maxLength={1000}
+                value={newFaqAnswer}
+                onChange={(e) => setNewFaqAnswer(e.target.value)}
+                className="w-full border border-[#111111]/20 bg-white px-2.5 py-1.5 text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const q = newFaqQuestion.trim();
+                  const a = newFaqAnswer.trim();
+                  if (!q || !a) return;
+                  const base =
+                    draftSettings.faqItems && draftSettings.faqItems.length > 0
+                      ? draftSettings.faqItems
+                      : DEFAULT_FAQ_ITEMS;
+                  if (base.length >= 30) {
+                    setAdminError('Maximum 30 FAQ items allowed.');
+                    return;
+                  }
+                  setDraftSettings({
+                    ...draftSettings,
+                    faqItems: [
+                      ...base,
+                      {
+                        id: generateSafeId('faq'),
+                        category: newFaqCategory,
+                        question: q.slice(0, 220),
+                        answer: a.slice(0, 1000),
+                      },
+                    ],
+                  });
+                  setNewFaqQuestion('');
+                  setNewFaqAnswer('');
+                }}
+                className="border border-[#111111]/30 px-4 py-1.5 text-xs uppercase tracking-[0.12em] hover:bg-[#111111] hover:text-[#F6F2EA] cursor-pointer luxury-transition"
+              >
+                Add Question
+              </button>
+            </div>
           </div>
 
           <button

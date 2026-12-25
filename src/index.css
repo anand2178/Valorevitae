@@ -351,8 +351,22 @@ textarea:focus-visible,
   animation: vv-fade-in 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes vv-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-vv-slide-in {
+  animation: vv-slide-in-right 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-vv-fade {
+  .animate-vv-fade,
+  .animate-vv-slide-in {
     animation: none;
   }
   .luxury-transition,

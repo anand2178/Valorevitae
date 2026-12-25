@@ -3,6 +3,7 @@ import { ArrowRight, SlidersHorizontal } from 'lucide-react';
 import { MEN_CATEGORIES } from '../data/seed';
 import { Product, SiteSettings } from '../types';
 import { ProductCard } from '../components/ProductCard';
+import { ProductGridSkeleton } from '../components/ProductGridSkeleton';
 
 interface CatalogPageProps {
   title: string;
@@ -14,6 +15,7 @@ interface CatalogPageProps {
   isMember: boolean;
   productRatings?: Record<string, { avg: number; count: number }>;
   searchQuery: string;
+  isLoading?: boolean;
   onClearSearch: () => void;
   onToggleWishlist: (id: string) => void;
   onQuickAdd: (product: Product, size: string, color?: string) => void;
@@ -32,6 +34,7 @@ export function CatalogPage({
   isMember,
   productRatings,
   searchQuery,
+  isLoading = false,
   onClearSearch,
   onToggleWishlist,
   onQuickAdd,
@@ -82,6 +85,7 @@ export function CatalogPage({
       list = list.filter(
         (p) =>
           p.name.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
           p.description.toLowerCase().includes(q) ||
           p.subcategory.toLowerCase().includes(q) ||
           p.colors.some((c) => c.name.toLowerCase().includes(q))
@@ -228,7 +232,9 @@ export function CatalogPage({
       )}
 
       {/* Results grid */}
-      {filtered.length === 0 ? (
+      {isLoading ? (
+        <ProductGridSkeleton count={6} />
+      ) : filtered.length === 0 ? (
         <div className="py-20 text-center border border-[#111111]/10 mt-8 bg-[#ECE6DA]/50 px-6">
           <p className="text-xs uppercase tracking-[0.22em] text-[#6E5221] font-medium mb-2">
             Catalog Notice

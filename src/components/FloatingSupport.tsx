@@ -5,12 +5,14 @@ interface FloatingSupportProps {
   settings: SiteSettings;
   onNavigateContact: () => void;
   hidden?: boolean;
+  liftOnMobile?: boolean;
 }
 
 export function FloatingSupport({
   settings,
   onNavigateContact,
   hidden = false,
+  liftOnMobile = false,
 }: FloatingSupportProps) {
   if (hidden) return null;
 
@@ -23,7 +25,7 @@ export function FloatingSupport({
     'flex h-11 w-11 sm:h-10 sm:w-auto sm:px-3.5 items-center justify-center gap-2 bg-[#111111] text-[#D4B77E] border border-[#D4B77E] shadow-lg hover:bg-[#D4B77E] hover:text-[#111111] luxury-transition whitespace-nowrap cursor-pointer';
 
   return (
-    <div className="fixed bottom-4 right-4 z-40">
+    <div className={`fixed right-4 z-40 ${liftOnMobile ? 'bottom-20 md:bottom-4' : 'bottom-4'}`}>
       {cleanWhatsapp ? (
         <a
           href={`https://wa.me/${cleanWhatsapp}?text=${prefilled}`}
