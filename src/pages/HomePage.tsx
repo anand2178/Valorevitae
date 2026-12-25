@@ -19,6 +19,7 @@ import {
 } from '../data/seed';
 import { AppRoute, Product, ProductReview, SiteSettings } from '../types';
 import { getInstagramUrl, isSafeHttpUrl } from '../lib/socialLinks';
+import { getCompactImageUrl, getResponsiveSrcSet } from '../lib/imageSrcSet';
 
 interface HomePageProps {
   products: Product[];
@@ -227,13 +228,15 @@ export function HomePage({
           HERO_SLIDES.map((slide, idx) => (
             <img
               key={slide.src}
-              src={slide.src}
+              src={idx === 0 ? '/assets/resp/hd_hero_slide_1-1024.webp' : getCompactImageUrl(slide.src)}
+              srcSet={getResponsiveSrcSet(slide.src)}
+              sizes="100vw"
               alt={slide.alt}
-              width={1600}
-              height={1000}
+              width={1376}
+              height={768}
               loading={idx === 0 ? 'eager' : 'lazy'}
               decoding="async"
-              fetchPriority={idx === 0 ? 'high' : 'auto'}
+              fetchPriority={idx === 0 ? 'high' : 'low'}
               referrerPolicy="no-referrer"
               className={`absolute inset-0 h-full w-full object-cover ${slide.position} transition-opacity duration-1000 ease-in-out ${
                 idx === activeSlide ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -354,7 +357,9 @@ export function HomePage({
             onClick={() => onNavigate('men')}
           >
             <img
-              src="/assets/hd/hd_men_featured.webp"
+              src={getCompactImageUrl('/assets/hd/hd_men_featured.webp')}
+              srcSet={getResponsiveSrcSet('/assets/hd/hd_men_featured.webp')}
+              sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
               alt="VALOREVITAE Men's Exclusive Collection"
               width={896}
               height={1050}
@@ -386,7 +391,9 @@ export function HomePage({
             onClick={() => onNavigate('collections')}
           >
             <img
-              src="/assets/hd/hd_signature_series.webp"
+              src={getCompactImageUrl('/assets/hd/hd_signature_series.webp')}
+              srcSet={getResponsiveSrcSet('/assets/hd/hd_signature_series.webp')}
+              sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
               alt="VALOREVITAE Signature Series luxury editorial campaign"
               width={896}
               height={1200}
@@ -418,7 +425,9 @@ export function HomePage({
             onClick={() => onNavigate('women-exclusive')}
           >
             <img
-              src="/assets/hd/woman_monochrome_coord_hd.webp"
+              src={getCompactImageUrl('/assets/hd/woman_monochrome_coord_hd.webp')}
+              srcSet={getResponsiveSrcSet('/assets/hd/woman_monochrome_coord_hd.webp')}
+              sizes="(max-width: 767px) 100vw, (max-width: 1023px) 100vw, 33vw"
               alt="VALOREVITAE Women's Exclusive Collection"
               width={896}
               height={1200}
@@ -451,7 +460,9 @@ export function HomePage({
         <div className="mx-auto max-w-7xl px-6 py-20 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 overflow-hidden bg-[#111111]">
             <img
-              src="/assets/hd/hero_couple_courtyard_hd.webp"
+              src={getCompactImageUrl('/assets/hd/hero_couple_courtyard_hd.webp')}
+              srcSet={getResponsiveSrcSet('/assets/hd/hero_couple_courtyard_hd.webp')}
+              sizes="(max-width: 1023px) 100vw, 50vw"
               alt="VALOREVITAE atelier campaign in a sunlit courtyard"
               width={1200}
               height={900}
@@ -516,7 +527,9 @@ export function HomePage({
                 className="group relative flex flex-col overflow-hidden bg-[#111111] text-[#F6F2EA] min-h-[420px]"
               >
                 <img
-                  src={item.image}
+                  src={getCompactImageUrl(item.image)}
+                  srcSet={getResponsiveSrcSet(item.image)}
+                  sizes="(max-width: 767px) 100vw, 33vw"
                   alt={item.alt}
                   width={896}
                   height={1200}
@@ -613,10 +626,12 @@ export function HomePage({
       {/* 6. Signature Collection Editorial Banner */}
       <section className="relative overflow-hidden bg-[#111111] text-[#F6F2EA]">
         <img
-          src="/assets/hd/hd_signature_banner.webp"
+          src={getCompactImageUrl('/assets/hd/hd_signature_banner.webp')}
+          srcSet={getResponsiveSrcSet('/assets/hd/hd_signature_banner.webp')}
+          sizes="100vw"
           alt="VALOREVITAE Signature Collection woven fabric editorial banner"
-          width={1600}
-          height={900}
+          width={1024}
+          height={1024}
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
@@ -841,7 +856,9 @@ export function HomePage({
                 aria-label={`View ${look.label}`}
               >
                 <img
-                  src={look.src}
+                  src={getCompactImageUrl(look.src)}
+                  srcSet={getResponsiveSrcSet(look.src)}
+                  sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 15vw"
                   alt={`VALOREVITAE ${look.label} editorial look ${idx + 1}`}
                   width={896}
                   height={1200}

@@ -88,13 +88,12 @@ export default defineConfig(({command}) => {
             },
             {
               urlPattern: /\/assets\/.*\.js$/i,
-              handler: 'NetworkFirst',
+              handler: 'CacheFirst',
               options: {
                 cacheName: 'valorevitae-js-cache',
-                networkTimeoutSeconds: 4,
                 expiration: {
-                  maxEntries: 40,
-                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                  maxEntries: 50,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {
                   statuses: [0, 200],

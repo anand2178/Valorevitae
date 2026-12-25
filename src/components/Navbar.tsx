@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { AppRoute, Product, SiteSettings } from '../types';
 import { formatINR } from '../data/seed';
+import { getCompactImageUrl } from '../lib/imageSrcSet';
 import { BrandMark } from './BrandMark';
 
 interface NavbarProps {
@@ -283,8 +284,10 @@ export function Navbar({
                             className="flex w-full items-center gap-3 py-2 text-left hover:bg-[#ECE6DA]/65 px-2 cursor-pointer luxury-transition"
                           >
                             <img
-                              src={prod.images[0]}
+                              src={getCompactImageUrl(prod.images[0])}
                               alt={prod.name}
+                              width={36}
+                              height={48}
                               loading="lazy"
                               decoding="async"
                               referrerPolicy="no-referrer"

@@ -323,9 +323,53 @@ export default function App() {
     }, 3200);
   };
 
+  // Defer analytics & non-essential scripts until page is interactive or idle
   useEffect(() => {
-    initAnalytics();
+    let loaded = false;
+    let idleId: number | undefined;
+    let timerId: number | undefined;
+    const interactionEvents = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    const cleanupListeners = () => {
+      for (const evt of interactionEvents) {
+        window.removeEventListener(evt, triggerAnalytics);
+      }
+      window.removeEventListener('load', scheduleIdle);
+    };
+
+    const triggerAnalytics = () => {
+      if (loaded) return;
+      loaded = true;
+      cleanupListeners();
+      initAnalytics();
+    };
+
+    const scheduleIdle = () => {
+      if (loaded) return;
+      if (typeof w.requestIdleCallback === 'function') {
+        idleId = w.requestIdleCallback(triggerAnalytics, { timeout: 3500 });
+      } else {
+        timerId = window.setTimeout(triggerAnalytics, 2000);
+      }
+    };
+
+    for (const evt of interactionEvents) {
+      window.addEventListener(evt, triggerAnalytics, { once: true, passive: true });
+    }
+    if (document.readyState === 'complete') {
+      scheduleIdle();
+    } else {
+      window.addEventListener('load', scheduleIdle, { once: true });
+    }
+
     return () => {
+      cleanupListeners();
+      if (idleId !== undefined) w.cancelIdleCallback?.(idleId);
+      if (timerId !== undefined) window.clearTimeout(timerId);
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }

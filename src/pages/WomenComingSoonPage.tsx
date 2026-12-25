@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Crown } from 'lucide-react';
 import { BRAND_LOGO_URL } from '../data/seed';
+import { getCompactImageUrl, getResponsiveSrcSet } from '../lib/imageSrcSet';
 import { AppRoute, SiteSettings } from '../types';
 
 interface WomenComingSoonPageProps {
@@ -54,7 +55,9 @@ export function WomenComingSoonPage({
           {/* Left: Editorial Portrait */}
           <div className="lg:col-span-5 relative min-h-[440px] lg:min-h-[620px] overflow-hidden bg-[#161616] border border-[#C5A46D]/25">
             <img
-              src="/assets/hd/woman_monochrome_coord_hd.webp"
+              src={getCompactImageUrl('/assets/hd/woman_monochrome_coord_hd.webp')}
+              srcSet={getResponsiveSrcSet('/assets/hd/woman_monochrome_coord_hd.webp')}
+              sizes="(max-width: 1023px) 100vw, 42vw"
               alt="VALOREVITAE Women's tailored monochrome monogram co-ord set preview"
               width={896}
               height={1200}

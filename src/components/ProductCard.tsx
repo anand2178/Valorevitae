@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Crown, Heart, ShoppingBag, Star } from 'lucide-react';
 import { formatINR } from '../data/seed';
+import { getCompactImageUrl, getResponsiveSrcSet } from '../lib/imageSrcSet';
 import { Product } from '../types';
 
 interface ProductCardProps {
@@ -82,10 +83,12 @@ export function ProductCard({
             />
           )}
           <img
-            src={gallery[0]}
+            src={getCompactImageUrl(gallery[0])}
+            srcSet={getResponsiveSrcSet(gallery[0])}
+            sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
             alt={activeColor?.name ? `${product.name} — ${activeColor.name}` : product.name}
-            width={720}
-            height={960}
+            width={480}
+            height={640}
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
@@ -96,10 +99,13 @@ export function ProductCard({
           />
           {showAlt && gallery[1] && (
             <img
-              src={gallery[1]}
+              src={getCompactImageUrl(gallery[1])}
+              srcSet={getResponsiveSrcSet(gallery[1])}
+              sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
               alt={`${product.name} alternate view`}
-              width={720}
-              height={960}
+              width={480}
+              height={640}
+              loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
               className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100"

@@ -314,7 +314,7 @@ export function AdminDashboardPage({
   const [newSubcategory, setNewSubcategory] = useState('Casual Shirts');
   const [newPrice, setNewPrice] = useState('1500');
   const [newStock, setNewStock] = useState('20');
-  const [newImage, setNewImage] = useState('/assets/aistudio/IMG-20261216-WA0030_b019f252.jpg');
+  const [newImage, setNewImage] = useState('/assets/hd/IMG-20261216-WA0030_b019f252.webp');
   const [newColor, setNewColor] = useState('Signature Shade');
   const [newDesc, setNewDesc] = useState('');
   const [newMemberOnly, setNewMemberOnly] = useState(false);

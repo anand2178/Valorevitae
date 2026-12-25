@@ -26,9 +26,10 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { User } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { formatDisplayDate, formatINR, MAX_ITEM_QUANTITY } from '../data/seed';
 import { compressReviewPhoto, estimateDeliveryByPin } from '../lib/commerce';
+import { getCompactImageUrl, getResponsiveSrcSet } from '../lib/imageSrcSet';
 import { FitFeedback, Product, ProductReview, SiteSettings } from '../types';
 import { SizeGuideModal } from '../components/SizeGuideModal';
 import { ProductCard } from '../components/ProductCard';
@@ -445,7 +446,7 @@ export function ProductDetailPage({
                   }`}
                 >
                   <img
-                    src={img}
+                    src={getCompactImageUrl(img)}
                     alt={`${product.name} ${selectedColor} angle ${idx + 1}`}
                     width={80}
                     height={107}
@@ -468,9 +469,11 @@ export function ProductDetailPage({
               )}
               <img
                 src={activeMainImgUrl}
+                srcSet={getResponsiveSrcSet(activeMainImgUrl)}
+                sizes="(max-width: 1023px) 100vw, 55vw"
                 alt={`${product.name} — ${selectedColor}`}
-                width={720}
-                height={960}
+                width={880}
+                height={1173}
                 decoding="async"
                 fetchPriority="high"
                 referrerPolicy="no-referrer"

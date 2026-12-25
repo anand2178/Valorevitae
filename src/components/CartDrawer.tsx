@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Crown, Minus, Plus, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
 import { formatINR, MAX_ORDER_DISTINCT_ITEMS } from '../data/seed';
 import { calculateCartTotals } from '../lib/commerce';
+import { getCompactImageUrl } from '../lib/imageSrcSet';
 import { CartItem, Coupon, Product, SiteSettings } from '../types';
 
 interface CartDrawerProps {
@@ -217,8 +218,10 @@ export function CartDrawer({
                 {items.map((item, idx) => (
                   <li key={`${item.productId}-${item.size}-${item.color}`} className="py-4 flex gap-4">
                     <img
-                      src={item.image}
+                      src={getCompactImageUrl(item.image)}
                       alt={item.name}
+                      width={72}
+                      height={96}
                       loading="lazy"
                       decoding="async"
                       referrerPolicy="no-referrer"
